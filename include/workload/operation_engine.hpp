@@ -95,7 +95,7 @@ class OperationEngine
     explicit
     operator bool() const
     {
-      return static_cast<bool>(*workload_);
+      return workload_->HasNext(thread_id_);
     }
 
     /**

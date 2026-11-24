@@ -62,18 +62,17 @@ TimestampWorkload::TimestampWorkload(  //
 }
 
 /*############################################################################*
- * Public operators
+ * Public APIs
  *############################################################################*/
 
-TimestampWorkload::operator bool() const
+auto
+TimestampWorkload::HasNext(                         //
+    [[maybe_unused]] const size_t thread_id) const  //
+    -> bool
 {
   thread_local size_t cnt = 0;
   return cnt++ < exec_num_;
 }
-
-/*############################################################################*
- * Public APIs
- *############################################################################*/
 
 auto
 TimestampWorkload::GetType(  //

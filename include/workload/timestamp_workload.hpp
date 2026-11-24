@@ -72,15 +72,13 @@ class TimestampWorkload
   ~TimestampWorkload() = default;
 
   /*##########################################################################*
-   * Public operators
+   * Public APIs
    *##########################################################################*/
 
   [[nodiscard]]
-  explicit operator bool() const;
-
-  /*##########################################################################*
-   * Public getters/setters
-   *##########################################################################*/
+  auto HasNext(                //
+      size_t thread_id) const  //
+      -> bool;
 
   [[nodiscard]]
   auto GetType(  //

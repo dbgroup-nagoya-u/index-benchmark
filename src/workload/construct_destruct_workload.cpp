@@ -63,9 +63,10 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
     , op_type_{is_construct ? kInsertRelevant : kDelete}
     , keys_{std::move(keys)}
 {
+  // assign remainders to threads with smaller IDs to align strided positions
   exec_nums_.reserve(worker_num);
   for (size_t thread_id = 0; thread_id < worker_num; ++thread_id) {
-    exec_nums_.emplace_back((rec_num_ + thread_id) / worker_num);
+    exec_nums_.emplace_back((rec_num_ + worker_num - 1 - thread_id) / worker_num);
   }
 
   if (!is_construct) {
@@ -76,28 +77,27 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
 }
 
 /*############################################################################*
- * Public operators
- *############################################################################*/
-
-template <class Key>
-ConstructDestructWorkload<Key>::operator bool() const
-{
-  thread_local size_t cnt{};
-  return cnt++ < exec_nums_[tls_id];
-}
-
-/*############################################################################*
  * Public APIs
  *############################################################################*/
 
 template <class Key>
 auto
+ConstructDestructWorkload<Key>::HasNext(  //
+    const size_t thread_id) const         //
+    -> bool
+{
+  thread_local size_t cnt{};
+  tls_id = thread_id;
+  return cnt++ < exec_nums_[thread_id];
+}
+
+template <class Key>
+auto
 ConstructDestructWorkload<Key>::GetType(  //
-    const size_t thread_id,
+    [[maybe_unused]] const size_t thread_id,
     [[maybe_unused]] std::mt19937_64& rand_eng) const  //
     -> OPType
 {
-  tls_id = thread_id;
   return op_type_;
 }
 
@@ -151,12 +151,9 @@ ConstructDestructWorkload<Key>::GetBeginPosition() const noexcept  //
     }
   } else {
     pos = tls_id;
-    if (reversed_) {
-      const auto worker_num = exec_nums_.size();
-      const size_t n = (rec_num_ / worker_num) * worker_num;
-      const size_t spill_num = rec_num_ - n;
-      const size_t reversed_id = worker_num - (tls_id + 1);
-      pos += n - worker_num + (reversed_id < spill_num ? spill_num : 0);
+    if (reversed_ && exec_nums_[tls_id] > 0) {
+      // start from the last position of this thread's stride
+      pos += exec_nums_.size() * (exec_nums_[tls_id] - 1);
     }
   }
   return pos;

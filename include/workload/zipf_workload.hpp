@@ -81,15 +81,13 @@ class ZipfWorkload
   ~ZipfWorkload() = default;
 
   /*##########################################################################*
-   * Public operators
+   * Public APIs
    *##########################################################################*/
 
   [[nodiscard]]
-  explicit operator bool() const;
-
-  /*##########################################################################*
-   * Public operators
-   *##########################################################################*/
+  auto HasNext(                //
+      size_t thread_id) const  //
+      -> bool;
 
   [[nodiscard]]
   auto GetType(  //

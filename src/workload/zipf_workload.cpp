@@ -82,11 +82,14 @@ ZipfWorkload<Key>::ZipfWorkload(  //
 }
 
 /*############################################################################*
- * Public operators
+ * Public APIs
  *############################################################################*/
 
 template <class Key>
-ZipfWorkload<Key>::operator bool() const
+auto
+ZipfWorkload<Key>::HasNext(                         //
+    [[maybe_unused]] const size_t thread_id) const  //
+    -> bool
 {
   using Clock = std::chrono::high_resolution_clock;
 
@@ -97,10 +100,6 @@ ZipfWorkload<Key>::operator bool() const
   }
   return true;
 }
-
-/*############################################################################*
- * Public operators
- *############################################################################*/
 
 template <class Key>
 auto
