@@ -108,7 +108,7 @@ class Index
     constexpr auto kClosed = dbgroup::index::kClosed;
     constexpr auto kPayLen = sizeof(Payload);
     const auto& [key, key_len, payload, scan_size] = ops;
-    size_t count = 1;
+    size_t count = 1;  // NOLINT(misc-const-correctness): modified only by scans
     switch (type) {
       case kRead:
         if constexpr (index::HasReadWithBuf<Target, Key, Payload>()) {
