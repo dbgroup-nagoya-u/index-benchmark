@@ -18,15 +18,20 @@
 #include "workload/timestamp_workload.hpp"
 
 // C++ standard libraries
-#include <chrono>
 #include <cstddef>
 #include <limits>
 #include <random>
 #include <tuple>
 #include <vector>
+#ifndef INDEX_BENCH_USE_RDTSCP
+#include <chrono>
+#endif
 
 // external libraries
 #include <yaml-cpp/yaml.h>
+#ifdef INDEX_BENCH_USE_RDTSCP
+#include <x86intrin.h>
+#endif
 
 // local sources
 #include "common.hpp"
@@ -89,7 +94,12 @@ TimestampWorkload::GetOps(                             //
     [[maybe_unused]] std::mt19937_64& rand_eng) const  //
     -> std::tuple<Key, size_t, Payload, size_t>
 {
+#ifdef INDEX_BENCH_USE_RDTSCP
+  unsigned int aux{};
+  const auto ts = reverse_ ^ static_cast<Key>(__rdtscp(&aux));
+#else
   const auto ts = reverse_ ^ static_cast<Key>(Clock::now().time_since_epoch().count());
+#endif
   return {ts, sizeof(Key), ts, scan_size_};
 }
 

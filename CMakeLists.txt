@@ -15,7 +15,6 @@ project(
 
 # enable features
 include(FetchContent)
-include(ProcessorCount)
 
 #------------------------------------------------------------------------------#
 # Build options for benchmark
@@ -39,34 +38,8 @@ option(
   OFF
 )
 
-ProcessorCount(INDEX_BENCH_MAX_CORE_NUM)
-if(NOT INDEX_BENCH_MAX_CORE_NUM EQUAL 0)
-  set(
-    INDEX_BENCH_MAX_WORKER_NUM
-    "2 * ${INDEX_BENCH_MAX_CORE_NUM}" CACHE STRING
-    "The maximums number of workers."
-  )
-  message(STATUS
-    "[${PROJECT_NAME}] The detected number of cores: ${INDEX_BENCH_MAX_CORE_NUM}."
-  )
-  message(STATUS
-    "[${PROJECT_NAME}] We use ${INDEX_BENCH_MAX_WORKER_NUM} as the maximum number of workers."
-  )
-else()
-  set(
-    INDEX_BENCH_MAX_CORE_NUM
-    "64" CACHE STRING
-    "The maximums number of workers."
-  )
-  set(
-    INDEX_BENCH_MAX_WORKER_NUM
-    "128" CACHE STRING
-    "The maximums number of workers."
-  )
-  message(WARNING
-    "[${PROJECT_NAME}] The number of cores could not be detected. Please set INDEX_BENCH_MAX_CORE_NUM and INDEX_BENCH_MAX_WORKER_NUM explicitly."
-  )
-endif()
+# detect CPU features of the build machine
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/platform/cpu.cmake")
 
 #------------------------------------------------------------------------------#
 # Configurations
@@ -149,6 +122,7 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
   INDEX_BENCH_MAX_CORE_NUM=${INDEX_BENCH_MAX_CORE_NUM}
   INDEX_BENCH_MAX_WORKER_NUM=${INDEX_BENCH_MAX_WORKER_NUM}
   $<$<BOOL:${INDEX_BENCH_BUILD_LONG_KEYS}>:INDEX_BENCH_BUILD_LONG_KEYS>
+  $<$<BOOL:${INDEX_BENCH_USE_RDTSCP}>:INDEX_BENCH_USE_RDTSCP>
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
