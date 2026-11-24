@@ -79,7 +79,7 @@ find_package(gflags REQUIRED)
 FetchContent_Declare(
   cpp-utility
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-utility"
-  GIT_TAG "1b790bf1a89cf29b5d759e4dd84ce814e727b06d" # v0.17.1
+  GIT_TAG "097928cece0ec53b873fffb2c0df3ef005887ec8" # v0.21.x
 )
 FetchContent_MakeAvailable(cpp-utility)
 
@@ -87,7 +87,7 @@ FetchContent_MakeAvailable(cpp-utility)
 FetchContent_Declare(
   cpp-benchmark
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-benchmark"
-  GIT_TAG "4ec5919b116675ec2d80ad52236f14eb7dd183e4" # v2.3.0
+  GIT_TAG "0a5fb59f520301b190a68d319861a0bed0746b6c" # v2.4.0
 )
 FetchContent_MakeAvailable(cpp-benchmark)
 
@@ -102,15 +102,23 @@ FetchContent_MakeAvailable(yaml-cpp)
 
 # use mimalloc as efficient memory allocator
 if(${INDEX_BENCH_OVERRIDE_MIMALLOC})
-  set(MI_BUILD_SHARED OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
-  set(MI_BUILD_OBJECT OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
-  set(MI_BUILD_TESTS OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
-  FetchContent_Declare(
-    mimalloc
-    GIT_REPOSITORY "https://github.com/microsoft/mimalloc"
-    GIT_TAG "30b2d9d89099bee08e9f67a1ffb3e12e7ba45227" # v3.3.2
-  )
-  FetchContent_MakeAvailable(mimalloc)
+  find_package(mimalloc CONFIG REQUIRED)
+
+  if(mimalloc_FOUND)
+    message(STATUS "mimalloc found: ver. ${mimalloc_VERSION}")
+  else()
+    message(STATUS "mimalloc not found: fetching from GitHub")
+    set(MI_BUILD_SHARED OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
+    set(MI_BUILD_OBJECT OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
+    set(MI_BUILD_TESTS OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
+    FetchContent_Declare(
+      mimalloc
+      GIT_REPOSITORY "https://github.com/microsoft/mimalloc"
+      GIT_TAG "1ed67b5156a763441d2ec3c20221a7b3cd866129" # v3.7.0
+    )
+    FetchContent_MakeAvailable(mimalloc)
+    message(STATUS "mimalloc fetched: ver. ${mimalloc_VERSION}")
+  endif()
 endif()
 
 #------------------------------------------------------------------------------#

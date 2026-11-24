@@ -32,7 +32,7 @@ include(FetchContent)
 FetchContent_Declare(
   ${COMPETITOR}
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/b-tree"
-  GIT_TAG "0661ea8115635e107b604e3dd6cec8c4e2dec7ee" # v0.2.0
+  GIT_TAG "5a9011d69b853ae6f4958342b6729bcdfb0682bc" # v0.3.0
 )
 FetchContent_MakeAvailable(${COMPETITOR})
 
