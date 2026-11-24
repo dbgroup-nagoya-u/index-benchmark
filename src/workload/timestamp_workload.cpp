@@ -20,6 +20,7 @@
 // C++ standard libraries
 #include <chrono>
 #include <cstddef>
+#include <limits>
 #include <random>
 #include <tuple>
 #include <vector>
@@ -39,8 +40,8 @@ namespace
  * Local constants
  *############################################################################*/
 
-/// @brief The most significant bit.
-constexpr UIntKey kMSB = 1UL << 63UL;
+/// @brief A mask for reversing the order of timestamps (i.e., bitwise NOT).
+constexpr UIntKey kReverseMask = std::numeric_limits<UIntKey>::max();
 
 }  // namespace
 
@@ -51,7 +52,7 @@ constexpr UIntKey kMSB = 1UL << 63UL;
 TimestampWorkload::TimestampWorkload(  //
     const YAML::Node& workload,
     const size_t worker_num)
-    : reverse_{workload["reversed"].as<bool>() ? kMSB : 0}
+    : reverse_{workload["reversed"].as<bool>() ? kReverseMask : 0}
 {
   const auto& node = workload["operations"];
   exec_num_ = static_cast<size_t>(node["num"].as<double>());
