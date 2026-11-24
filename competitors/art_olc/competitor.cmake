@@ -2,22 +2,12 @@ set(ORGANIZATION "microbench")
 set(COMPETITOR "art_olc")
 string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
-option(
-  INDEX_BENCH_BUILD_${COMPETITOR_FLAG}
-  "Build ${ORGANIZATION}::${COMPETITOR}"
-  OFF
-)
-if(NOT ${INDEX_BENCH_BUILD_${COMPETITOR_FLAG}})
-  message(STATUS "[${COMPETITOR}] Ignore ${ORGANIZATION}::${COMPETITOR}.")
-  return()
-endif()
+index_bench_competitor_option(${COMPETITOR} OFF)
 
 #------------------------------------------------------------------------------#
 # Configuration
 #------------------------------------------------------------------------------#
-message(STATUS "[${COMPETITOR}] Prepare ${ORGANIZATION}::${COMPETITOR}.")
 
-include(FetchContent)
 FetchContent_GetProperties(${ORGANIZATION})
 if(NOT ${ORGANIZATION}_POPULATED)
   FetchContent_Declare(
@@ -68,14 +58,14 @@ if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
 endif()
 
 #------------------------------------------------------------------------------#
-# Add competitor to benchmark
+# Register this competitor
 #------------------------------------------------------------------------------#
 
-target_compile_definitions(${PROJECT_NAME} PUBLIC
-  INDEX_BENCH_BUILD_${COMPETITOR_FLAG}
+index_bench_add_competitor(
+  NAME    ${COMPETITOR}
+  LABEL   "microbench::art_olc"
+  HEADER  "${COMPETITOR}/wrapper.hpp"
+  CLASS   "::dbgroup::index_bench::ARTOLCWrapper"
+  LIBRARY ${ORGANIZATION}::${COMPETITOR}
+  TEST_KEYS UInt8  # variable-length keys are not supported
 )
-target_link_libraries(${PROJECT_NAME} PUBLIC
-  ${ORGANIZATION}::${COMPETITOR}
-)
-
-message(STATUS "[${COMPETITOR}] Preparation completed.")

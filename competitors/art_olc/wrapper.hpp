@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_INDEXES_ART_OLC_WRAPPER_HPP
-#define INDEX_BENCHMARK_INDEXES_ART_OLC_WRAPPER_HPP
+#ifndef INDEX_BENCHMARK_COMPETITORS_ART_OLC_WRAPPER_HPP_
+#define INDEX_BENCHMARK_COMPETITORS_ART_OLC_WRAPPER_HPP_
 
 // C++ standard libraries
 #include <cstddef>
 #include <cstring>
 #include <functional>
+#include <type_traits>
 
 // external libraries
 #include <Key.h>
@@ -111,15 +112,6 @@ class ARTOLCWrapper
     index_.insert(ToARTKey(key, key_len), payload, ti);
   }
 
-  /*############################################################################*
-   * Public static variables
-   *############################################################################*/
-  // NOLINTBEGIN
-
-  /// @brief Declare global key space for accessing the original keys.
-  static inline KeySpace<StrKey>* key_space{};
-
-  // NOLINTEND
  private:
   /*##########################################################################*
    * Internal utility functions
@@ -131,7 +123,7 @@ class ARTOLCWrapper
       ARTKey& key)
   {
     if constexpr (std::is_same_v<KeyT, StrKey>) {
-      const auto& [src_key, key_len] = key_space->GetKey(tid);
+      const auto& [src_key, key_len] = KeySpace<StrKey>::GetCurrent()->GetKey(tid);
       key.set(src_key, key_len);
     } else {
       key.setInt(tid);
@@ -144,8 +136,10 @@ class ARTOLCWrapper
       const size_t key_len)  //
       -> ARTKey
   {
+    // use the fixed length for non-pointer keys to avoid out-of-bounds reads
+    const auto len = std::is_pointer_v<KeyT> ? key_len : sizeof(KeyT);
     ARTKey ret{};
-    ret.set(index::ConvertToBinaryData<KeyT, char>(key), key_len);
+    ret.set(index::ConvertToBinaryData<KeyT, char>(key), len);
     return ret;
   }
 
@@ -158,4 +152,4 @@ class ARTOLCWrapper
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_INDEXES_ART_OLC_WRAPPER_HPP
+#endif  // INDEX_BENCHMARK_COMPETITORS_ART_OLC_WRAPPER_HPP_

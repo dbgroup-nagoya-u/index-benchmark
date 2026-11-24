@@ -26,13 +26,11 @@
 #include <fstream>
 #include <optional>
 #include <random>
+#include <string>
 #include <vector>
 
 // local sources
 #include "common.hpp"
-#ifdef INDEX_BENCH_BUILD_ART_OLC
-#include "wrappers/art_olc_wrapper.hpp"
-#endif
 
 namespace dbgroup::index_bench
 {
@@ -51,6 +49,7 @@ KeySpace<UIntKey>::KeySpace(  //
   }
 
   PrepareMapping(key_num, rand_seed);
+  current = this;
 }
 
 template <>
@@ -84,10 +83,7 @@ KeySpace<StrKey>::KeySpace(  //
   }
 
   PrepareMapping(key_num, rand_seed);
-
-#ifdef INDEX_BENCH_BUILD_ART_OLC
-  ARTOLCWrapper<StrKey, Payload, index::CompareAsCString>::key_space = this;
-#endif
+  current = this;
 }
 
 template <>
@@ -105,10 +101,7 @@ KeySpace<StrKey>::KeySpace(  //
   }
 
   PrepareMapping(keys_.size(), rand_seed);
-
-#ifdef INDEX_BENCH_BUILD_ART_OLC
-  ARTOLCWrapper<StrKey, Payload, index::CompareAsCString>::key_space = this;
-#endif
+  current = this;
 }
 
 /*############################################################################*

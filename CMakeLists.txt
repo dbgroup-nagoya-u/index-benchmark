@@ -39,7 +39,7 @@ option(
 )
 
 # detect CPU features of the build machine
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/platform/cpu.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/cpu.cmake")
 
 #------------------------------------------------------------------------------#
 # Configurations
@@ -139,12 +139,16 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 # Configure competitors
 #------------------------------------------------------------------------------#
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/competitor.cmake")
+
+# competitors registered by `competitors/<name>/competitor.cmake`
 file(GLOB INDEX_BENCH_COMPETITORS CONFIGURE_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/*.cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/competitors/*/competitor.cmake"
 )
 foreach(INDEX_BENCH_COMPETITOR ${INDEX_BENCH_COMPETITORS})
   include(${INDEX_BENCH_COMPETITOR})
 endforeach()
+index_bench_generate_competitor_list()
 
 #------------------------------------------------------------------------------#
 # Build each benchmark

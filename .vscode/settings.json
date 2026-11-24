@@ -116,6 +116,7 @@
     "DMWCAS",
     "endforeach",
     "endfunction",
+    "endmacro",
     "enwiki",
     "Epoche",
     "FINEDEX",

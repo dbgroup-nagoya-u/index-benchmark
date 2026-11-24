@@ -2,22 +2,12 @@ set(ORGANIZATION "kohler")
 set(COMPETITOR "masstree_beta")
 string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
-option(
-  INDEX_BENCH_BUILD_${COMPETITOR_FLAG}
-  "Build ${ORGANIZATION}::${COMPETITOR}"
-  OFF
-)
-if(NOT ${INDEX_BENCH_BUILD_${COMPETITOR_FLAG}})
-  message(STATUS "[${COMPETITOR}] Ignore ${ORGANIZATION}::${COMPETITOR}.")
-  return()
-endif()
+index_bench_competitor_option(${COMPETITOR} OFF)
 
 #------------------------------------------------------------------------------#
 # Configuration
 #------------------------------------------------------------------------------#
-message(STATUS "[${COMPETITOR}] Prepare ${ORGANIZATION}::${COMPETITOR}.")
 
-include(FetchContent)
 FetchContent_Declare(
   ${COMPETITOR}
   GIT_REPOSITORY "https://github.com/kohler/masstree-beta"
@@ -89,14 +79,13 @@ if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
 endif()
 
 #------------------------------------------------------------------------------#
-# Add competitor to benchmark
+# Register this competitor
 #------------------------------------------------------------------------------#
 
-target_compile_definitions(${PROJECT_NAME} PUBLIC
-  INDEX_BENCH_BUILD_${COMPETITOR_FLAG}
+index_bench_add_competitor(
+  NAME    ${COMPETITOR}
+  LABEL   "kohler::masstree_beta"
+  HEADER  "${COMPETITOR}/wrapper.hpp"
+  CLASS   "::dbgroup::index_bench::MasstreeBetaWrapper"
+  LIBRARY ${ORGANIZATION}::${COMPETITOR}
 )
-target_link_libraries(${PROJECT_NAME} PUBLIC
-  ${ORGANIZATION}::${COMPETITOR}
-)
-
-message(STATUS "[${COMPETITOR}] Preparation completed.")

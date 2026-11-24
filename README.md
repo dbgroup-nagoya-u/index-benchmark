@@ -48,6 +48,7 @@ sudo apt install autoconf
 #### Utility Options
 
 - `INDEX_BENCH_BUILD_LONG_KEYS`: build keys with sizes of 16/32/64/128 bytes if `ON` (default: `OFF`).
+- `INDEX_BENCH_USE_RDTSCP`: generate timestamps for timestamp workloads by RDTSCP if `ON` (default: `ON` if the build machine supports RDTSCP with invariant TSC).
 
 #### Memory Allocation
 
@@ -55,11 +56,31 @@ sudo apt install autoconf
 
 #### Optional Benchmarking Targets
 
-- `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with OLC based B+tree if `ON` (default: `OFF`).
+- `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with OLC based B+tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_B_TREE_OPTIQL`: build a benchmarker with OptiQL based B+tree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with yakushima if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_ART_OLC`: build a benchmarker with OLC based ART if `ON` (default: `OFF`).
+
+#### Adding Benchmarking Targets
+
+Each benchmarking target (i.e., a competitor) has its own directory `competitors/<name>/` and registers itself in `competitors/<name>/competitor.cmake` (see `competitors/b_tree/competitor.cmake` and `cmake/competitor.cmake`). If a competitor does not provide the standard index APIs, put a wrapper class into `competitors/<name>/wrapper.hpp` (see `competitors/yakushima/`).
+
+```cmake
+index_bench_competitor_option(<name> <ON|OFF>)  # defines INDEX_BENCH_BUILD_<NAME>
+
+# fetch and build the competitor here
+
+index_bench_add_competitor(
+  NAME    <name>                   # used as a CLI flag (e.g., `--<name>`)
+  LABEL   <label for outputs>
+  HEADER  <header to be included>  # e.g., `<name>/wrapper.hpp`
+  CLASS   <class template>         # e.g., `::dbgroup::index::b_tree::BTree`
+  LIBRARY <target to be linked>
+)
+```
+
+Registered competitors are automatically added to the CLI options and unit tests (`<name>_single_thread_test` and `<name>_multi_thread_test`).
 
 #### Build Options for Unit Testing
 

@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WRAPPERS_YAKUSHIMA_WRAPPER_HPP_
-#define INDEX_BENCHMARK_WRAPPERS_YAKUSHIMA_WRAPPER_HPP_
+#ifndef INDEX_BENCHMARK_COMPETITORS_YAKUSHIMA_WRAPPER_HPP_
+#define INDEX_BENCHMARK_COMPETITORS_YAKUSHIMA_WRAPPER_HPP_
 
 // C++ standard libraries
 #include <bit>
@@ -381,4 +381,4 @@ class YakushimaWrapper
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WRAPPERS_YAKUSHIMA_WRAPPER_HPP_
+#endif  // INDEX_BENCHMARK_COMPETITORS_YAKUSHIMA_WRAPPER_HPP_

@@ -2,20 +2,11 @@ set(ORGANIZATION "sfu_dis")
 set(COMPETITOR "b_tree_optiql")
 string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
-option(
-  INDEX_BENCH_BUILD_${COMPETITOR_FLAG}
-  "Build ${ORGANIZATION}::${COMPETITOR}"
-  OFF
-)
-if(NOT ${INDEX_BENCH_BUILD_${COMPETITOR_FLAG}})
-  message(STATUS "[${COMPETITOR}] Ignore ${ORGANIZATION}::${COMPETITOR}.")
-  return()
-endif()
+index_bench_competitor_option(${COMPETITOR} OFF)
 
 #------------------------------------------------------------------------------#
 # Configuration
 #------------------------------------------------------------------------------#
-message(STATUS "[${COMPETITOR}] Prepare ${ORGANIZATION}::${COMPETITOR}.")
 
 set(
   BTREE_PAGE_SIZE
@@ -23,7 +14,6 @@ set(
   CACHE STRING "" FORCE
 )
 
-include(FetchContent)
 FetchContent_GetProperties(${COMPETITOR})
 if(NOT ${COMPETITOR}_POPULATED)
   FetchContent_Declare(
@@ -68,14 +58,14 @@ if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
 endif()
 
 #------------------------------------------------------------------------------#
-# Add competitor to benchmark
+# Register this competitor
 #------------------------------------------------------------------------------#
 
-target_compile_definitions(${PROJECT_NAME} PUBLIC
-  INDEX_BENCH_BUILD_${COMPETITOR_FLAG}
+index_bench_add_competitor(
+  NAME    ${COMPETITOR}
+  LABEL   "sfu_dis::b_tree_optiql"
+  HEADER  "${COMPETITOR}/wrapper.hpp"
+  CLASS   "::dbgroup::index_bench::BTreeOptiQLWrapper"
+  LIBRARY ${ORGANIZATION}::${COMPETITOR}
+  TEST_KEYS UInt8  # variable-length keys are not supported
 )
-target_link_libraries(${PROJECT_NAME} PUBLIC
-  ${ORGANIZATION}::${COMPETITOR}
-)
-
-message(STATUS "[${COMPETITOR}] Preparation completed.")

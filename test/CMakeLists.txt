@@ -23,9 +23,15 @@ FetchContent_MakeAvailable(index_fixtures)
 set(INDEX_BENCH_TEST_THREAD_NUM "8" CACHE STRING "the maximum number of threads to perform unit tests.")
 
 # define function to add unit tests in the same format
+# NOTE: an optional second argument specifies the path of a source file
 function(ADD_INDEX_BENCH_TEST INDEX_BENCH_TEST_TARGET)
+  if(ARGC GREATER 1)
+    set(INDEX_BENCH_TEST_SOURCE "${ARGV1}")
+  else()
+    set(INDEX_BENCH_TEST_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/${INDEX_BENCH_TEST_TARGET}.cpp")
+  endif()
   add_executable(${INDEX_BENCH_TEST_TARGET}
-    "${CMAKE_CURRENT_SOURCE_DIR}/${INDEX_BENCH_TEST_TARGET}.cpp"
+    "${INDEX_BENCH_TEST_SOURCE}"
   )
   target_compile_features(${INDEX_BENCH_TEST_TARGET} PRIVATE
     "cxx_std_20"
@@ -52,5 +58,5 @@ ADD_INDEX_BENCH_TEST("var_len_data_test")
 # ADD_INDEX_BENCH_TEST("workload_test")
 # ADD_INDEX_BENCH_TEST("operation_engine_test")
 
-# add unit tests for wrappers
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/wrappers)
+# add unit tests for competitors
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/competitors)
