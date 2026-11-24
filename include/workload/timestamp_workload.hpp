@@ -100,7 +100,7 @@ class TimestampWorkload
    * Internal member variables
    *##########################################################################*/
 
-  size_t exec_num_{};
+  std::chrono::seconds duration_{};
 
   OPSelector op_selector_{};
 

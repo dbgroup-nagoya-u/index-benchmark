@@ -18,14 +18,12 @@
 #include "workload/timestamp_workload.hpp"
 
 // C++ standard libraries
+#include <chrono>
 #include <cstddef>
 #include <limits>
 #include <random>
 #include <tuple>
 #include <vector>
-#ifndef INDEX_BENCH_USE_RDTSCP
-#include <chrono>
-#endif
 
 // external libraries
 #include <yaml-cpp/yaml.h>
@@ -60,7 +58,7 @@ TimestampWorkload::TimestampWorkload(  //
     : reverse_{workload["reversed"].as<bool>() ? kReverseMask : 0}
 {
   const auto& node = workload["operations"];
-  exec_num_ = static_cast<size_t>(node["num"].as<double>());
+  duration_ = std::chrono::seconds{node["duration"].as<size_t>()};
   op_selector_ = OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()};
   if (const auto& scan_size = node["scan_size"]; !scan_size.IsNull()) {
     scan_size_ = scan_size.as<size_t>();
@@ -76,8 +74,8 @@ TimestampWorkload::HasNext(                         //
     [[maybe_unused]] const size_t thread_id) const  //
     -> bool
 {
-  thread_local size_t cnt = 0;
-  return cnt++ < exec_num_;
+  thread_local const Clock::time_point end_time = Clock::now() + duration_;
+  return Clock::now() < end_time;
 }
 
 auto
@@ -107,8 +105,7 @@ auto
 TimestampWorkload::CreateInitData()  //
     -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
 {
-  std::vector<std::tuple<Key, Payload, size_t>> entries{};
-  return {1, false, entries};
+  return {1, false, {}};
 }
 
 }  // namespace dbgroup::index_bench

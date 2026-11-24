@@ -6,4 +6,4 @@ operations:
   ratios: { write: 1.0 }
   scan_size: null
   per_thread: false
-  num: 1e6
+  duration: 10
