@@ -106,12 +106,14 @@ class Index
       -> size_t
   {
     constexpr auto kClosed = dbgroup::index::kClosed;
+    constexpr auto kPayLen = sizeof(Payload);
     const auto& [key, key_len, payload, scan_size] = ops;
     size_t count = 1;
     switch (type) {
       case kRead:
-        if constexpr (index::HasRead<Target, Key, Payload>()) {
-          index_->Read(key, key_len);
+        if constexpr (index::HasReadWithBuf<Target, Key, Payload>()) {
+          typename Target::PayloadBuf buf{};
+          index_->Read(key, key_len, &buf);
         } else {
           throw std::runtime_error{"The read operation is not implemented."};
         }
@@ -139,65 +141,65 @@ class Index
         }
         break;
       case kWrite:
-        if constexpr (index::HasWrite<Target, Key, Payload>()) {
-          index_->Write(key, payload, key_len);
+        if constexpr (index::HasWriteWithBuf<Target, Key, Payload>()) {
+          index_->Write(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"The write operation is not implemented."};
         }
         break;
       case kUpsert:
-        if constexpr (index::HasUpsert<Target, Key, Payload>()) {
-          index_->Upsert(key, payload, key_len);
+        if constexpr (index::HasUpsertWithBuf<Target, Key, Payload>()) {
+          index_->Upsert(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"The upsert operation is not implemented."};
         }
         break;
       case kInsert:
-        if constexpr (index::HasInsert<Target, Key, Payload>()) {
-          index_->Insert(key, payload, key_len);
+        if constexpr (index::HasInsertWithBuf<Target, Key, Payload>()) {
+          index_->Insert(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"The insert operation is not implemented."};
         }
         break;
       case kUpdate:
-        if constexpr (index::HasUpdate<Target, Key, Payload>()) {
-          index_->Update(key, payload, key_len);
+        if constexpr (index::HasUpdateWithBuf<Target, Key, Payload>()) {
+          index_->Update(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"The update operation is not implemented."};
         }
         break;
       case kInsertRelevant:
-        if constexpr (index::HasWrite<Target, Key, Payload>()) {
-          index_->Write(key, payload, key_len);
-        } else if constexpr (index::HasInsert<Target, Key, Payload>()) {
-          index_->Insert(key, payload, key_len);
-        } else if constexpr (index::HasUpsert<Target, Key, Payload>()) {
-          index_->Upsert(key, payload, key_len);
+        if constexpr (index::HasWriteWithBuf<Target, Key, Payload>()) {
+          index_->Write(key, key_len, payload, kPayLen);
+        } else if constexpr (index::HasInsertWithBuf<Target, Key, Payload>()) {
+          index_->Insert(key, key_len, payload, kPayLen);
+        } else if constexpr (index::HasUpsertWithBuf<Target, Key, Payload>()) {
+          index_->Upsert(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"There are no insert relevant operations."};
         }
         break;
       case kUpdateRelevant:
-        if constexpr (index::HasWrite<Target, Key, Payload>()) {
-          index_->Write(key, payload, key_len);
-        } else if constexpr (index::HasUpdate<Target, Key, Payload>()) {
-          index_->Update(key, payload, key_len);
+        if constexpr (index::HasWriteWithBuf<Target, Key, Payload>()) {
+          index_->Write(key, key_len, payload, kPayLen);
+        } else if constexpr (index::HasUpdateWithBuf<Target, Key, Payload>()) {
+          index_->Update(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"There are no update relevant operations."};
         }
         break;
       case kDelete:
-        if constexpr (index::HasDelete<Target, Key, Payload>()) {
+        if constexpr (index::HasDeleteWithBuf<Target, Key, Payload>()) {
           index_->Delete(key, key_len);
         } else {
           throw std::runtime_error{"The delete operation is not implemented."};
         }
         break;
       case kDeleteAndInsert:
-        if constexpr (index::HasInsert<Target, Key, Payload>()
-                      && index::HasDelete<Target, Key, Payload>()) {
+        if constexpr (index::HasInsertWithBuf<Target, Key, Payload>()
+                      && index::HasDeleteWithBuf<Target, Key, Payload>()) {
           index_->Delete(key, key_len);
-          index_->Insert(key, payload, key_len);
+          index_->Insert(key, key_len, payload, kPayLen);
         } else {
           throw std::runtime_error{"The insert/delete operations are not implemented."};
         }

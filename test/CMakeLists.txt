@@ -11,7 +11,7 @@ set(DBGROUP_TEST_DISABLE_RECORD_MERGER ON CACHE BOOL "" FORCE)
 FetchContent_Declare(
   index_fixtures
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/index-fixtures"
-  GIT_TAG "f26f791380fc3f246394de0f63c1f851c0d444f1"
+  GIT_TAG "36f51571d4177508e74d5b842d1365304a356bcb" # latest at Nov. 24, 2026
 )
 FetchContent_MakeAvailable(index_fixtures)
 

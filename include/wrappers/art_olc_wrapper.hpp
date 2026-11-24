@@ -21,7 +21,6 @@
 #include <cstddef>
 #include <cstring>
 #include <functional>
-#include <optional>
 
 // external libraries
 #include <Key.h>
@@ -32,6 +31,7 @@
 
 // local sources
 #include "workload/key_space.hpp"
+#include "wrappers/utility.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -47,6 +47,19 @@ class ARTOLCWrapper
   using ARTKey = ::Key;  // ART's key type
 
  public:
+  /*##########################################################################*
+   * Public type declarations
+   *##########################################################################*/
+
+  /// @brief A class of keys.
+  using KeyType = KeyT;
+
+  /// @brief A class of payloads.
+  using PayloadType = Payload;
+
+  /// @brief A buffer for receiving payloads from this index.
+  using PayloadBuf = ::dbgroup::index_bench::PayloadBuf<Payload>;
+
   /*##########################################################################*
    * Public constructors and assignment operators
    *##########################################################################*/
@@ -72,25 +85,30 @@ class ARTOLCWrapper
   auto
   Read(  //
       const KeyT& key,
-      const size_t key_len)  //
-      -> std::optional<Payload>
+      const size_t key_len,
+      PayloadBuf* const out)  //
+      -> bool
   {
     auto&& ti = index_.getThreadInfo();
-    std::optional<Payload> ret{};
-    if (index_.lookup(ToARTKey(key, key_len), ti) > 0) {
-      ret.emplace(1);
-    }
-    return ret;
+    const auto tid = index_.lookup(ToARTKey(key, key_len), ti);
+    if (tid == 0) return false;
+    CopyToPayloadBuf(static_cast<Payload>(tid), out);
+    return true;
   }
 
+  /**
+   * @note This wrapper does not support merging payloads via `merger`.
+   */
   void
   Write(  //
       const KeyT& key,
-      const Payload& value,
-      const size_t key_len)
+      const size_t key_len,
+      const Payload& payload,
+      [[maybe_unused]] const size_t pay_len,
+      [[maybe_unused]] index::Merger<Payload, Payload> merger = nullptr)
   {
     auto&& ti = index_.getThreadInfo();
-    index_.insert(ToARTKey(key, key_len), value, ti);
+    index_.insert(ToARTKey(key, key_len), payload, ti);
   }
 
   /*############################################################################*

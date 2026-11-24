@@ -44,6 +44,7 @@
 
 // local sources
 #include "common.hpp"  // IWYU pragma: keep
+#include "wrappers/utility.hpp"
 
 /*############################################################################*
  * Global variables for Masstree
@@ -87,6 +88,19 @@ class MasstreeBetaWrapper
   using ScanRecord = std::pair<std::string, Payload>;
 
  public:
+  /*##########################################################################*
+   * Public type declarations
+   *##########################################################################*/
+
+  /// @brief A class of keys.
+  using KeyType = Key;
+
+  /// @brief A class of payloads.
+  using PayloadType = Payload;
+
+  /// @brief A buffer for receiving payloads from this index.
+  using PayloadBuf = ::dbgroup::index_bench::PayloadBuf<Payload>;
+
   /*##########################################################################*
    * Public class declarations
    *##########################################################################*/
@@ -138,18 +152,18 @@ class MasstreeBetaWrapper
   auto
   Read(  //
       const Key& key,
-      const size_t key_len)  //
-      -> std::optional<Payload>
+      const size_t key_len,
+      PayloadBuf* const out)  //
+      -> bool
   {
     Str out_v{};
-    auto found = index_.run_get1(table_.table(), ToBinKey(key, key_len), 0, out_v, *ti);
+    const auto found = index_.run_get1(table_.table(), ToBinKey(key, key_len), 0, out_v, *ti);
+    if (!found) return false;
 
-    if (found) {
-      Payload payload;
-      std::memcpy(&payload, out_v.s, sizeof(Payload));
-      return index::ByteSwap(payload);
-    }
-    return std::nullopt;
+    Payload payload;
+    std::memcpy(&payload, out_v.s, sizeof(Payload));
+    CopyToPayloadBuf(index::ByteSwap(payload), out);
+    return true;
   }
 
   auto
@@ -182,26 +196,34 @@ class MasstreeBetaWrapper
     return Iterator{&table_, &records, std::move(e_key), e_closed};
   }
 
+  /**
+   * @note This wrapper does not support merging payloads via `merger`.
+   */
   void
   Write(  //
       const Key& key,
-      const Payload& value,
-      const size_t key_len)
+      const size_t key_len,
+      const Payload& payload,
+      [[maybe_unused]] const size_t pay_len,
+      [[maybe_unused]] index::Merger<Payload, Payload> merger = nullptr)
   {
-    index_.run_replace(table_.table(), ToBinKey(key, key_len), ToBinVal(value), *ti);
+    index_.run_replace(table_.table(), ToBinKey(key, key_len), ToBinVal(payload), *ti);
   }
 
+  /**
+   * @note This wrapper outputs a dummy payload instead of a deleted one via
+   * `old`.
+   */
   auto
   Delete(  //
       const Key& key,
-      const size_t key_len)  //
-      -> std::optional<Payload>
+      const size_t key_len,
+      PayloadBuf* const old = nullptr)  //
+      -> bool
   {
-    std::optional<Payload> ret{};
-    if (index_.run_remove(table_.table(), ToBinKey(key, key_len), *ti)) {
-      ret.emplace(1);
-    }
-    return ret;
+    if (!index_.run_remove(table_.table(), ToBinKey(key, key_len), *ti)) return false;
+    CopyDummyToPayloadBuf(old);
+    return true;
   }
 
   auto
@@ -383,9 +405,27 @@ class MasstreeBetaWrapper
     operator*() const  //
         -> std::pair<Key, Payload>
     {
-      const auto& [bin_key, payload] = (*records_)[pos_];
-      const auto& key = index::ConvertFromBinaryData<Key>(bin_key.data());
-      return {key, payload};
+      return {GetKey(), GetPayload()};
+    }
+
+    /*########################################################################*
+     * Public APIs
+     *########################################################################*/
+
+    [[nodiscard]]
+    auto
+    GetKey() const  //
+        -> Key
+    {
+      return index::ConvertFromBinaryData<Key>((*records_)[pos_].first.data());
+    }
+
+    [[nodiscard]]
+    auto
+    GetPayload() const  //
+        -> Payload
+    {
+      return (*records_)[pos_].second;
     }
 
    private:

@@ -18,8 +18,8 @@
 #define INDEX_BENCHMARK_WRAPPERS_YAKUSHIMA_WRAPPER_HPP_
 
 // C++ standard libraries
+#include <bit>
 #include <cstddef>
-#include <cstring>
 #include <functional>
 #include <optional>
 #include <string>
@@ -35,6 +35,7 @@
 
 // local sources
 #include "common.hpp"  // IWYU pragma: keep
+#include "wrappers/utility.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -51,6 +52,19 @@ class YakushimaWrapper
   using ScanRecord = std::tuple<std::string, Payload*, size_t>;
 
  public:
+  /*##########################################################################*
+   * Public type declarations
+   *##########################################################################*/
+
+  /// @brief A class of keys.
+  using KeyType = Key;
+
+  /// @brief A class of payloads.
+  using PayloadType = Payload;
+
+  /// @brief A buffer for receiving payloads from this index.
+  using PayloadBuf = ::dbgroup::index_bench::PayloadBuf<Payload>;
+
   /*##########################################################################*
    * Public class declarations
    *##########################################################################*/
@@ -105,19 +119,20 @@ class YakushimaWrapper
   auto
   Read(  //
       const Key& key,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      PayloadBuf* const out)  //
+      -> bool
   {
     // get a value/size pair
     const auto& bin_key = GetBinKey(key, key_len);
     std::pair<Payload*, size_t> ret{};
     const auto rc = yakushima::get(kTableName, bin_key, ret);
-    if (rc != status::OK) return std::nullopt;
+    if (rc != status::OK) return false;
 
     // copy a gotten value if exist
-    Payload value{};
-    std::memcpy(&value, &ret.first, sizeof(Payload));
-    return value;
+    // NOTE: yakushima embeds values of 8 bytes or less into their pointers.
+    CopyToPayloadBuf(std::bit_cast<Payload>(ret.first), out);
+    return true;
   }
 
   auto
@@ -139,50 +154,62 @@ class YakushimaWrapper
     return Iterator{&records, std::move(e_key), e_flg};
   }
 
+  /**
+   * @note This wrapper does not support merging payloads via `merger`.
+   */
   void
   Write(  //
       const Key& key,
-      const Payload& value,
-      [[maybe_unused]] const size_t key_len)
+      [[maybe_unused]] const size_t key_len,
+      const Payload& payload,
+      [[maybe_unused]] const size_t pay_len,
+      [[maybe_unused]] index::Merger<Payload, Payload> merger = nullptr)
   {
     // put a key/value pair
     const auto& bin_key = GetBinKey(key, key_len);
-    auto* value_v = const_cast<Payload*>(&value);
+    auto* value_v = const_cast<Payload*>(&payload);
     yakushima::put(token, kTableName, bin_key, value_v);
   }
 
+  /**
+   * @note This wrapper outputs a dummy payload instead of an existing one via
+   * `old`.
+   */
   auto
   Insert(  //
       const Key& key,
-      const Payload& value,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      const Payload& payload,
+      [[maybe_unused]] const size_t pay_len,
+      PayloadBuf* const old = nullptr)  //
+      -> bool
   {
     // put a key/value pair
     const auto& bin_key = GetBinKey(key, key_len);
-    auto* value_v = const_cast<Payload*>(&value);
-    std::optional<Payload> ret{};
-    if (yakushima::put(token, kTableName, bin_key, value_v, sizeof(Payload),
-                       static_cast<Payload**>(nullptr),
-                       static_cast<std::align_val_t>(alignof(Payload)), true)
-        != status::OK) {
-      ret.emplace(1);
-    }
-    return ret;
+    auto* value_v = const_cast<Payload*>(&payload);
+    const auto rc = yakushima::put(token, kTableName, bin_key, value_v, sizeof(Payload),
+                                   static_cast<Payload**>(nullptr),
+                                   static_cast<std::align_val_t>(alignof(Payload)), true);
+    if (rc == status::OK) return true;
+    CopyDummyToPayloadBuf(old);
+    return false;
   }
 
+  /**
+   * @note This wrapper outputs a dummy payload instead of a deleted one via
+   * `old`.
+   */
   auto
   Delete(  //
       const Key& key,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      PayloadBuf* const old = nullptr)  //
+      -> bool
   {
     const auto& bin_key = GetBinKey(key, key_len);
-    std::optional<Payload> ret{};
-    if (yakushima::remove(token, kTableName, bin_key) == status::OK) {
-      ret.emplace(1);
-    }
-    return ret;
+    if (yakushima::remove(token, kTableName, bin_key) != status::OK) return false;
+    CopyDummyToPayloadBuf(old);
+    return true;
   }
 
   auto
@@ -265,12 +292,28 @@ class YakushimaWrapper
     operator*() const  //
         -> std::pair<Key, Payload>
     {
-      const auto& rec = (*records_)[pos_];
-      const auto& key = index::ConvertFromBinaryData<Key>(std::get<0>(rec).c_str());
-      Payload payload;
-      std::memcpy(&payload, &(std::get<1>(rec)), sizeof(Payload));
+      return {GetKey(), GetPayload()};
+    }
 
-      return {key, payload};
+    /*########################################################################*
+     * Public APIs
+     *########################################################################*/
+
+    [[nodiscard]]
+    auto
+    GetKey() const  //
+        -> Key
+    {
+      return index::ConvertFromBinaryData<Key>(std::get<0>((*records_)[pos_]).c_str());
+    }
+
+    [[nodiscard]]
+    auto
+    GetPayload() const  //
+        -> Payload
+    {
+      // NOTE: yakushima embeds values of 8 bytes or less into their pointers.
+      return std::bit_cast<Payload>(std::get<1>((*records_)[pos_]));
     }
 
    private:

@@ -27,8 +27,12 @@
 // external libraries
 #include <indexes/BTreeOLC/BTreeOMCS.h>
 
+// external C++ libraries
+#include <dbgroup/index/utility.hpp>
+
 // local sources
 #include "common.hpp"  // IWYU pragma: keep
+#include "wrappers/utility.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -43,6 +47,19 @@ class BTreeOptiQLWrapper
   using ScanKey = std::optional<std::tuple<Key, size_t, bool>>;
 
  public:
+  /*##########################################################################*
+   * Public type declarations
+   *##########################################################################*/
+
+  /// @brief A class of keys.
+  using KeyType = Key;
+
+  /// @brief A class of payloads.
+  using PayloadType = Payload;
+
+  /// @brief A buffer for receiving payloads from this index.
+  using PayloadBuf = ::dbgroup::index_bench::PayloadBuf<Payload>;
+
   /*##########################################################################*
    * Public class declarations
    *##########################################################################*/
@@ -70,12 +87,14 @@ class BTreeOptiQLWrapper
   auto
   Read(  //
       const Key& key,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      PayloadBuf* const out)  //
+      -> bool
   {
-    Payload value{};
-    if (index_.lookup(key, value)) return value;
-    return std::nullopt;
+    Payload payload{};
+    if (!index_.lookup(key, payload)) return false;
+    CopyToPayloadBuf(payload, out);
+    return true;
   }
 
   auto
@@ -89,45 +108,57 @@ class BTreeOptiQLWrapper
     return Iterator{&index_, key, payloads, size};
   }
 
+  /**
+   * @note This wrapper outputs a dummy payload instead of an existing one via
+   * `old`.
+   */
   auto
   Insert(  //
       const Key& key,
-      const Payload& value,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      const Payload& payload,
+      [[maybe_unused]] const size_t pay_len,
+      PayloadBuf* const old = nullptr)  //
+      -> bool
   {
-    std::optional<Payload> ret{};
-    if (!index_.insert(key, value)) {
-      ret.emplace(1);
-    }
-    return ret;
+    if (index_.insert(key, payload)) return true;
+    CopyDummyToPayloadBuf(old);
+    return false;
   }
 
+  /**
+   * @note This wrapper outputs a dummy payload instead of a previous one via
+   * `old` and does not support merging payloads via `merger`.
+   */
   auto
   Update(  //
       const Key& key,
-      const Payload& value,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      const Payload& payload,
+      [[maybe_unused]] const size_t pay_len,
+      PayloadBuf* const old = nullptr,
+      [[maybe_unused]] index::Merger<Payload, Payload> merger = nullptr)  //
+      -> bool
   {
-    std::optional<Payload> ret{};
-    if (index_.update(key, value)) {
-      ret.emplace(1);
-    }
-    return ret;
+    if (!index_.update(key, payload)) return false;
+    CopyDummyToPayloadBuf(old);
+    return true;
   }
 
+  /**
+   * @note This wrapper outputs a dummy payload instead of a deleted one via
+   * `old`.
+   */
   auto
   Delete(  //
       const Key& key,
-      [[maybe_unused]] const size_t key_len)  //
-      -> std::optional<Payload>
+      [[maybe_unused]] const size_t key_len,
+      PayloadBuf* const old = nullptr)  //
+      -> bool
   {
-    std::optional<Payload> ret{};
-    if (index_.remove(key)) {
-      ret.emplace(1);
-    }
-    return ret;
+    if (!index_.remove(key)) return false;
+    CopyDummyToPayloadBuf(old);
+    return true;
   }
 
   /*##########################################################################*
