@@ -20,7 +20,11 @@
 // C++ standard libraries
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <random>
+#include <string>
+#include <string_view>
+#include <utility>
 
 // external libraries
 #include <gtest/gtest.h>
@@ -36,6 +40,12 @@ namespace dbgroup::index_bench::test
 
 constexpr size_t kRandomSeed = (DBGROUP_TEST_RANDOM_SEED);
 constexpr size_t kStringNum = 1000;
+
+/// @brief A string stored in the inline region of `VarLenData`.
+constexpr std::string_view kShortStr = "short";
+
+/// @brief A string stored in the heap region of `VarLenData`.
+constexpr std::string_view kLongStr = "a long string that cannot be inlined";
 
 /*############################################################################*
  * Unit test definitions
@@ -59,8 +69,8 @@ TEST(  //
   for (size_t i = 0; i < kStringNum - 1; ++i) {
     const auto& cur_str = strings[i];
     const auto& next_str = strings[i + 1];
-    VarLenData cur{cur_str};
-    VarLenData next{next_str};
+    const VarLenData cur{cur_str};
+    const VarLenData next{next_str};
 
     EXPECT_EQ(cur, cur);
     if (cur_str < next_str) {
@@ -72,6 +82,43 @@ TEST(  //
     } else {
       EXPECT_EQ(cur, next);
     }
+  }
+}
+
+TEST(  //
+    VarLenDataFixture,
+    MoveConstructorTransfersInlineAndHeapData)
+{
+  for (const auto& str : {kShortStr, kLongStr}) {
+    VarLenData src{str};
+    const VarLenData dst{std::move(src)};
+    EXPECT_EQ(dst, VarLenData{str});
+  }
+}
+
+TEST(  //
+    VarLenDataFixture,
+    MoveAssignmentReleasesOldDataAndTransfersNewData)
+{
+  for (const auto& old_str : {kShortStr, kLongStr}) {
+    for (const auto& new_str : {kShortStr, kLongStr}) {
+      VarLenData dst{old_str};
+      VarLenData src{new_str};
+      dst = std::move(src);
+      EXPECT_EQ(dst, VarLenData{new_str});
+    }
+  }
+}
+
+TEST(  //
+    VarLenDataFixture,
+    SelfMoveAssignmentKeepsData)
+{
+  for (const auto& str : {kShortStr, kLongStr}) {
+    VarLenData data{str};
+    auto& alias = data;
+    data = std::move(alias);
+    EXPECT_EQ(data, VarLenData{str});
   }
 }
 

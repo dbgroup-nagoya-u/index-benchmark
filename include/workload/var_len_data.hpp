@@ -64,6 +64,7 @@ struct alignas(kWordSize) VarLenData {
       , has_ptr_{obj.has_ptr_}
   {
     std::memcpy(data_, &obj.data_, kInlinableLen);
+    obj.len_ = 0;
     obj.has_ptr_ = 0;
   }
 
@@ -72,9 +73,15 @@ struct alignas(kWordSize) VarLenData {
       VarLenData&& obj) noexcept  //
       -> VarLenData&
   {
+    if (this == &obj) return *this;
+
+    if (has_ptr_) {
+      delete[] Get().first;
+    }
     len_ = obj.len_;
     has_ptr_ = obj.has_ptr_;
     std::memcpy(data_, &obj.data_, kInlinableLen);
+    obj.len_ = 0;
     obj.has_ptr_ = 0;
 
     return *this;
