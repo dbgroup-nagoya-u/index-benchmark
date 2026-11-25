@@ -17,10 +17,15 @@
 // C++ standard libraries
 #include <cstddef>
 #include <exception>
+#include <iomanip>
 #include <iostream>
 #include <locale>
+#include <memory>
+#include <optional>
 #include <random>
+#include <sstream>
 #include <string>
+#include <utility>
 
 // external system libraries
 #include <gflags/gflags.h>
@@ -28,12 +33,14 @@
 // external libraries
 #include "dbgroup/benchmark/benchmarker.hpp"
 #include "dbgroup/benchmark/validator.hpp"
+#include "yaml-cpp/yaml.h"
 
 // local sources
 #include "common.hpp"
 #include "competitors.hpp"
 #include "index.hpp"
 #include "workload/construct_destruct_workload.hpp"
+#include "workload/key_space.hpp"
 #include "workload/operation_engine.hpp"
 #include "workload/timestamp_workload.hpp"
 #include "workload/zipf_workload.hpp"

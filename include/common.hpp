@@ -31,7 +31,7 @@ namespace dbgroup::index_bench
  * @brief A list of index read/write operations.
  *
  */
-enum OPType {
+enum OPType : uint8_t {
   /// @brief Read the payload of a key.
   kRead,
 
