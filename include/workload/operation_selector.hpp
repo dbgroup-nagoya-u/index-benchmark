@@ -32,7 +32,7 @@
 namespace dbgroup::index_bench
 {
 /**
- * @brief A class to represent index read/write operations.
+ * @brief A class for selecting operation types according to given ratios.
  *
  */
 class OPSelector
@@ -44,6 +44,11 @@ class OPSelector
 
   OPSelector() = default;
 
+  /**
+   * @param ratios The ratios of operation types.
+   * @param worker_num The number of worker threads.
+   * @param per_thread A flag for assigning operation types per thread.
+   */
   explicit OPSelector(  //
       const YAML::Node& ratios,
       size_t worker_num,
@@ -65,6 +70,11 @@ class OPSelector
    * Public getters
    *##########################################################################*/
 
+  /**
+   * @param thread_id The ID of a worker thread.
+   * @param rand A random engine.
+   * @return A selected operation type.
+   */
   [[nodiscard]]
   auto
   Select(  //
@@ -93,10 +103,13 @@ class OPSelector
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief The cumulative distribution of operation types.
   std::vector<std::pair<OPType, double>> cum_dist_{};
 
+  /// @brief The number of worker threads.
   double worker_num_{};
 
+  /// @brief A flag for assigning operation types per thread.
   bool per_thread_{};
 };
 

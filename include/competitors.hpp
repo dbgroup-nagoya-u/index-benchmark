@@ -27,6 +27,7 @@
  * CLI flags for competitors registered by `competitors/<name>/competitor.cmake`
  *----------------------------------------------------------------------------*/
 
+/// @brief Define a CLI flag for enabling a competitor.
 #define INDEX_BENCH_DEFINE_COMPETITOR_FLAG(name, competitor, label) \
   DEFINE_bool(name, false, "Use " label " as a competitor");
 INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_DEFINE_COMPETITOR_FLAG)
@@ -34,12 +35,19 @@ INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_DEFINE_COMPETITOR_FLAG)
 
 namespace dbgroup::index_bench
 {
-
+/**
+ * @brief Run a benchmark for each competitor enabled by CLI flags.
+ *
+ * @tparam Bench A class of callable objects for running benchmarks.
+ * @param bench A callable object that receives a competitor as a template
+ * argument and its label as an argument.
+ */
 template <typename Bench>
 void
 SetCompetitor(  //
     const Bench& bench)
 {
+// run a benchmark if the corresponding flag is set
 #define INDEX_BENCH_RUN_COMPETITOR(name, competitor, label) \
   if (FLAGS_##name) {                                       \
     bench.template operator()<competitor>(label);           \

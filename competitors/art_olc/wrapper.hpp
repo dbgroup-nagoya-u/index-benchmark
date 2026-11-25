@@ -36,6 +36,13 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A wrapper class of ART with optimistic lock coupling.
+ *
+ * @tparam KeyT A class of keys.
+ * @tparam Payload A class of payloads.
+ * @tparam Comp A comparator class for keys (unused).
+ */
 template <class KeyT, class Payload, class Comp = std::less<Key>>
 class ARTOLCWrapper
 {
@@ -83,6 +90,15 @@ class ARTOLCWrapper
    * Public read/write APIs
    *##########################################################################*/
 
+  /**
+   * @brief Read the payload of a given key.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param out A buffer for receiving the payload.
+   * @retval true if the key exists.
+   * @retval false otherwise.
+   */
   auto
   Read(  //
       const KeyT& key,
@@ -98,6 +114,13 @@ class ARTOLCWrapper
   }
 
   /**
+   * @brief Write a given key/payload pair blindly.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param payload A payload to be written.
+   * @param pay_len The length of the payload (unused).
+   * @param merger A function for merging payloads (unused).
    * @note This wrapper does not support merging payloads via `merger`.
    */
   void
@@ -117,6 +140,12 @@ class ARTOLCWrapper
    * Internal utility functions
    *##########################################################################*/
 
+  /**
+   * @brief Load the original key of a given tuple ID.
+   *
+   * @param tid A tuple ID (i.e., a key ID).
+   * @param key A destination of the loaded key.
+   */
   static void
   LoadKey(  //
       TID tid,
@@ -130,6 +159,11 @@ class ARTOLCWrapper
     }
   }
 
+  /**
+   * @param key A source key.
+   * @param key_len The length of the key.
+   * @return The given key in ART's format.
+   */
   static auto
   ToARTKey(  //
       const KeyT& key,
@@ -147,6 +181,7 @@ class ARTOLCWrapper
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief The wrapped index.
   Index index_{LoadKey};
 };
 

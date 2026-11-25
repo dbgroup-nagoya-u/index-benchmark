@@ -36,6 +36,10 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A class for generating operations with timestamps as keys.
+ *
+ */
 class TimestampWorkload
 {
   /*##########################################################################*
@@ -50,6 +54,7 @@ class TimestampWorkload
    * Public types
    *##########################################################################*/
 
+  /// @brief A class of keys.
   using Key_t = Key;
 
   /*##########################################################################*
@@ -58,6 +63,10 @@ class TimestampWorkload
 
   TimestampWorkload() = default;
 
+  /**
+   * @param workload A workload configuration.
+   * @param worker_num The number of worker threads.
+   */
   TimestampWorkload(  //
       const YAML::Node& workload,
       size_t worker_num);
@@ -78,6 +87,11 @@ class TimestampWorkload
    * Public APIs
    *##########################################################################*/
 
+  /**
+   * @param thread_id The ID of a worker thread.
+   * @retval true if the worker thread has the next operation.
+   * @retval false otherwise.
+   */
   [[nodiscard]]
   auto
   HasNext(                                            //
@@ -88,6 +102,11 @@ class TimestampWorkload
     return Clock::now() < end_time;
   }
 
+  /**
+   * @param thread_id The ID of a worker thread.
+   * @param rand_eng A random engine.
+   * @return The type of the next operation.
+   */
   [[nodiscard]]
   auto
   GetType(  //
@@ -98,6 +117,10 @@ class TimestampWorkload
     return op_selector_.Select(thread_id, rand_eng);
   }
 
+  /**
+   * @param rand_eng A random engine.
+   * @return The arguments of the next operation.
+   */
   [[nodiscard]]
   auto
   GetOps(                                                //
@@ -113,6 +136,11 @@ class TimestampWorkload
     return {ts, sizeof(Key), ts, scan_size_};
   }
 
+  /**
+   * @retval 1st: The number of threads for initialization.
+   * @retval 2nd: A flag for using bulkloading if possible.
+   * @retval 3rd: Initial entries (key, payload, and key length).
+   */
   [[nodiscard]]
   static auto CreateInitData()  //
       -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
@@ -122,12 +150,16 @@ class TimestampWorkload
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief The duration for executing operations.
   std::chrono::seconds duration_{};
 
+  /// @brief A selector of operation types.
   OPSelector op_selector_{};
 
+  /// @brief A mask for reversing the order of timestamps.
   Key reverse_{};
 
+  /// @brief The number of records read by each scan.
   size_t scan_size_{};
 };
 

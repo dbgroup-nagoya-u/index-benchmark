@@ -41,6 +41,9 @@ struct alignas(kWordSize) VarLenData {
 
   constexpr VarLenData() noexcept = default;
 
+  /**
+   * @param src A source string.
+   */
   explicit VarLenData(  //
       const std::string_view src)
       : len_{static_cast<uint16_t>(src.length())}
@@ -49,6 +52,10 @@ struct alignas(kWordSize) VarLenData {
     std::memcpy(data, src.data(), src.length());
   }
 
+  /**
+   * @param src A source address.
+   * @param len The length of source data.
+   */
   VarLenData(  //
       const void* const src,
       const size_t len) noexcept
@@ -95,6 +102,10 @@ struct alignas(kWordSize) VarLenData {
    * Public destructors
    *##########################################################################*/
 
+  /**
+   * @brief Release the heap region if allocated.
+   *
+   */
   ~VarLenData()
   {
     if (has_ptr_) {
@@ -106,6 +117,11 @@ struct alignas(kWordSize) VarLenData {
    * Public operators
    *##########################################################################*/
 
+  /**
+   * @param rhs Data to be compared.
+   * @retval true if this is less than `rhs`.
+   * @retval false otherwise.
+   */
   auto
   operator<(                                 //
       const VarLenData& rhs) const noexcept  //
@@ -118,6 +134,11 @@ struct alignas(kWordSize) VarLenData {
     return cmp < 0 || (cmp == 0 && lt);
   }
 
+  /**
+   * @param rhs Data to be compared.
+   * @retval true if this is greater than `rhs`.
+   * @retval false otherwise.
+   */
   auto
   operator>(                                 //
       const VarLenData& rhs) const noexcept  //
@@ -130,6 +151,11 @@ struct alignas(kWordSize) VarLenData {
     return cmp > 0 || (cmp == 0 && gt);
   }
 
+  /**
+   * @param rhs Data to be compared.
+   * @retval true if this is equal to `rhs`.
+   * @retval false otherwise.
+   */
   auto
   operator==(                                //
       const VarLenData& rhs) const noexcept  //
@@ -140,6 +166,11 @@ struct alignas(kWordSize) VarLenData {
     return l_len == r_len && std::memcmp(l_data, r_data, l_len) == 0;
   }
 
+  /**
+   * @param rhs Data to be compared.
+   * @retval true if this is not equal to `rhs`.
+   * @retval false otherwise.
+   */
   auto
   operator!=(                                //
       const VarLenData& rhs) const noexcept  //
@@ -154,6 +185,10 @@ struct alignas(kWordSize) VarLenData {
    * Public APIs
    *##########################################################################*/
 
+  /**
+   * @retval 1st: A pointer to stored data.
+   * @retval 2nd: The length of the data.
+   */
   constexpr auto
   Get() noexcept  //
       -> std::pair<char*, size_t>
@@ -167,6 +202,10 @@ struct alignas(kWordSize) VarLenData {
     return {ret, static_cast<size_t>(len_)};
   }
 
+  /**
+   * @retval 1st: A pointer to stored data.
+   * @retval 2nd: The length of the data.
+   */
   [[nodiscard]]
   constexpr auto
   Get() const noexcept  //
@@ -186,14 +225,21 @@ struct alignas(kWordSize) VarLenData {
    * Internal constants
    *##########################################################################*/
 
+  /// @brief The maximum length of inlined data.
   static constexpr auto kInlinableLen = 30;
 
+  /// @brief The word-aligned position of a heap pointer in `data_`.
   static constexpr auto kPtrPos = 6;
 
   /*##########################################################################*
    * Internal utilities
    *##########################################################################*/
 
+  /**
+   * @brief Allocate a heap region if the data cannot be inlined.
+   *
+   * @return A pointer to a region for storing data.
+   */
   auto
   Alloc()  //
       -> char*
@@ -213,10 +259,13 @@ struct alignas(kWordSize) VarLenData {
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief The length of data.
   uint16_t len_ : 15 {};
 
+  /// @brief A flag for indicating data is stored in a heap region.
   uint16_t has_ptr_ : 1 {len_ > kInlinableLen};
 
+  /// @brief Inlined data or a pointer to a heap region.
   char data_[kInlinableLen] = {};
 };
 

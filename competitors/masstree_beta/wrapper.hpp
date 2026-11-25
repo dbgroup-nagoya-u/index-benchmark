@@ -73,6 +73,13 @@ namespace dbgroup::index_bench
  * Class definition
  *############################################################################*/
 
+/**
+ * @brief A wrapper class of Masstree.
+ *
+ * @tparam Key A class of keys.
+ * @tparam Payload A class of payloads.
+ * @tparam Comp A comparator class for keys (unused).
+ */
 template <class Key, class Payload, class Comp = std::less<Key>>
 class MasstreeBetaWrapper
 {
@@ -112,6 +119,10 @@ class MasstreeBetaWrapper
    * Public constructors and assignment operators
    *##########################################################################*/
 
+  /**
+   * @brief Construct an empty index by the main thread.
+   *
+   */
   MasstreeBetaWrapper()
   {
     // assume that a main thread construct this instance
@@ -129,6 +140,10 @@ class MasstreeBetaWrapper
    * Public destructors
    *##########################################################################*/
 
+  /**
+   * @brief Destroy the index by the main thread.
+   *
+   */
   ~MasstreeBetaWrapper()
   {  //
     table_.destroy(*ti);
@@ -138,6 +153,10 @@ class MasstreeBetaWrapper
    * Public utilities
    *##########################################################################*/
 
+  /**
+   * @brief Prepare thread information for the current worker thread.
+   *
+   */
   void
   SetUp()
   {
@@ -149,6 +168,15 @@ class MasstreeBetaWrapper
    * Public read/write APIs
    *##########################################################################*/
 
+  /**
+   * @brief Read the payload of a given key.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param out A buffer for receiving the payload.
+   * @retval true if the key exists.
+   * @retval false otherwise.
+   */
   auto
   Read(  //
       const Key& key,
@@ -166,6 +194,13 @@ class MasstreeBetaWrapper
     return true;
   }
 
+  /**
+   * @brief Perform a range scan with given keys.
+   *
+   * @param begin_key A begin key (scan from the head if empty).
+   * @param end_key An end key (scan to the tail if empty).
+   * @return An iterator of scanned records.
+   */
   auto
   Scan(  //
       const ScanKey& begin_key = std::nullopt,
@@ -197,6 +232,13 @@ class MasstreeBetaWrapper
   }
 
   /**
+   * @brief Write a given key/payload pair blindly.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param payload A payload to be written.
+   * @param pay_len The length of the payload (unused).
+   * @param merger A function for merging payloads (unused).
    * @note This wrapper does not support merging payloads via `merger`.
    */
   void
@@ -211,6 +253,13 @@ class MasstreeBetaWrapper
   }
 
   /**
+   * @brief Delete a given key and its payload.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param old A buffer for receiving a deleted payload.
+   * @retval true if the key is deleted.
+   * @retval false otherwise.
    * @note This wrapper outputs a dummy payload instead of a deleted one via
    * `old`.
    */
@@ -226,6 +275,10 @@ class MasstreeBetaWrapper
     return true;
   }
 
+  /**
+   * @retval 1st: The used size of this index in bytes.
+   * @retval 2nd: The allocated size of this index in bytes.
+   */
   auto
   MemoryUsage() const  //
       -> std::pair<size_t, size_t>
@@ -242,6 +295,10 @@ class MasstreeBetaWrapper
     return {total_used, total_alloc};
   }
 
+  /**
+   * @return The memory usage of each level in each layer, consisting of used
+   * bytes, allocated bytes, and the number of nodes.
+   */
   [[nodiscard]]
   auto
   MemoryUsageDetailed() const  //
@@ -335,6 +392,10 @@ class MasstreeBetaWrapper
    * Public class definitions
    *##########################################################################*/
 
+  /**
+   * @brief A class for iterating scanned records.
+   *
+   */
   class Iterator
   {
    public:
@@ -344,6 +405,12 @@ class MasstreeBetaWrapper
 
     constexpr Iterator() noexcept = default;
 
+    /**
+     * @param table The wrapped table for subsequent scans.
+     * @param records A buffer of scanned records.
+     * @param e_key An end key (scan to the tail if empty).
+     * @param e_closed A flag for including the end key.
+     */
     Iterator(  //
         Table* table,
         std::vector<ScanRecord>* records,
@@ -373,6 +440,10 @@ class MasstreeBetaWrapper
      * Public operators for iterators
      *########################################################################*/
 
+    /**
+     * @retval true if this iterator points to a record.
+     * @retval false otherwise.
+     */
     explicit
     operator bool()
     {
@@ -395,12 +466,20 @@ class MasstreeBetaWrapper
       }
     }
 
+    /**
+     * @brief Advance this iterator.
+     *
+     */
     constexpr void
     operator++() noexcept
     {
       ++pos_;
     }
 
+    /**
+     * @retval 1st: The key of the current record.
+     * @retval 2nd: The payload of the current record.
+     */
     auto
     operator*() const  //
         -> std::pair<Key, Payload>
@@ -412,6 +491,9 @@ class MasstreeBetaWrapper
      * Public APIs
      *########################################################################*/
 
+    /**
+     * @return The key of the current record.
+     */
     [[nodiscard]]
     auto
     GetKey() const  //
@@ -420,6 +502,9 @@ class MasstreeBetaWrapper
       return index::ConvertFromBinaryData<Key>((*records_)[pos_].first.data());
     }
 
+    /**
+     * @return The payload of the current record.
+     */
     [[nodiscard]]
     auto
     GetPayload() const  //
@@ -433,17 +518,26 @@ class MasstreeBetaWrapper
      * Internal member variables
      *########################################################################*/
 
+    /// @brief The wrapped table for subsequent scans.
     Table* table_{};
 
+    /// @brief A buffer of scanned records.
     std::vector<ScanRecord>* records_{};
 
+    /// @brief The position of the current record.
     size_t pos_{};
 
+    /// @brief An end key (scan to the tail if empty).
     std::optional<std::string> e_key_{};
 
+    /// @brief A flag for including the end key.
     bool e_closed_{};
   };
 
+  /**
+   * @brief A class for receiving records from Masstree's scans.
+   *
+   */
   class Scanner
   {
    public:
@@ -451,6 +545,10 @@ class MasstreeBetaWrapper
      * Public constructors and assignment operators
      *########################################################################*/
 
+    /**
+     * @param scan_size The maximum number of records to be scanned.
+     * @param records A buffer of scanned records.
+     */
     Scanner(  //
         const int32_t scan_size,
         std::vector<ScanRecord>* records)
@@ -464,6 +562,10 @@ class MasstreeBetaWrapper
      * Public utilities
      *########################################################################*/
 
+    /**
+     * @brief Do nothing for each visited leaf node.
+     *
+     */
     template <typename SS, typename K>
     void
     visit_leaf(  // NOLINT
@@ -474,6 +576,15 @@ class MasstreeBetaWrapper
       // do nothing for single-version scanning
     }
 
+    /**
+     * @brief Store a scanned record.
+     *
+     * @param str The key of the record.
+     * @param value The value of the record.
+     * @param th Thread information (unused).
+     * @retval true if Masstree should continue scanning.
+     * @retval false otherwise.
+     */
     auto
     visit_value(  // NOLINT
         Str str,
@@ -496,8 +607,10 @@ class MasstreeBetaWrapper
      * Internal member variables
      *########################################################################*/
 
+    /// @brief The remaining number of records to be scanned.
     int32_t num_remain_{};
 
+    /// @brief A buffer of scanned records.
     std::vector<ScanRecord>* records_{};
   };
 
@@ -506,20 +619,30 @@ class MasstreeBetaWrapper
    * Internal constants
    *##########################################################################*/
 
+  /// @brief The initial capacity for the levels of each layer.
   static constexpr uint32_t kInitialHeight = 8;
 
+  /// @brief The maximum number of layers.
   static constexpr uint32_t kMaxDepth = kMaxVarLenSize / sizeof(uint64_t);
 
+  /// @brief The size of each key slice in bytes.
   static constexpr size_t kPartKeySize = 8;
 
+  /// @brief The size of each payload or child pointer in bytes.
   static constexpr size_t kPaySize = 8;
 
+  /// @brief The number of records read by each internal scan.
   static constexpr size_t kScanSize = 1000;
 
   /*##########################################################################*
    * Internal utility functions
    *##########################################################################*/
 
+  /**
+   * @param key A source key.
+   * @param key_len The length of the key.
+   * @return The given key in Masstree's format.
+   */
   static auto
   ToBinKey(  //
       const Key& key,
@@ -529,6 +652,10 @@ class MasstreeBetaWrapper
     return Str{index::ConvertToBinaryData<Key, char>(key), static_cast<int>(key_len)};
   }
 
+  /**
+   * @param payload A source payload.
+   * @return The given payload in Masstree's format.
+   */
   static auto
   ToBinVal(                    //
       const Payload& payload)  //
@@ -543,14 +670,17 @@ class MasstreeBetaWrapper
    * Internal static variables
    *##########################################################################*/
 
+  /// @brief Thread information for Masstree.
   static thread_local inline threadinfo* ti{};
 
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief A query interface for Masstree.
   Query index_{};
 
+  /// @brief The wrapped table.
   Table table_{};
 };
 

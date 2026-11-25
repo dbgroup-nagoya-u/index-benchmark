@@ -32,6 +32,11 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A class for holding sorted keys and a shuffled mapping to them.
+ *
+ * @tparam Key A class of keys.
+ */
 template <class Key>
 class KeySpace
 {
@@ -39,6 +44,7 @@ class KeySpace
    * Type aliases
    *##########################################################################*/
 
+  /// @brief A class of stored keys.
   using Data = std::conditional_t<std::is_same_v<Key, UIntKey>, UIntKey, VarLenData>;
 
  public:
@@ -48,10 +54,23 @@ class KeySpace
 
   KeySpace() = default;
 
+  /**
+   * @brief Construct a key space with generated keys.
+   *
+   * @param key_num The number of keys.
+   * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
+   */
   KeySpace(  //
       size_t key_num,
       const std::optional<size_t>& rand_seed);
 
+  /**
+   * @brief Construct a key space with keys loaded from a dataset file.
+   *
+   * @param key_num The maximum number of keys.
+   * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
+   * @param dataset_path The path of a dataset file (one key per line).
+   */
   KeySpace(  //
       size_t key_num,
       const std::optional<size_t>& rand_seed,
@@ -86,6 +105,9 @@ class KeySpace
     return current;
   }
 
+  /**
+   * @return The number of keys.
+   */
   [[nodiscard]]
   constexpr auto
   Size() const noexcept  //
@@ -94,6 +116,10 @@ class KeySpace
     return keys_.size();
   }
 
+  /**
+   * @param pos A position in the access order.
+   * @return The key ID mapped from the given position.
+   */
   [[nodiscard]]
   constexpr auto
   GetMappedPos(                   //
@@ -103,6 +129,11 @@ class KeySpace
     return mapping_[pos];
   }
 
+  /**
+   * @param pos A key ID.
+   * @retval 1st: The key of the given ID.
+   * @retval 2nd: The length of the key.
+   */
   [[nodiscard]]
   constexpr auto
   GetKey(                         //
@@ -123,6 +154,12 @@ class KeySpace
    * Internal APIs
    *##########################################################################*/
 
+  /**
+   * @brief Prepare a mapping from positions to key IDs.
+   *
+   * @param key_num The number of keys.
+   * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
+   */
   void PrepareMapping(  //
       size_t key_num,
       const std::optional<size_t>& rand_seed);

@@ -74,6 +74,9 @@ namespace dbgroup
 
 namespace index
 {
+/**
+ * @retval true because string keys have variable lengths.
+ */
 template <>
 constexpr auto
 IsVarLenData<dbgroup::index_bench::StrKey>() noexcept  //
@@ -91,8 +94,10 @@ namespace index_bench
  *############################################################################*/
 // NOLINTBEGIN
 
+/// @brief A flag for indicating any benchmark has been run.
 bool _run_any{};
 
+/// @brief A random seed for benchmarks.
 const size_t _seed{FLAGS_seed.empty() ? std::random_device{}() : std::stoul(FLAGS_seed)};
 
 // NOLINTEND
@@ -100,6 +105,12 @@ const size_t _seed{FLAGS_seed.empty() ? std::random_device{}() : std::stoul(FLAG
  * Utility functions
  *############################################################################*/
 
+/**
+ * @brief Run benchmarks of enabled competitors with an operation engine.
+ *
+ * @tparam OPEngine A class for generating index operations.
+ * @param op_engine An operation engine for benchmarks.
+ */
 template <class OPEngine>
 void
 AddOperationEngine(  //
@@ -146,6 +157,11 @@ AddOperationEngine(  //
   _run_any = true;
 }
 
+/**
+ * @brief Run benchmarks according to a workload configuration.
+ *
+ * @param workload A workload configuration loaded from a YAML file.
+ */
 void
 Run(  //
     const YAML::Node& workload)

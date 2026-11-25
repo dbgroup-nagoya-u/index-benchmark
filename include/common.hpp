@@ -32,17 +32,40 @@ namespace dbgroup::index_bench
  *
  */
 enum OPType {
+  /// @brief Read the payload of a key.
   kRead,
+
+  /// @brief Scan records from a key.
   kScan,
+
+  /// @brief Scan records from the head of an index.
   kScanLatest,
+
+  /// @brief Write a key/payload pair blindly.
   kWrite,
+
+  /// @brief Insert or update a key/payload pair.
   kUpsert,
+
+  /// @brief Insert a key/payload pair if the key does not exist.
   kInsert,
+
+  /// @brief Update the payload of an existing key.
   kUpdate,
+
+  /// @brief Perform an available insert-like operation.
   kInsertRelevant,
+
+  /// @brief Perform an available update-like operation.
   kUpdateRelevant,
+
+  /// @brief Delete a key and its payload.
   kDelete,
+
+  /// @brief Delete a key and then insert it again.
   kDeleteAndInsert,
+
+  /// @brief The number of operation types.
   kTotalNum,
 };
 

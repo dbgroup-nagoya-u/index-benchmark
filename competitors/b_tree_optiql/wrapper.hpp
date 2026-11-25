@@ -36,6 +36,13 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A wrapper class of B+-trees with OptiQL.
+ *
+ * @tparam Key A class of keys.
+ * @tparam Payload A class of payloads.
+ * @tparam Comp A comparator class for keys (unused).
+ */
 template <class Key, class Payload, class Comp = std::less<Key>>
 class BTreeOptiQLWrapper
 {
@@ -78,12 +85,25 @@ class BTreeOptiQLWrapper
   auto operator=(const BTreeOptiQLWrapper&) -> BTreeOptiQLWrapper& = delete;
   auto operator=(BTreeOptiQLWrapper&&) -> BTreeOptiQLWrapper& = delete;
 
-  ~BTreeOptiQLWrapper() = default;
-
   /*##########################################################################*
    * Public destructors
    *##########################################################################*/
 
+  ~BTreeOptiQLWrapper() = default;
+
+  /*##########################################################################*
+   * Public read/write APIs
+   *##########################################################################*/
+
+  /**
+   * @brief Read the payload of a given key.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param out A buffer for receiving the payload.
+   * @retval true if the key exists.
+   * @retval false otherwise.
+   */
   auto
   Read(  //
       const Key& key,
@@ -97,6 +117,12 @@ class BTreeOptiQLWrapper
     return true;
   }
 
+  /**
+   * @brief Perform a range scan from a given key.
+   *
+   * @param begin_key A begin key (scan from the head if empty).
+   * @return An iterator of scanned records.
+   */
   auto
   Scan(  //
       const ScanKey& begin_key = std::nullopt)
@@ -109,6 +135,15 @@ class BTreeOptiQLWrapper
   }
 
   /**
+   * @brief Insert a given key/payload pair if the key does not exist.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param payload A payload to be inserted.
+   * @param pay_len The length of the payload (unused).
+   * @param old A buffer for receiving an existing payload.
+   * @retval true if the pair is inserted.
+   * @retval false otherwise.
    * @note This wrapper outputs a dummy payload instead of an existing one via
    * `old`.
    */
@@ -127,6 +162,16 @@ class BTreeOptiQLWrapper
   }
 
   /**
+   * @brief Update the payload of an existing key.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param payload A new payload.
+   * @param pay_len The length of the payload (unused).
+   * @param old A buffer for receiving a previous payload.
+   * @param merger A function for merging payloads (unused).
+   * @retval true if the payload is updated.
+   * @retval false otherwise.
    * @note This wrapper outputs a dummy payload instead of a previous one via
    * `old` and does not support merging payloads via `merger`.
    */
@@ -146,6 +191,13 @@ class BTreeOptiQLWrapper
   }
 
   /**
+   * @brief Delete a given key and its payload.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param old A buffer for receiving a deleted payload.
+   * @retval true if the key is deleted.
+   * @retval false otherwise.
    * @note This wrapper outputs a dummy payload instead of a deleted one via
    * `old`.
    */
@@ -165,6 +217,10 @@ class BTreeOptiQLWrapper
    * Public class definitions
    *##########################################################################*/
 
+  /**
+   * @brief A class for iterating scanned records.
+   *
+   */
   class Iterator
   {
    public:
@@ -172,6 +228,12 @@ class BTreeOptiQLWrapper
      * Public constructors and assignment operators
      *########################################################################*/
 
+    /**
+     * @param index The wrapped index for subsequent scans.
+     * @param begin_key The begin key of scanned records.
+     * @param payloads A buffer of scanned payloads.
+     * @param size The number of scanned payloads.
+     */
     Iterator(  //
         Index* index,
         Key begin_key,
@@ -200,6 +262,10 @@ class BTreeOptiQLWrapper
      * Public operators for iterators
      *########################################################################*/
 
+    /**
+     * @retval true if this iterator points to a record.
+     * @retval false otherwise.
+     */
     explicit
     operator bool()
     {
@@ -213,6 +279,10 @@ class BTreeOptiQLWrapper
       }
     }
 
+    /**
+     * @brief Advance this iterator.
+     *
+     */
     constexpr void
     operator++()
     {
@@ -224,7 +294,7 @@ class BTreeOptiQLWrapper
      * Internal member variables
      *########################################################################*/
 
-    /// @brief A pointer to a BwTree for sibling scanning.
+    /// @brief The wrapped index for subsequent scans.
     Index* index_{nullptr};
 
     /// @brief The current begin key.
@@ -245,12 +315,14 @@ class BTreeOptiQLWrapper
    * Internal constants
    *##########################################################################*/
 
+  /// @brief The number of records read by each internal scan.
   static constexpr size_t kScanSize = 1000;
 
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief The wrapped index.
   Index index_{};
 };
 

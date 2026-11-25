@@ -39,6 +39,13 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A wrapper class of yakushima.
+ *
+ * @tparam Key A class of keys.
+ * @tparam Payload A class of payloads.
+ * @tparam Comp A comparator class for keys (unused).
+ */
 template <class Key, class Payload, class Comp = std::less<Key>>
 class YakushimaWrapper
 {
@@ -75,6 +82,10 @@ class YakushimaWrapper
    * Public constructors and assignment operators
    *##########################################################################*/
 
+  /**
+   * @brief Initialize yakushima and create a storage.
+   *
+   */
   YakushimaWrapper()
   {
     yakushima::init();
@@ -91,6 +102,10 @@ class YakushimaWrapper
    * Public destructors
    *##########################################################################*/
 
+  /**
+   * @brief Finalize yakushima.
+   *
+   */
   ~YakushimaWrapper()
   {  //
     yakushima::fin();
@@ -100,12 +115,20 @@ class YakushimaWrapper
    * Public utilities
    *##########################################################################*/
 
+  /**
+   * @brief Enter a session for the current worker thread.
+   *
+   */
   void
   SetUp()
   {
     yakushima::enter(token);
   }
 
+  /**
+   * @brief Leave the session of the current worker thread.
+   *
+   */
   void
   TearDown()
   {
@@ -116,6 +139,15 @@ class YakushimaWrapper
    * Public read/write APIs
    *##########################################################################*/
 
+  /**
+   * @brief Read the payload of a given key.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param out A buffer for receiving the payload.
+   * @retval true if the key exists.
+   * @retval false otherwise.
+   */
   auto
   Read(  //
       const Key& key,
@@ -135,6 +167,13 @@ class YakushimaWrapper
     return true;
   }
 
+  /**
+   * @brief Perform a range scan with given keys.
+   *
+   * @param begin_key A begin key (scan from the head if empty).
+   * @param end_key An end key (scan to the tail if empty).
+   * @return An iterator of scanned records.
+   */
   auto
   Scan(  //
       const ScanKey& begin_key = std::nullopt,
@@ -155,6 +194,13 @@ class YakushimaWrapper
   }
 
   /**
+   * @brief Write a given key/payload pair blindly.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param payload A payload to be written.
+   * @param pay_len The length of the payload (unused).
+   * @param merger A function for merging payloads (unused).
    * @note This wrapper does not support merging payloads via `merger`.
    */
   void
@@ -172,6 +218,15 @@ class YakushimaWrapper
   }
 
   /**
+   * @brief Insert a given key/payload pair if the key does not exist.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param payload A payload to be inserted.
+   * @param pay_len The length of the payload (unused).
+   * @param old A buffer for receiving an existing payload.
+   * @retval true if the pair is inserted.
+   * @retval false otherwise.
    * @note This wrapper outputs a dummy payload instead of an existing one via
    * `old`.
    */
@@ -196,6 +251,13 @@ class YakushimaWrapper
   }
 
   /**
+   * @brief Delete a given key and its payload.
+   *
+   * @param key A target key.
+   * @param key_len The length of the key.
+   * @param old A buffer for receiving a deleted payload.
+   * @retval true if the key is deleted.
+   * @retval false otherwise.
    * @note This wrapper outputs a dummy payload instead of a deleted one via
    * `old`.
    */
@@ -212,6 +274,10 @@ class YakushimaWrapper
     return true;
   }
 
+  /**
+   * @retval 1st: The used size of this index in bytes.
+   * @retval 2nd: The allocated size of this index in bytes.
+   */
   auto
   MemoryUsage()  //
       -> std::pair<size_t, size_t>
@@ -230,6 +296,10 @@ class YakushimaWrapper
    * Public class definitions
    *##########################################################################*/
 
+  /**
+   * @brief A class for iterating scanned records.
+   *
+   */
   class Iterator
   {
    public:
@@ -239,6 +309,11 @@ class YakushimaWrapper
 
     constexpr Iterator() noexcept = default;
 
+    /**
+     * @param records A buffer of scanned records.
+     * @param e_key An end key.
+     * @param e_flg The type of the end key.
+     */
     constexpr explicit Iterator(  //
         std::vector<ScanRecord>* records,
         std::string e_key,
@@ -266,6 +341,10 @@ class YakushimaWrapper
      * Public operators
      *########################################################################*/
 
+    /**
+     * @retval true if this iterator points to a record.
+     * @retval false otherwise.
+     */
     explicit
     operator bool()
     {
@@ -282,12 +361,20 @@ class YakushimaWrapper
       }
     }
 
+    /**
+     * @brief Advance this iterator.
+     *
+     */
     constexpr void
     operator++() noexcept
     {
       ++pos_;
     }
 
+    /**
+     * @retval 1st: The key of the current record.
+     * @retval 2nd: The payload of the current record.
+     */
     auto
     operator*() const  //
         -> std::pair<Key, Payload>
@@ -299,6 +386,9 @@ class YakushimaWrapper
      * Public APIs
      *########################################################################*/
 
+    /**
+     * @return The key of the current record.
+     */
     [[nodiscard]]
     auto
     GetKey() const  //
@@ -307,6 +397,9 @@ class YakushimaWrapper
       return index::ConvertFromBinaryData<Key>(std::get<0>((*records_)[pos_]).c_str());
     }
 
+    /**
+     * @return The payload of the current record.
+     */
     [[nodiscard]]
     auto
     GetPayload() const  //
@@ -321,12 +414,16 @@ class YakushimaWrapper
      * Internal member variables
      *########################################################################*/
 
+    /// @brief A buffer of scanned records.
     std::vector<ScanRecord>* records_{};
 
+    /// @brief The position of the current record.
     size_t pos_{};
 
+    /// @brief An end key.
     std::string e_key_{};
 
+    /// @brief The type of the end key.
     yakushima::scan_endpoint e_flg_{};
   };
 
@@ -335,16 +432,24 @@ class YakushimaWrapper
    * Internal constants
    *##########################################################################*/
 
+  /// @brief The number of records read by each internal scan.
   static constexpr size_t kScanSize = 1000;
 
+  /// @brief A dummy key.
   static constexpr std::string_view kDummyKey{};
 
+  /// @brief The name of a storage for benchmarking.
   static constexpr const char* kTableName{"T"};
 
   /*##########################################################################*
    * Internal utilities
    *##########################################################################*/
 
+  /**
+   * @param key A source key.
+   * @param key_len The length of the key.
+   * @return The given key in yakushima's format.
+   */
   static auto
   GetBinKey(  //
       const Key& key,
@@ -354,6 +459,11 @@ class YakushimaWrapper
     return std::string_view{index::ConvertToBinaryData<Key, char>(key), key_len};
   }
 
+  /**
+   * @param scan_key A source key with its length and closed flag.
+   * @retval 1st: The given key in yakushima's format.
+   * @retval 2nd: The type of the key.
+   */
   static auto
   GetScanKey(                   //
       const ScanKey& scan_key)  //
@@ -376,6 +486,7 @@ class YakushimaWrapper
    * Internal static variables
    *##########################################################################*/
 
+  /// @brief A session token for each worker thread.
   inline static thread_local Token token{};
 };
 

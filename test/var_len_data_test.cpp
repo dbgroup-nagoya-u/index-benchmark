@@ -38,7 +38,10 @@ namespace dbgroup::index_bench::test
  * Global constants
  *############################################################################*/
 
+/// @brief A random seed for generating test strings.
 constexpr size_t kRandomSeed = (DBGROUP_TEST_RANDOM_SEED);
+
+/// @brief The number of test strings.
 constexpr size_t kStringNum = 1000;
 
 /// @brief A string stored in the inline region of `VarLenData`.

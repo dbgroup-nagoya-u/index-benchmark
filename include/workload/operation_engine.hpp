@@ -31,8 +31,9 @@
 namespace dbgroup::index_bench
 {
 /**
- * @brief A class to represent index read/write operations.
+ * @brief A class for generating index operations for benchmarking.
  *
+ * @tparam Workload A class of workloads.
  */
 template <class Workload>
 class OperationEngine
@@ -42,8 +43,13 @@ class OperationEngine
    * Public types
    *##########################################################################*/
 
+  /// @brief A class of keys.
   using Key = Workload::Key_t;
+
+  /// @brief A class of operation types.
   using OPType = dbgroup::index_bench::OPType;
+
+  /// @brief A class of operation arguments (key, length, payload, scan size).
   using Operation = std::tuple<Key, size_t, Payload, size_t>;
 
   /**
@@ -60,6 +66,11 @@ class OperationEngine
 
     OPIter() = default;
 
+    /**
+     * @param thread_id The ID of a worker thread.
+     * @param rand_seed A random seed for generating operations.
+     * @param workload A workload for generating operations.
+     */
     OPIter(  //
         const size_t thread_id,
         const size_t rand_seed,
@@ -127,10 +138,13 @@ class OperationEngine
      * Internal member variables
      *########################################################################*/
 
+    /// @brief The ID of a worker thread.
     size_t thread_id_{};
 
+    /// @brief A random engine for generating operations.
     std::mt19937_64 rand_{std::random_device{}()};
 
+    /// @brief A workload for generating operations.
     const Workload* workload_{};
   };
 
@@ -140,6 +154,9 @@ class OperationEngine
 
   OperationEngine() = default;
 
+  /**
+   * @param workload A workload for generating operations.
+   */
   explicit OperationEngine(  //
       Workload workload)
       : workload_{std::move(workload)}
@@ -163,6 +180,10 @@ class OperationEngine
    * Public getters
    *##########################################################################*/
 
+  /**
+   * @param e An operation type.
+   * @return The name of the given operation type.
+   */
   static constexpr auto
   EnumToString(        //
       const OPType e)  //
@@ -196,6 +217,11 @@ class OperationEngine
     }
   }
 
+  /**
+   * @param thread_id The ID of a worker thread.
+   * @param rand_seed A random seed for generating operations.
+   * @return An iterator of operations for the worker thread.
+   */
   auto
   GetOPIter(  //
       const size_t thread_id,
@@ -205,6 +231,11 @@ class OperationEngine
     return OPIter{thread_id, rand_seed, &workload_};
   }
 
+  /**
+   * @retval 1st: The number of threads for initialization.
+   * @retval 2nd: A flag for using bulkloading if possible.
+   * @retval 3rd: Initial entries (key, payload, and key length).
+   */
   auto
   CreateInitData() const  //
       -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
@@ -217,6 +248,7 @@ class OperationEngine
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief A workload for generating operations.
   Workload workload_{};
 };
 

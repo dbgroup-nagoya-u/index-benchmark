@@ -38,6 +38,11 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A class for generating operations with Zipf-distributed keys.
+ *
+ * @tparam Key A class of keys.
+ */
 template <class Key>
 class ZipfWorkload
 {
@@ -53,6 +58,7 @@ class ZipfWorkload
    * Public types
    *##########################################################################*/
 
+  /// @brief A class of keys.
   using Key_t = Key;
 
   /*##########################################################################*
@@ -61,6 +67,12 @@ class ZipfWorkload
 
   ZipfWorkload() = default;
 
+  /**
+   * @param workload A workload configuration.
+   * @param worker_num The number of worker threads.
+   * @param seed A random seed for selecting hot spots.
+   * @param keys A key space for this workload.
+   */
   ZipfWorkload(  //
       const YAML::Node& workload,
       size_t worker_num,
@@ -84,6 +96,11 @@ class ZipfWorkload
    * Public APIs
    *##########################################################################*/
 
+  /**
+   * @param thread_id The ID of a worker thread.
+   * @retval true if the worker thread has the next operation.
+   * @retval false otherwise.
+   */
   [[nodiscard]]
   auto
   HasNext(                                            //
@@ -100,6 +117,11 @@ class ZipfWorkload
     return true;
   }
 
+  /**
+   * @param thread_id The ID of a worker thread.
+   * @param rand_eng A random engine.
+   * @return The type of the next operation.
+   */
   [[nodiscard]]
   auto
   GetType(  //
@@ -110,6 +132,10 @@ class ZipfWorkload
     return phases_[phase_id].op_selector.Select(thread_id, rand_eng);
   }
 
+  /**
+   * @param rand_eng A random engine.
+   * @return The arguments of the next operation.
+   */
   [[nodiscard]]
   auto
   GetOps(                               //
@@ -126,6 +152,11 @@ class ZipfWorkload
     return {key, key_len, id, phase.scan_size};
   }
 
+  /**
+   * @retval 1st: The number of threads for initialization.
+   * @retval 2nd: A flag for using bulkloading if possible.
+   * @retval 3rd: Initial entries (key, payload, and key length).
+   */
   [[nodiscard]]
   auto CreateInitData() const  //
       -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
@@ -135,21 +166,30 @@ class ZipfWorkload
    * Internal types
    *##########################################################################*/
 
+  /// @brief Parameters for each phase of a workload.
   struct Phase {
+    /// @brief The duration of this phase.
     std::chrono::seconds duration{};
 
+    /// @brief A selector of operation types.
     OPSelector op_selector{};
 
+    /// @brief The number of records read by each scan.
     size_t scan_size{};
 
+    /// @brief The position of the hottest key.
     size_t begin_pos{};
 
+    /// @brief A Zipf distribution for selecting keys.
     Zipf zipf{};
   };
 
+  /// @brief Parameters for initializing an index.
   struct InitParameter {
+    /// @brief A flag for using all the cores for initialization.
     bool use_all_cores{};
 
+    /// @brief A flag for using bulkloading if possible.
     bool use_bulkload{};
   };
 
@@ -164,12 +204,16 @@ class ZipfWorkload
    * Internal member variables
    *##########################################################################*/
 
+  /// @brief The phases of this workload.
   std::vector<Phase> phases_{};
 
+  /// @brief Parameters for initializing an index.
   InitParameter init_{};
 
+  /// @brief A key space for this workload.
   std::unique_ptr<KeySpace> keys_{};
 
+  /// @brief The number of keys.
   size_t rec_num_{};
 };
 

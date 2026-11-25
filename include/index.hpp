@@ -38,8 +38,8 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for dealing with target indexes.
  *
- * @tparam Comp A comparator class for keys.
  * @tparam Implementation A thread-safe index implementation.
+ * @tparam OPEngine A class for generating index operations.
  */
 template <template <class K, class V, class... Others> class Implementation, class OPEngine>
 class Index
@@ -60,7 +60,10 @@ class Index
    * Public types
    *##########################################################################*/
 
+  /// @brief A class of operation types.
   using OPType = OPEngine::OPType;
+
+  /// @brief A class of operation arguments.
   using Operation = OPEngine::Operation;
 
   /*##########################################################################*
@@ -86,6 +89,10 @@ class Index
    * APIs for benchmark
    *##########################################################################*/
 
+  /**
+   * @brief Prepare the target index for the current worker thread.
+   *
+   */
   void
   SetUpForWorker()
   {
@@ -94,11 +101,22 @@ class Index
     }
   }
 
+  /**
+   * @brief Do nothing before executing operations.
+   *
+   */
   void
   PreProcess()
   {
   }
 
+  /**
+   * @brief Execute a given operation on the target index.
+   *
+   * @param type The type of the operation.
+   * @param ops The arguments of the operation.
+   * @return The number of processed records.
+   */
   auto
   Execute(  //
       const OPType type,
@@ -211,11 +229,19 @@ class Index
     return count;
   }
 
+  /**
+   * @brief Do nothing after executing operations.
+   *
+   */
   void
   PostProcess()
   {
   }
 
+  /**
+   * @brief Clean up the target index for the current worker thread.
+   *
+   */
   void
   TearDownForWorker()
   {
@@ -228,6 +254,11 @@ class Index
    * Public APIs
    *##########################################################################*/
 
+  /**
+   * @brief Construct the target index with the initial data of a workload.
+   *
+   * @param op_engine An operation engine that provides initial data.
+   */
   void
   Construct(  //
       const OPEngine& op_engine)
@@ -263,6 +294,10 @@ class Index
     }
   }
 
+  /**
+   * @retval 1st: The used size of the target index in bytes.
+   * @retval 2nd: The allocated size of the target index in bytes.
+   */
   auto
   MemoryUsage()  //
       -> std::pair<size_t, size_t>
