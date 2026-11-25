@@ -51,15 +51,20 @@ competitor:
         INDEX_BENCH_BUILD_ART_OLC: ON
 
 unitTest:
-  default: wo_test
+  default: w_test
   description: Unit tests
   choices:
-    wo_test:
+    w_test:
       short: w/Test
-      long: Build no unit tests
+      long: Build unit tests
       settings:
         INDEX_BENCH_BUILD_TESTS: ON
-        INDEX_BENCH_BUILD_TEST_THREAD_NUM: 8
+        DBGROUP_TEST_THREAD_NUM: 8
+    wo_test:
+      short: w/o Test
+      long: Build no unit tests
+      settings:
+        INDEX_BENCH_BUILD_TESTS: OFF
 
 parameter:
   default: default

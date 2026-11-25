@@ -6,7 +6,10 @@ include(FetchContent)
 
 # disable tests for not implemented APIs
 set(DBGROUP_TEST_DISABLE_SCAN_VERIFIER_TEST ON CACHE BOOL "" FORCE)
-set(DBGROUP_TEST_DISABLE_RECORD_MERGER ON CACHE BOOL "" FORCE)
+set(DBGROUP_TEST_DISABLE_RECORD_MERGING ON CACHE BOOL "" FORCE)
+
+# the maximum number of threads to perform unit tests (used by index_fixtures)
+set(DBGROUP_TEST_THREAD_NUM "8" CACHE STRING "The maximum number of threads for unit testing.")
 
 FetchContent_Declare(
   index_fixtures
@@ -18,9 +21,6 @@ FetchContent_MakeAvailable(index_fixtures)
 #------------------------------------------------------------------------------#
 # Build Unit Tests
 #------------------------------------------------------------------------------#
-
-# tuning parameters for testing
-set(INDEX_BENCH_TEST_THREAD_NUM "8" CACHE STRING "the maximum number of threads to perform unit tests.")
 
 # define function to add unit tests in the same format
 # NOTE: an optional second argument specifies the path of a source file

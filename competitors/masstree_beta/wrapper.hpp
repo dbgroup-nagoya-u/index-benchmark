@@ -34,9 +34,6 @@
 #include <utility>
 #include <vector>
 
-//
-#include <cassert>
-
 // external C++ libraries
 #include <dbgroup/constants.hpp>
 #include <dbgroup/index/utility.hpp>

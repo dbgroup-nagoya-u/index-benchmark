@@ -460,9 +460,6 @@ class YakushimaWrapper
   /// @brief A scan limit for reading all the records in a range.
   static constexpr size_t kNoLimit = std::numeric_limits<size_t>::max();
 
-  /// @brief A dummy key.
-  static constexpr std::string_view kDummyKey{};
-
   /// @brief The name of a storage for benchmarking.
   static constexpr const char* kTableName{"T"};
 
