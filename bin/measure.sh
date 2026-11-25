@@ -1,5 +1,5 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 
 ################################################################################
 # Documents
@@ -8,8 +8,6 @@ set -eu
 BENCH_BIN=""
 WORKLOAD=""
 CONFIG_ENV=""
-NUMA_NODES=""
-WORKSPACE_DIR=$(cd $(dirname ${BASH_SOURCE:-${0}})/.. && pwd)
 
 usage() {
   cat 1>&2 << EOS
@@ -23,7 +21,6 @@ Arguments:
   <config>: A path to a configuration file for benchmarking.
   <workload_yaml>: A path to a workload YAML file.
 Options:
-  -n: Only run benchmark on the CPUs of nodes. See "man numactl" for details.
   -h: Show this message and exit.
 EOS
   exit 1
@@ -33,18 +30,16 @@ EOS
 # Parse options
 ################################################################################
 
-while getopts n:h OPT
+while getopts h OPT
 do
   case ${OPT} in
-    n) NUMA_NODES=${OPTARG}
-      ;;
     h) usage
       ;;
     \?) usage
       ;;
   esac
 done
-shift $((${OPTIND} - 1))
+shift $((OPTIND - 1))
 
 ################################################################################
 # Parse arguments
@@ -54,23 +49,20 @@ if [ ${#} != 3 ]; then
   usage
 fi
 
-BENCH_BIN=${1}
-CONFIG_ENV=${2}
-WORKLOAD=${3}
-if [ -n "${NUMA_NODES}" ]; then
-  BENCH_BIN="numactl -N ${NUMA_NODES} -m ${NUMA_NODES} ${BENCH_BIN}"
-fi
+BENCH_BIN="${1}"
+CONFIG_ENV="${2}"
+WORKLOAD="${3}"
 
 if [ ! -f "${BENCH_BIN}" ]; then
-  echo "There is no specified benchmark binary."
+  echo "There is no specified benchmark binary." 1>&2
   exit 1
 fi
 if [ ! -f "${CONFIG_ENV}" ]; then
-  echo "There is no specified configuration file."
+  echo "There is no specified configuration file." 1>&2
   exit 1
 fi
 if [ ! -f "${WORKLOAD}" ]; then
-  echo "There is no specified workload JSON."
+  echo "There is no specified workload YAML." 1>&2
   exit 1
 fi
 
@@ -78,26 +70,23 @@ fi
 # Run benchmark
 ################################################################################
 
+# shellcheck source-path=SCRIPTDIR source=bench.env
 source "${CONFIG_ENV}"
 
-TMP_RND="$(tr -dc 'a-zA-Z0-9' < /dev/urandom | head -c 8)"
-TMP_STR="$(date '+%Y%m%d_%H%M%S')-${TMP_RND}"
-TMP_OUT="/tmp/index_bench-$(id -un)-${TMP_STR}.csv"
+BENCH_OPTS=("--csv" "--timeout" "${BENCH_TIME_OUT}" "--page-size" "${PAGE_SIZE:-4096}")
+if [ -n "${SEED:-}" ]; then
+  BENCH_OPTS+=("--seed" "${SEED}")
+fi
 
 for IMPL in ${IMPL_CANDIDATES}; do
   for THREAD_NUM in ${THREAD_CANDIDATES}; do
-    for LOOP in `seq ${BENCH_REPEAT_COUNT}`; do
-      rm -f "${TMP_OUT}"
-      ${BENCH_BIN} \
+    for _ in $(seq "${BENCH_REPEAT_COUNT}"); do
+      "${BENCH_BIN}" \
         "--${IMPL}" \
-        "--csv" \
-        "--num-thread" ${THREAD_NUM} \
-        "--timeout" ${BENCH_TIME_OUT} \
-        ${WORKLOAD} \
-        >> "${TMP_OUT}"
-      sed "s/^/${IMPL},${THREAD_NUM},/g" "${TMP_OUT}"
+        "--num-thread" "${THREAD_NUM}" \
+        "${BENCH_OPTS[@]}" \
+        "${WORKLOAD}" \
+        | sed "s/^/${IMPL},${THREAD_NUM},/g"
     done
   done
 done
-
-rm -f "${TMP_OUT}"

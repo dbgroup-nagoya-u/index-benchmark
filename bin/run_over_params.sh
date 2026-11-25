@@ -1,5 +1,5 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 
 ################################################################################
 # Documents
@@ -7,8 +7,7 @@ set -eu
 
 BENCH_BIN=""
 CONFIG_ENV=""
-NUMA_NODES=""
-WORKSPACE_DIR=$(cd $(dirname ${BASH_SOURCE:-${0}})/.. && pwd)
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE:-${0}}")/.." && pwd)"
 
 usage() {
   cat 1>&2 << EOS
@@ -21,8 +20,6 @@ Arguments:
   <bench_bin>: A path to a binary file for benchmarking.
   <config>: A path to a configuration file for benchmarking.
 Options:
-  -o: Set a file path to write the benchmarking results.
-  -n: Only execute benchmark on the CPUs of nodes. See "man numactl" for details.
   -h: Show this message and exit.
 EOS
   exit 1
@@ -32,20 +29,16 @@ EOS
 # Parse options
 ################################################################################
 
-while getopts o:n:h OPT
+while getopts h OPT
 do
   case ${OPT} in
-    o) OUTPUT_FILE="${OPTARG}"
-      ;;
-    n) NUMA_NODES=${OPTARG}
-      ;;
     h) usage
       ;;
     \?) usage
       ;;
   esac
 done
-shift $((${OPTIND} - 1))
+shift $((OPTIND - 1))
 
 ################################################################################
 # Parse arguments
@@ -55,18 +48,15 @@ if [ ${#} != 2 ]; then
   usage
 fi
 
-BENCH_BIN=${1}
-CONFIG_ENV=${2}
-if [ -n "${NUMA_NODES}" ]; then
-  BENCH_BIN="numactl -N ${NUMA_NODES} -m ${NUMA_NODES} ${BENCH_BIN}"
-fi
+BENCH_BIN="${1}"
+CONFIG_ENV="${2}"
 
 if [ ! -f "${BENCH_BIN}" ]; then
-  echo "There is no specified benchmark binary."
+  echo "There is no specified benchmark binary." 1>&2
   exit 1
 fi
 if [ ! -f "${CONFIG_ENV}" ]; then
-  echo "There is no specified configuration file."
+  echo "There is no specified configuration file." 1>&2
   exit 1
 fi
 
@@ -74,22 +64,20 @@ fi
 # Run benchmark
 ################################################################################
 
+# prepare a temporary workload YAML and remove it on exit
+TMP_WLD="$(mktemp --tmpdir index_bench-XXXXXXXX.yaml)"
+trap 'rm -f "${TMP_WLD}"' EXIT
+
 # run a benchmark program with the variety of parameters
+# shellcheck source-path=SCRIPTDIR source=bench.env
 source "${CONFIG_ENV}"
 for IDX_SIZE in ${INDEX_SIZE_CANDIDATES}; do
   for W_RATIO in ${WRITE_RATIO_CANDIDATES}; do
     for SKEW in ${SKEW_CANDIDATES}; do
       for SCAN_SIZE in ${SCAN_SIZE_CANDIDATES}; do
-        # prepare temporary paths
-        TMP_RND="$(tr -dc 'a-zA-Z0-9' < /dev/urandom | head -c 8)"
-        TMP_STR="$(date '+%Y%m%d_%H%M%S')-${TMP_RND}"
-        TMP_OUT="/tmp/index_bench-${TMP_STR}.csv"
-        TMP_WLD="/tmp/index_bench-${TMP_STR}.yaml"
-        rm -f ${TMP_OUT} ${TMP_WLD}
-
         # create a temporary workload YAML
         R_RATIO=$(echo "1 - ${W_RATIO}" | bc | sed "s/^\./0./g")
-        cat << EOF > ${TMP_WLD}
+        cat << EOS > "${TMP_WLD}"
 workload: zipf
 
 operations:
@@ -112,16 +100,14 @@ dataset:
     path: null
   num: ${IDX_SIZE}
   has_locality: true
-EOF
+EOS
 
-        # format and append the benchmarking results
-        ${WORKSPACE_DIR}/bin/measure.sh \
+        # format and output the benchmarking results
+        "${WORKSPACE_DIR}/bin/measure.sh" \
           "${BENCH_BIN}" \
           "${CONFIG_ENV}" \
           "${TMP_WLD}" \
-          >> "${TMP_OUT}"
-        sed "s/^/${IDX_SIZE},${W_RATIO},${SKEW},${SCAN_SIZE},/g" "${TMP_OUT}"
-        rm -f ${TMP_OUT} ${TMP_WLD}
+          | sed "s/^/${IDX_SIZE},${W_RATIO},${SKEW},${SCAN_SIZE},/g"
       done
     done
   done
