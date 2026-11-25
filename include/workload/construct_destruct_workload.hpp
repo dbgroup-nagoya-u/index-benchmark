@@ -83,20 +83,38 @@ class ConstructDestructWorkload
    *##########################################################################*/
 
   [[nodiscard]]
-  auto HasNext(                //
-      size_t thread_id) const  //
-      -> bool;
+  auto
+  HasNext(                           //
+      const size_t thread_id) const  //
+      -> bool
+  {
+    thread_local size_t cnt{};
+    tls_id = thread_id;
+    return cnt++ < exec_nums_[thread_id];
+  }
 
   [[nodiscard]]
-  auto GetType(  //
-      size_t thread_id,
-      std::mt19937_64& rand_eng) const  //
-      -> OPType;
+  auto
+  GetType(  //
+      [[maybe_unused]] const size_t thread_id,
+      [[maybe_unused]] std::mt19937_64& rand_eng) const  //
+      -> OPType
+  {
+    return op_type_;
+  }
 
   [[nodiscard]]
-  auto GetOps(                          //
-      std::mt19937_64& rand_eng) const  //
-      -> std::tuple<Key, size_t, Payload, size_t>;
+  auto
+  GetOps(                                                //
+      [[maybe_unused]] std::mt19937_64& rand_eng) const  //
+      -> std::tuple<Key, size_t, Payload, size_t>
+  {
+    thread_local size_t id = GetBeginPosition();
+    const auto key_id = keys_->GetMappedPos(id);
+    const auto& [key, key_len] = keys_->GetKey(key_id);
+    id += diff_;
+    return {key, key_len, key_id, 0};
+  }
 
   [[nodiscard]]
   auto CreateInitData() const  //
@@ -120,6 +138,13 @@ class ConstructDestructWorkload
   [[nodiscard]]
   auto GetBeginPosition() const noexcept  //
       -> size_t;
+
+  /*##########################################################################*
+   * Internal static variables
+   *##########################################################################*/
+
+  /// @brief The ID of each worker thread.
+  static inline thread_local size_t tls_id{};  // NOLINT
 
   /*##########################################################################*
    * Internal member variables

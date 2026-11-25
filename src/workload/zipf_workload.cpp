@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <memory>
 #include <random>
 #include <tuple>
 #include <utility>
@@ -31,23 +32,10 @@
 
 // local sources
 #include "common.hpp"
-#include "workload/key_space.hpp"
 #include "workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {
-namespace
-{
-/*############################################################################*
- * Thread local variables
- *############################################################################*/
-// NOLINTBEGIN
-
-thread_local size_t _id{};
-
-// NOLINTEND
-}  // namespace
-
 /*############################################################################*
  * Constructors
  *############################################################################*/
@@ -84,48 +72,6 @@ ZipfWorkload<Key>::ZipfWorkload(  //
 /*############################################################################*
  * Public APIs
  *############################################################################*/
-
-template <class Key>
-auto
-ZipfWorkload<Key>::HasNext(                         //
-    [[maybe_unused]] const size_t thread_id) const  //
-    -> bool
-{
-  using Clock = std::chrono::high_resolution_clock;
-
-  const auto now = Clock::now();
-  thread_local Clock::time_point end_time{now + phases_[_id].duration};
-  for (; now > end_time; end_time += phases_[_id].duration) {
-    if (++_id >= phases_.size()) return false;
-  }
-  return true;
-}
-
-template <class Key>
-auto
-ZipfWorkload<Key>::GetType(  //
-    const size_t thread_id,
-    std::mt19937_64& rand_eng) const  //
-    -> OPType
-{
-  return phases_[_id].op_selector.Select(thread_id, rand_eng);
-}
-
-template <class Key>
-auto
-ZipfWorkload<Key>::GetOps(            //
-    std::mt19937_64& rand_eng) const  //
-    -> std::tuple<Key, size_t, Payload, size_t>
-{
-  const auto& phase = phases_[_id];
-  auto pos = phase.begin_pos + phase.zipf(rand_eng);
-  if (pos >= rec_num_) {
-    pos -= rec_num_;
-  }
-  const auto id = keys_->GetMappedPos(pos);
-  const auto& [key, key_len] = keys_->GetKey(id);
-  return {key, key_len, id, phase.scan_size};
-}
 
 template <class Key>
 auto

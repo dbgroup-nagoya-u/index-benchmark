@@ -21,15 +21,11 @@
 #include <chrono>
 #include <cstddef>
 #include <limits>
-#include <random>
 #include <tuple>
 #include <vector>
 
 // external libraries
 #include <yaml-cpp/yaml.h>
-#ifdef INDEX_BENCH_USE_RDTSCP
-#include <x86intrin.h>
-#endif
 
 // local sources
 #include "common.hpp"
@@ -68,38 +64,6 @@ TimestampWorkload::TimestampWorkload(  //
 /*############################################################################*
  * Public APIs
  *############################################################################*/
-
-auto
-TimestampWorkload::HasNext(                         //
-    [[maybe_unused]] const size_t thread_id) const  //
-    -> bool
-{
-  thread_local const Clock::time_point end_time = Clock::now() + duration_;
-  return Clock::now() < end_time;
-}
-
-auto
-TimestampWorkload::GetType(  //
-    const size_t thread_id,
-    std::mt19937_64& rand_eng) const  //
-    -> OPType
-{
-  return op_selector_.Select(thread_id, rand_eng);
-}
-
-auto
-TimestampWorkload::GetOps(                             //
-    [[maybe_unused]] std::mt19937_64& rand_eng) const  //
-    -> std::tuple<Key, size_t, Payload, size_t>
-{
-#ifdef INDEX_BENCH_USE_RDTSCP
-  unsigned int aux{};
-  const auto ts = reverse_ ^ static_cast<Key>(__rdtscp(&aux));
-#else
-  const auto ts = reverse_ ^ static_cast<Key>(Clock::now().time_since_epoch().count());
-#endif
-  return {ts, sizeof(Key), ts, scan_size_};
-}
 
 auto
 TimestampWorkload::CreateInitData()  //

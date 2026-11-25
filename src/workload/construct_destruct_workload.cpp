@@ -20,7 +20,6 @@
 // C++ standard libraries
 #include <cstddef>
 #include <memory>
-#include <random>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -30,22 +29,9 @@
 
 // local sources
 #include "common.hpp"
-#include "workload/key_space.hpp"
 
 namespace dbgroup::index_bench
 {
-namespace
-{
-/*############################################################################*
- * Thread local variables
- *############################################################################*/
-// NOLINTBEGIN
-
-thread_local size_t tls_id{};
-
-// NOLINTEND
-}  // namespace
-
 /*############################################################################*
  * Constructors
  *############################################################################*/
@@ -79,40 +65,6 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
 /*############################################################################*
  * Public APIs
  *############################################################################*/
-
-template <class Key>
-auto
-ConstructDestructWorkload<Key>::HasNext(  //
-    const size_t thread_id) const         //
-    -> bool
-{
-  thread_local size_t cnt{};
-  tls_id = thread_id;
-  return cnt++ < exec_nums_[thread_id];
-}
-
-template <class Key>
-auto
-ConstructDestructWorkload<Key>::GetType(  //
-    [[maybe_unused]] const size_t thread_id,
-    [[maybe_unused]] std::mt19937_64& rand_eng) const  //
-    -> OPType
-{
-  return op_type_;
-}
-
-template <class Key>
-auto
-ConstructDestructWorkload<Key>::GetOps(                //
-    [[maybe_unused]] std::mt19937_64& rand_eng) const  //
-    -> std::tuple<Key, size_t, Payload, size_t>
-{
-  thread_local size_t id = GetBeginPosition();
-  const auto key_id = keys_->GetMappedPos(id);
-  const auto& [key, key_len] = keys_->GetKey(key_id);
-  id += diff_;
-  return {key, key_len, key_id, 0};
-}
 
 template <class Key>
 auto

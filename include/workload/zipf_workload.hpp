@@ -85,20 +85,46 @@ class ZipfWorkload
    *##########################################################################*/
 
   [[nodiscard]]
-  auto HasNext(                //
-      size_t thread_id) const  //
-      -> bool;
+  auto
+  HasNext(                                            //
+      [[maybe_unused]] const size_t thread_id) const  //
+      -> bool
+  {
+    using Clock = std::chrono::high_resolution_clock;
+
+    const auto now = Clock::now();
+    thread_local Clock::time_point end_time{now + phases_[phase_id].duration};
+    for (; now > end_time; end_time += phases_[phase_id].duration) {
+      if (++phase_id >= phases_.size()) return false;
+    }
+    return true;
+  }
 
   [[nodiscard]]
-  auto GetType(  //
-      size_t thread_id,
+  auto
+  GetType(  //
+      const size_t thread_id,
       std::mt19937_64& rand_eng) const  //
-      -> OPType;
+      -> OPType
+  {
+    return phases_[phase_id].op_selector.Select(thread_id, rand_eng);
+  }
 
   [[nodiscard]]
-  auto GetOps(                          //
+  auto
+  GetOps(                               //
       std::mt19937_64& rand_eng) const  //
-      -> std::tuple<Key, size_t, Payload, size_t>;
+      -> std::tuple<Key, size_t, Payload, size_t>
+  {
+    const auto& phase = phases_[phase_id];
+    auto pos = phase.begin_pos + phase.zipf(rand_eng);
+    if (pos >= rec_num_) {
+      pos -= rec_num_;
+    }
+    const auto id = keys_->GetMappedPos(pos);
+    const auto& [key, key_len] = keys_->GetKey(id);
+    return {key, key_len, id, phase.scan_size};
+  }
 
   [[nodiscard]]
   auto CreateInitData() const  //
@@ -126,6 +152,13 @@ class ZipfWorkload
 
     bool use_bulkload{};
   };
+
+  /*##########################################################################*
+   * Internal static variables
+   *##########################################################################*/
+
+  /// @brief The current phase of each worker thread.
+  static inline thread_local size_t phase_id{};  // NOLINT
 
   /*##########################################################################*
    * Internal member variables

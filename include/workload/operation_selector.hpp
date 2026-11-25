@@ -66,16 +66,32 @@ class OPSelector
    *##########################################################################*/
 
   [[nodiscard]]
-  auto Select(  //
-      size_t thread_id,
+  auto
+  Select(  //
+      const size_t thread_id,
       std::mt19937_64& rand) const  //
-      -> OPType;
+      -> OPType
+  {
+    thread_local std::uniform_real_distribution<double> ratio_dist{0.0, 1.0};
+
+    const auto v = per_thread_ ? static_cast<double>(thread_id) / worker_num_  //
+                               : ratio_dist(rand);
+    const auto n = cum_dist_.size() - 1;
+    auto type = cum_dist_.back().first;
+    for (size_t i = 0; i < n; ++i) {
+      const auto& pair = cum_dist_[i];
+      if (v < pair.second) {
+        type = pair.first;
+        break;
+      }
+    }
+    return type;
+  }
 
  private:
   /*##########################################################################*
    * Internal member variables
-   *###########
-   ###############################################################*/
+   *##########################################################################*/
 
   std::vector<std::pair<OPType, double>> cum_dist_{};
 
