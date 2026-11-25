@@ -54,7 +54,7 @@ CopyToPayloadBuf(  //
     const Payload& payload,
     PayloadBuf<Payload>* const buf) noexcept
 {
-  if (buf == nullptr) return;
+  if (!buf) return;
   std::memcpy(buf->data, &payload, sizeof(Payload));
   buf->len = sizeof(Payload);
 }
