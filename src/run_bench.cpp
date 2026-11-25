@@ -97,8 +97,8 @@ namespace index_bench
 /// @brief A flag for indicating any benchmark has been run.
 bool _run_any{};
 
-/// @brief A random seed for benchmarks.
-const size_t _seed{FLAGS_seed.empty() ? std::random_device{}() : std::stoul(FLAGS_seed)};
+/// @brief A random seed for benchmarks, set after parsing CLI flags.
+size_t _seed{};
 
 // NOLINTEND
 /*############################################################################*
@@ -244,6 +244,8 @@ main(  //
   gflags::SetUsageMessage("Measure throughput/latency of thread-safe indexes.");
   gflags::ParseCommandLineFlags(&argc, &argv, kRemoveFlags);
 
+  dbgroup::index_bench::_seed = FLAGS_seed.empty() ? std::random_device{}()  //
+                                                   : std::stoul(FLAGS_seed);
   dbgroup::index_bench::_run_any = false;
   dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));  // NOLINT
   if (!dbgroup::index_bench::_run_any) {
