@@ -33,6 +33,7 @@
 
 // local sources
 #include "common.hpp"
+#include "workload/init_parameter.hpp"
 #include "workload/key_space.hpp"
 
 namespace dbgroup::index_bench
@@ -166,15 +167,6 @@ class ConstructDestructWorkload
   /*##########################################################################*
    * Internal types
    *##########################################################################*/
-
-  /// @brief Parameters for initializing an index.
-  struct InitParameter {
-    /// @brief A flag for using all the cores for initialization.
-    bool use_all_cores{};
-
-    /// @brief A flag for using bulkloading if possible.
-    bool use_bulkload{};
-  };
 
   /*##########################################################################*
    * Internal utilities

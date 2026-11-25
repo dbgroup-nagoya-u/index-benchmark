@@ -23,8 +23,6 @@
 #include <cstddef>
 #include <stdexcept>
 #include <string>
-#include <string_view>
-#include <utility>
 #include <vector>
 
 // external libraries
@@ -35,29 +33,6 @@
 
 namespace dbgroup::index_bench
 {
-namespace
-{
-/*############################################################################*
- * Local constants
- *############################################################################*/
-
-/// @brief Operation names in workload files and their types.
-constexpr std::array<std::pair<std::string_view, OPType>, kTotalNum> kOPNames = {{
-    {"read", kRead},
-    {"scan", kScan},
-    {"scan_latest", kScanLatest},
-    {"write", kWrite},
-    {"upsert", kUpsert},
-    {"insert", kInsert},
-    {"update", kUpdate},
-    {"insert_relevant", kInsertRelevant},
-    {"update_relevant", kUpdateRelevant},
-    {"delete", kDelete},
-    {"delete_and_insert", kDeleteAndInsert},
-}};
-
-}  // namespace
-
 /*############################################################################*
  * Constructors
  *############################################################################*/
@@ -72,7 +47,7 @@ OPSelector::OPSelector(  //
   // reject unknown operations to avoid silently ignoring their ratios
   for (const auto& entry : ratios) {
     const auto& name = entry.first.as<std::string>();
-    const auto is_known = [&name](const auto& op) { return op.first == name; };
+    const auto is_known = [&name](const auto& op) { return op.key == name; };
     if (std::ranges::none_of(kOPNames, is_known)) {
       throw std::runtime_error{"Unknown operation in workload ratios: " + name};
     }
@@ -80,11 +55,12 @@ OPSelector::OPSelector(  //
 
   double ratio = 0;
   cum_dist_.reserve(ratios.size());
-  for (const auto& [name, type] : kOPNames) {
+  for (size_t type = 0; type < kTotalNum; ++type) {
     // skip zero ratios so that unused operations are never selected
-    if (const auto& op = ratios[std::string{name}]; op && op.as<double>() > 0) {
+    const auto& op = ratios[std::string{kOPNames[type].key}];
+    if (op && op.as<double>() > 0) {
       ratio += op.as<double>();
-      cum_dist_.emplace_back(type, ratio);
+      cum_dist_.emplace_back(static_cast<OPType>(type), ratio);
     }
   }
   if (cum_dist_.empty()) {

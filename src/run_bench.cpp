@@ -24,7 +24,9 @@
 #include <optional>
 #include <random>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 // external system libraries
@@ -136,7 +138,7 @@ AddOperationEngine(  //
       if (Index_t::IsSupported(type)) continue;
       if (!FLAGS_csv) {
         std::cerr << "WARNING: skip " << target_name << " because it does not support "
-                  << OPEngine::EnumToString(type) << " operations.\n";
+                  << kOPNames[type].key << " operations.\n";
       }
       return;
     }
@@ -182,6 +184,62 @@ AddOperationEngine(  //
 }
 
 /**
+ * @brief Create a key space according to a dataset configuration.
+ *
+ * @tparam Key A class of keys.
+ * @param dataset A dataset configuration.
+ * @return The created key space.
+ */
+template <class Key>
+auto
+CreateKeySpace(                 //
+    const YAML::Node& dataset)  //
+    -> std::unique_ptr<KeySpace<Key>>
+{
+  const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
+  std::optional<size_t> seed{};
+  if (!dataset["has_locality"].as<bool>()) {
+    seed = _seed;
+  }
+
+  if constexpr (std::is_same_v<Key, StrKey>) {
+    const auto& src = dataset["src"];
+    if (src["type"].as<std::string>() != "simulation") {
+      const auto& path = src["path"].as<std::string>();
+      return std::make_unique<KeySpace<Key>>(key_num, seed, path);
+    }
+  }
+  return std::make_unique<KeySpace<Key>>(key_num, seed);
+}
+
+/**
+ * @brief Run benchmarks of a workload that uses a dataset.
+ *
+ * @tparam Key A class of keys.
+ * @param workload A workload configuration loaded from a YAML file.
+ * @param workload_type The type of the workload.
+ */
+template <class Key>
+void
+RunWithDataset(  //
+    const YAML::Node& workload,
+    const std::string& workload_type)
+{
+  const auto worker_num = FLAGS_num_thread;
+  auto keys = CreateKeySpace<Key>(workload["dataset"]);
+  if (workload_type == "zipf") {
+    using Workload = ZipfWorkload<Key>;
+    OperationEngine<Workload> op_eng{Workload{workload, worker_num, _seed, std::move(keys)}};
+    AddOperationEngine(op_eng);
+  } else {
+    using Workload = ConstructDestructWorkload<Key>;
+    const auto is_construct = workload_type == "construct";
+    OperationEngine<Workload> op_eng{Workload{workload, is_construct, worker_num, std::move(keys)}};
+    AddOperationEngine(op_eng);
+  }
+}
+
+/**
  * @brief Run benchmarks according to a workload configuration.
  *
  * @param workload A workload configuration loaded from a YAML file.
@@ -190,63 +248,23 @@ void
 Run(  //
     const YAML::Node& workload)
 {
-  const auto worker_num = FLAGS_num_thread;
   const auto& workload_type = workload["workload"].as<std::string>();
-
-  const auto& dataset = workload["dataset"];
-  std::unique_ptr<KeySpace<UIntKey>> int_keys{};
-  std::unique_ptr<KeySpace<StrKey>> str_keys{};
-  if (dataset) {
-    const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
-    std::optional<size_t> seed{};
-    if (!dataset["has_locality"].as<bool>()) {
-      seed = _seed;
-    }
-    const auto& type = dataset["type"].as<std::string>();
-    if (type == "integer") {
-      int_keys = std::make_unique<KeySpace<UIntKey>>(key_num, seed);
-    } else if (type == "string") {
-      const auto& src = dataset["src"];
-      if (src["type"].as<std::string>() == "simulation") {
-        str_keys = std::make_unique<KeySpace<StrKey>>(key_num, seed);
-      } else {
-        const auto& path = src["path"].as<std::string>();
-        str_keys = std::make_unique<KeySpace<StrKey>>(key_num, seed, path);
-      }
-    }
+  if (workload_type == "timestamp") {
+    OperationEngine<TimestampWorkload> op_eng{TimestampWorkload{workload, FLAGS_num_thread}};
+    AddOperationEngine(op_eng);
+    return;
+  }
+  if (workload_type != "zipf" && workload_type != "construct" && workload_type != "destruct") {
+    throw std::runtime_error{"Unknown workload type: " + workload_type};
   }
 
-  if (workload_type == "zipf") {
-    const auto& type = dataset["type"].as<std::string>();
-    if (type == "integer") {
-      using Workload = ZipfWorkload<UIntKey>;
-      Workload zipf{workload, worker_num, _seed, std::move(int_keys)};
-      OperationEngine<Workload> op_eng{std::move(zipf)};
-      AddOperationEngine(op_eng);
-    } else if (type == "string") {
-      using Workload = ZipfWorkload<StrKey>;
-      Workload zipf{workload, worker_num, _seed, std::move(str_keys)};
-      OperationEngine<Workload> op_eng{std::move(zipf)};
-      AddOperationEngine(op_eng);
-    }
-  } else if (workload_type == "construct" || workload_type == "destruct") {
-    const auto& type = dataset["type"].as<std::string>();
-    const auto is_construct = workload_type == "construct";
-    if (type == "integer") {
-      using Workload = ConstructDestructWorkload<UIntKey>;
-      Workload const_dest{workload, is_construct, worker_num, std::move(int_keys)};
-      OperationEngine<Workload> op_eng{std::move(const_dest)};
-      AddOperationEngine(op_eng);
-    } else if (type == "string") {
-      using Workload = ConstructDestructWorkload<StrKey>;
-      Workload const_dest{workload, is_construct, worker_num, std::move(str_keys)};
-      OperationEngine<Workload> op_eng{std::move(const_dest)};
-      AddOperationEngine(op_eng);
-    }
-  } else if (workload_type == "timestamp") {
-    TimestampWorkload timestamp{workload, worker_num};
-    OperationEngine<TimestampWorkload> op_eng{std::move(timestamp)};
-    AddOperationEngine(op_eng);
+  const auto& key_type = workload["dataset"]["type"].as<std::string>();
+  if (key_type == "integer") {
+    RunWithDataset<UIntKey>(workload, workload_type);
+  } else if (key_type == "string") {
+    RunWithDataset<StrKey>(workload, workload_type);
+  } else {
+    throw std::runtime_error{"Unknown dataset type: " + key_type};
   }
 }
 

@@ -23,6 +23,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <thread>
 #include <tuple>
 #include <utility>
@@ -102,14 +103,6 @@ class Index
       const OPType type)  //
       -> bool
   {
-    constexpr auto kHasRead = index::HasReadWithBuf<Target, Key, Payload>();
-    constexpr auto kHasScan = index::HasScan<Target, Key, Payload>();
-    constexpr auto kHasWrite = index::HasWriteWithBuf<Target, Key, Payload>();
-    constexpr auto kHasUpsert = index::HasUpsertWithBuf<Target, Key, Payload>();
-    constexpr auto kHasInsert = index::HasInsertWithBuf<Target, Key, Payload>();
-    constexpr auto kHasUpdate = index::HasUpdateWithBuf<Target, Key, Payload>();
-    constexpr auto kHasDelete = index::HasDeleteWithBuf<Target, Key, Payload>();
-
     switch (type) {
       case kRead:
         return kHasRead;
@@ -193,15 +186,15 @@ class Index
     size_t count = 1;  // NOLINT(misc-const-correctness): modified only by scans
     switch (type) {
       case kRead:
-        if constexpr (index::HasReadWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasRead) {
           typename Target::PayloadBuf buf{};
           index_->Read(key, key_len, &buf);
         } else {
-          throw std::runtime_error{"The read operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kScan:
-        if constexpr (index::HasScan<Target, Key, Payload>()) {
+        if constexpr (kHasScan) {
           count = 0;
           for (auto&& iter = Scan(std::make_tuple(key, key_len, kClosed), scan_size);  //
                iter && count < scan_size;                                              //
@@ -209,82 +202,81 @@ class Index
             // do nothing
           }
         } else {
-          throw std::runtime_error{"The scan operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kScanLatest:
-        if constexpr (index::HasScan<Target, Key, Payload>()) {
+        if constexpr (kHasScan) {
           count = 0;
           for (auto&& iter = Scan(std::nullopt, scan_size); iter && count < scan_size;
                ++iter, ++count) {
             // do nothing
           }
         } else {
-          throw std::runtime_error{"The scan (w/o keys) operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kWrite:
-        if constexpr (index::HasWriteWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasWrite) {
           index_->Write(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"The write operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kUpsert:
-        if constexpr (index::HasUpsertWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasUpsert) {
           index_->Upsert(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"The upsert operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kInsert:
-        if constexpr (index::HasInsertWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasInsert) {
           index_->Insert(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"The insert operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kUpdate:
-        if constexpr (index::HasUpdateWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasUpdate) {
           index_->Update(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"The update operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kInsertRelevant:
-        if constexpr (index::HasWriteWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasWrite) {
           index_->Write(key, key_len, payload, kPayLen);
-        } else if constexpr (index::HasInsertWithBuf<Target, Key, Payload>()) {
+        } else if constexpr (kHasInsert) {
           index_->Insert(key, key_len, payload, kPayLen);
-        } else if constexpr (index::HasUpsertWithBuf<Target, Key, Payload>()) {
+        } else if constexpr (kHasUpsert) {
           index_->Upsert(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"There are no insert relevant operations."};
+          ThrowUnsupported(type);
         }
         break;
       case kUpdateRelevant:
-        if constexpr (index::HasWriteWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasWrite) {
           index_->Write(key, key_len, payload, kPayLen);
-        } else if constexpr (index::HasUpdateWithBuf<Target, Key, Payload>()) {
+        } else if constexpr (kHasUpdate) {
           index_->Update(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"There are no update relevant operations."};
+          ThrowUnsupported(type);
         }
         break;
       case kDelete:
-        if constexpr (index::HasDeleteWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasDelete) {
           index_->Delete(key, key_len);
         } else {
-          throw std::runtime_error{"The delete operation is not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       case kDeleteAndInsert:
-        if constexpr (index::HasInsertWithBuf<Target, Key, Payload>()
-                      && index::HasDeleteWithBuf<Target, Key, Payload>()) {
+        if constexpr (kHasInsert && kHasDelete) {
           index_->Delete(key, key_len);
           index_->Insert(key, key_len, payload, kPayLen);
         } else {
-          throw std::runtime_error{"The insert/delete operations are not implemented."};
+          ThrowUnsupported(type);
         }
         break;
       default:
@@ -381,6 +373,31 @@ class Index
 
  private:
   /*##########################################################################*
+   * Internal constants
+   *##########################################################################*/
+
+  /// @brief A flag for indicating the target has a read operation.
+  static constexpr bool kHasRead = index::HasReadWithBuf<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has a scan operation.
+  static constexpr bool kHasScan = index::HasScan<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has a write operation.
+  static constexpr bool kHasWrite = index::HasWriteWithBuf<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has an upsert operation.
+  static constexpr bool kHasUpsert = index::HasUpsertWithBuf<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has an insert operation.
+  static constexpr bool kHasInsert = index::HasInsertWithBuf<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has an update operation.
+  static constexpr bool kHasUpdate = index::HasUpdateWithBuf<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has a delete operation.
+  static constexpr bool kHasDelete = index::HasDeleteWithBuf<Target, Key, Payload>();
+
+  /*##########################################################################*
    * Internal type aliases
    *##########################################################################*/
 
@@ -390,6 +407,19 @@ class Index
   /*##########################################################################*
    * Internal utilities
    *##########################################################################*/
+
+  /**
+   * @brief Throw an exception for an unsupported operation.
+   *
+   * @param type The type of the operation.
+   */
+  [[noreturn]]
+  static void
+  ThrowUnsupported(  //
+      const OPType type)
+  {
+    throw std::runtime_error{"Unsupported operation: " + std::string{kOPNames[type].key}};
+  }
 
   /**
    * @brief Perform a range scan, passing a limit if the target accepts it.

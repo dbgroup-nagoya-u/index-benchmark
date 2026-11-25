@@ -189,32 +189,8 @@ class OperationEngine
       const OPType e)  //
       -> std::string_view
   {
-    switch (e) {
-      case kRead:
-        return "Read";
-      case kScan:
-        return "Scan";
-      case kScanLatest:
-        return "ScanLatest";
-      case kWrite:
-        return "Write";
-      case kUpsert:
-        return "Upsert";
-      case kInsert:
-        return "Insert";
-      case kUpdate:
-        return "Update";
-      case kInsertRelevant:
-        return "Insert";
-      case kUpdateRelevant:
-        return "Update";
-      case kDelete:
-        return "Delete";
-      case kDeleteAndInsert:
-        return "Del&Ins";
-      default:
-        throw std::runtime_error{"Found the unkown operation type."};
-    }
+    if (e >= kTotalNum) throw std::runtime_error{"Found an unknown operation type."};
+    return kOPNames[e].label;
   }
 
   /**

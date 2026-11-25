@@ -56,9 +56,7 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
   }
 
   if (!is_construct) {
-    const auto& init_param = workload["initialization"];
-    init_.use_all_cores = init_param["use_all_cores"].as<bool>();
-    init_.use_bulkload = init_param["use_bulkload"].as<bool>();
+    init_ = InitParameter::Load(workload);
   }
 }
 
@@ -73,15 +71,9 @@ ConstructDestructWorkload<Key>::CreateInitData() const  //
 {
   std::vector<std::tuple<Key, Payload, size_t>> entries{};
   if (op_type_ == kDelete) {
-    entries.reserve(rec_num_);
-    for (size_t id = 0; id < rec_num_; ++id) {
-      const auto& [key, key_len] = keys_->GetKey(id);
-      entries.emplace_back(key, id, key_len);
-    }
+    entries = keys_->CreateEntries();
   }
-
-  const auto worker_num = init_.use_all_cores ? kMaxCoreNum : 1;
-  return {worker_num, init_.use_bulkload, std::move(entries)};
+  return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
 }
 
 /*############################################################################*

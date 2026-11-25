@@ -64,9 +64,7 @@ ZipfWorkload<Key>::ZipfWorkload(  //
         Zipf{0, keys_->Size() - 1, node["skew_parameter"].as<double>()});
   }
 
-  const auto& init_param = workload["initialization"];
-  init_.use_all_cores = init_param["use_all_cores"].as<bool>();
-  init_.use_bulkload = init_param["use_bulkload"].as<bool>();
+  init_ = InitParameter::Load(workload);
 }
 
 /*############################################################################*
@@ -94,16 +92,7 @@ auto
 ZipfWorkload<Key>::CreateInitData() const  //
     -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
 {
-  const auto rec_num = keys_->Size();
-  std::vector<std::tuple<Key, Payload, size_t>> entries{};
-  entries.reserve(rec_num);
-  for (size_t id = 0; id < rec_num; ++id) {
-    const auto& [key, key_len] = keys_->GetKey(id);
-    entries.emplace_back(key, id, key_len);
-  }
-
-  const auto worker_num = init_.use_all_cores ? kMaxCoreNum : 1;
-  return {worker_num, init_.use_bulkload, std::move(entries)};
+  return {init_.GetWorkerNum(), init_.use_bulkload, keys_->CreateEntries()};
 }
 
 /*############################################################################*

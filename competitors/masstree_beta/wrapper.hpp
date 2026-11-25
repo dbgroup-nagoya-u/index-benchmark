@@ -289,19 +289,17 @@ class MasstreeBetaWrapper
     std::optional<std::string> e_key{};
     auto e_closed = false;
     if (end_key) {
-      Key key;
-      size_t key_len;
-      std::tie(key, key_len, e_closed) = *end_key;
+      const auto& [key, key_len, closed] = *end_key;
       e_key.emplace(index::ConvertToBinaryData<Key, char>(key), key_len);
+      e_closed = closed;
     }
 
     Str b_key{};
     auto b_closed = true;
     if (begin_key) {
-      Key key;
-      size_t key_len;
-      std::tie(key, key_len, b_closed) = *begin_key;
+      const auto& [key, key_len, closed] = *begin_key;
       b_key = ToBinKey(key, key_len);
+      b_closed = closed;
     }
 
     const auto batch = std::min(limit, kScanSize);

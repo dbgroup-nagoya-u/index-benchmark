@@ -18,8 +18,10 @@
 #define INDEX_BENCHMARK_COMMON_HPP_
 
 // C++ standard libraries
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace dbgroup::index_bench
 {
@@ -69,6 +71,18 @@ enum OPType : uint8_t {
   kTotalNum,
 };
 
+/**
+ * @brief The names of an operation type.
+ *
+ */
+struct OPName {
+  /// @brief The name used in workload files.
+  std::string_view key;
+
+  /// @brief The label used in benchmark results.
+  std::string_view label;
+};
+
 /// @brief Using 64-bit integers as keys.
 using UIntKey = uint64_t;
 
@@ -87,6 +101,21 @@ constexpr size_t kMaxVarLenSize = static_cast<size_t>(INDEX_BENCH_MAX_VARLEN_DAT
 
 /// @brief The expected maximum number of cores.
 constexpr size_t kMaxCoreNum = static_cast<size_t>(INDEX_BENCH_MAX_CORE_NUM);
+
+/// @brief The names of operation types, indexed by `OPType`.
+constexpr std::array<OPName, kTotalNum> kOPNames = {{
+    {"read", "Read"},
+    {"scan", "Scan"},
+    {"scan_latest", "ScanLatest"},
+    {"write", "Write"},
+    {"upsert", "Upsert"},
+    {"insert", "Insert"},
+    {"update", "Update"},
+    {"insert_relevant", "Insert"},
+    {"update_relevant", "Update"},
+    {"delete", "Delete"},
+    {"delete_and_insert", "Del&Ins"},
+}};
 
 }  // namespace dbgroup::index_bench
 

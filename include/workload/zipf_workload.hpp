@@ -33,6 +33,7 @@
 
 // local sources
 #include "common.hpp"
+#include "workload/init_parameter.hpp"
 #include "workload/key_space.hpp"
 #include "workload/operation_selector.hpp"
 
@@ -189,15 +190,6 @@ class ZipfWorkload
 
     /// @brief A Zipf distribution for selecting keys.
     Zipf zipf{};
-  };
-
-  /// @brief Parameters for initializing an index.
-  struct InitParameter {
-    /// @brief A flag for using all the cores for initialization.
-    bool use_all_cores{};
-
-    /// @brief A flag for using bulkloading if possible.
-    bool use_bulkload{};
   };
 
   /*##########################################################################*

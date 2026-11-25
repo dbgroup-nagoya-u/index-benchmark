@@ -28,6 +28,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <tuple>
 #include <vector>
 
 // local sources
@@ -98,6 +99,24 @@ KeySpace<StrKey>::KeySpace(  //
 
   key_num_ = keys_.size();
   PrepareMapping(key_num_, rand_seed);
+}
+
+/*############################################################################*
+ * Public APIs
+ *############################################################################*/
+
+template <class Key>
+auto
+KeySpace<Key>::CreateEntries() const  //
+    -> std::vector<std::tuple<Key, Payload, size_t>>
+{
+  std::vector<std::tuple<Key, Payload, size_t>> entries{};
+  entries.reserve(key_num_);
+  for (size_t id = 0; id < key_num_; ++id) {
+    const auto& [key, key_len] = GetKey(id);
+    entries.emplace_back(key, id, key_len);
+  }
+  return entries;
 }
 
 /*############################################################################*

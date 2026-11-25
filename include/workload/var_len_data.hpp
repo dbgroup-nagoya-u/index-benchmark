@@ -18,6 +18,9 @@
 #define INDEX_BENCHMARK_WORKLOAD_VAR_LEN_DATA_HPP_
 
 // C++ standard libraries
+#include <array>
+#include <bit>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -83,7 +86,7 @@ struct alignas(kWordSize) VarLenData {
     if (this == &obj) return *this;
 
     if (has_ptr_) {
-      delete[] Get().first;
+      delete[] GetData();
     }
     len_ = obj.len_;
     has_ptr_ = obj.has_ptr_;
@@ -109,7 +112,7 @@ struct alignas(kWordSize) VarLenData {
   ~VarLenData()
   {
     if (has_ptr_) {
-      delete[] Get().first;
+      delete[] GetData();
     }
   }
 
@@ -119,36 +122,14 @@ struct alignas(kWordSize) VarLenData {
 
   /**
    * @param rhs Data to be compared.
-   * @retval true if this is less than `rhs`.
-   * @retval false otherwise.
+   * @return The lexicographical order of this and `rhs`.
    */
   auto
-  operator<(                                 //
+  operator<=>(                               //
       const VarLenData& rhs) const noexcept  //
-      -> bool
+      -> std::strong_ordering
   {
-    const auto [l_data, l_len] = Get();
-    const auto [r_data, r_len] = rhs.Get();
-    const auto lt = (l_len < r_len);
-    const auto cmp = std::memcmp(l_data, r_data, lt ? l_len : r_len);
-    return cmp < 0 || (cmp == 0 && lt);
-  }
-
-  /**
-   * @param rhs Data to be compared.
-   * @retval true if this is greater than `rhs`.
-   * @retval false otherwise.
-   */
-  auto
-  operator>(                                 //
-      const VarLenData& rhs) const noexcept  //
-      -> bool
-  {
-    const auto [l_data, l_len] = Get();
-    const auto [r_data, r_len] = rhs.Get();
-    const auto gt = (l_len > r_len);
-    const auto cmp = std::memcmp(l_data, r_data, gt ? r_len : l_len);
-    return cmp > 0 || (cmp == 0 && gt);
+    return GetView() <=> rhs.GetView();
   }
 
   /**
@@ -161,24 +142,7 @@ struct alignas(kWordSize) VarLenData {
       const VarLenData& rhs) const noexcept  //
       -> bool
   {
-    const auto [l_data, l_len] = Get();
-    const auto [r_data, r_len] = rhs.Get();
-    return l_len == r_len && std::memcmp(l_data, r_data, l_len) == 0;
-  }
-
-  /**
-   * @param rhs Data to be compared.
-   * @retval true if this is not equal to `rhs`.
-   * @retval false otherwise.
-   */
-  auto
-  operator!=(                                //
-      const VarLenData& rhs) const noexcept  //
-      -> bool
-  {
-    const auto [l_data, l_len] = Get();
-    const auto [r_data, r_len] = rhs.Get();
-    return l_len != r_len || std::memcmp(l_data, r_data, l_len) != 0;
+    return GetView() == rhs.GetView();
   }
 
   /*##########################################################################*
@@ -189,35 +153,12 @@ struct alignas(kWordSize) VarLenData {
    * @retval 1st: A pointer to stored data.
    * @retval 2nd: The length of the data.
    */
-  constexpr auto
-  Get() noexcept  //
-      -> std::pair<char*, size_t>
-  {
-    char* ret;
-    if (has_ptr_) {
-      ret = *std::bit_cast<char**>(&(data_[kPtrPos]));
-    } else {
-      ret = std::bit_cast<char*>(&(data_[0]));
-    }
-    return {ret, static_cast<size_t>(len_)};
-  }
-
-  /**
-   * @retval 1st: A pointer to stored data.
-   * @retval 2nd: The length of the data.
-   */
   [[nodiscard]]
-  constexpr auto
+  auto
   Get() const noexcept  //
       -> std::pair<const char*, size_t>
   {
-    char* ret;
-    if (has_ptr_) {
-      ret = *std::bit_cast<char**>(&(data_[kPtrPos]));
-    } else {
-      ret = std::bit_cast<char*>(&(data_[0]));
-    }
-    return {ret, static_cast<size_t>(len_)};
+    return {GetData(), static_cast<size_t>(len_)};
   }
 
  private:
@@ -232,6 +173,13 @@ struct alignas(kWordSize) VarLenData {
   static constexpr auto kPtrPos = 6;
 
   /*##########################################################################*
+   * Internal type aliases
+   *##########################################################################*/
+
+  /// @brief The byte representation of a heap pointer.
+  using PtrBytes = std::array<char, sizeof(char*)>;
+
+  /*##########################################################################*
    * Internal utilities
    *##########################################################################*/
 
@@ -244,15 +192,38 @@ struct alignas(kWordSize) VarLenData {
   Alloc()  //
       -> char*
   {
-    char* data;
-    if (has_ptr_) {
-      auto* dst = std::bit_cast<char**>(&(data_[kPtrPos]));
-      *dst = new char[len_];
-      data = *dst;
-    } else {
-      data = std::bit_cast<char*>(&(data_[0]));
-    }
+    if (!has_ptr_) return data_;
+
+    auto* data = new char[len_];
+    const auto& bytes = std::bit_cast<PtrBytes>(data);
+    std::memcpy(&data_[kPtrPos], bytes.data(), bytes.size());
     return data;
+  }
+
+  /**
+   * @return A pointer to stored data.
+   */
+  [[nodiscard]]
+  auto
+  GetData() const noexcept  //
+      -> const char*
+  {
+    if (!has_ptr_) return data_;
+
+    PtrBytes bytes{};
+    std::memcpy(bytes.data(), &data_[kPtrPos], bytes.size());
+    return std::bit_cast<const char*>(bytes);
+  }
+
+  /**
+   * @return A view of stored data.
+   */
+  [[nodiscard]]
+  auto
+  GetView() const noexcept  //
+      -> std::string_view
+  {
+    return {GetData(), static_cast<size_t>(len_)};
   }
 
   /*##########################################################################*
