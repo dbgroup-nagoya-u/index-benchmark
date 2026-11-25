@@ -151,8 +151,8 @@ AddOperationEngine(  //
 
     Builder builder{index, target_name, op_engine};
     builder.SetThreadNum(FLAGS_num_thread);
-    builder.SetTargetLatency(                                        //
-        {0.01, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 0.999, 0.9999});  // NOLINT
+    builder.SetTargetLatency(                                          //
+        {0.0001, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 0.999, 0.9999});  // NOLINT
     builder.SetTimeOut(FLAGS_timeout);
     builder.SetRandomSeed(_seed);
     if (FLAGS_csv) {
