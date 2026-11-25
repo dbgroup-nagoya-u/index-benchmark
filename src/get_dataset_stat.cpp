@@ -43,6 +43,10 @@ main(  //
   }
 
   const auto n = lengths.size();
+  if (n == 0) {
+    std::cerr << "The dataset file cannot be read or has no rows.\n";
+    return 1;
+  }
   std::sort(lengths.begin(), lengths.end());
   // NOLINTBEGIN
   std::cout << "# of rows: " << n << "\n"
