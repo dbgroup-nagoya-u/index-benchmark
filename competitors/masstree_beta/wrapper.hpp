@@ -18,10 +18,16 @@
 #define INDEX_BENCHMARK_COMPETITORS_MASSTREE_BETA_WRAPPER_HPP_
 
 // C++ standard libraries
+#include <array>
+#include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstring>
 #include <functional>
+#include <mutex>
 #include <optional>
+#include <stop_token>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -30,6 +36,7 @@
 #include <cassert>
 
 // external C++ libraries
+#include <dbgroup/constants.hpp>
 #include <dbgroup/index/utility.hpp>
 #include <dbgroup/thread/id_manager.hpp>
 #include <json.hh>
@@ -69,6 +76,60 @@ kvtimestamp_t initial_timestamp = 0;
 // NOLINTEND
 namespace dbgroup::index_bench
 {
+namespace masstree_beta
+{
+/*############################################################################*
+ * Global variables for thread management
+ *############################################################################*/
+
+/// @brief A mutex for creating thread information and advancing epochs.
+inline std::mutex mtx{};  // NOLINT
+
+/// @brief Thread information for each thread ID.
+inline std::array<threadinfo*, kMaxThreadCapacity> thread_infos{};  // NOLINT
+
+/*############################################################################*
+ * Global utilities for thread management
+ *############################################################################*/
+
+/**
+ * @brief Get thread information for the current thread.
+ *
+ * Masstree's `threadinfo::make` is not thread-safe and never releases created
+ * instances, so this function creates one instance for each thread ID under a
+ * lock and reuses it.
+ *
+ * @return Thread information for the current thread.
+ */
+inline auto
+GetThreadInfo()  //
+    -> threadinfo*
+{
+  const auto id = thread::IDManager::GetThreadID();
+  auto*& ti = thread_infos.at(id);
+  if (!ti) {
+    const std::lock_guard guard{mtx};
+    ti = threadinfo::make(threadinfo::TI_PROCESS, static_cast<int32_t>(id));
+  }
+  return ti;
+}
+
+/**
+ * @brief Advance the global epoch for reclaiming retired memory.
+ *
+ * This function updates the active epoch with the minimum one of threads, so
+ * memory retired before it can be released safely.
+ */
+inline void
+AdvanceEpoch()
+{
+  const std::lock_guard guard{mtx};
+  globalepoch.store(globalepoch.load() + 2);  // the same step as Masstree's mtd
+  active_epoch.store(threadinfo::min_active_epoch());
+}
+
+}  // namespace masstree_beta
+
 /*############################################################################*
  * Class definition
  *############################################################################*/
@@ -125,8 +186,7 @@ class MasstreeBetaWrapper
    */
   MasstreeBetaWrapper()
   {
-    // assume that a main thread construct this instance
-    ti = threadinfo::make(threadinfo::TI_MAIN, -1);
+    ti = masstree_beta::GetThreadInfo();
     table_.initialize(*ti);
   }
 
@@ -145,7 +205,9 @@ class MasstreeBetaWrapper
    *
    */
   ~MasstreeBetaWrapper()
-  {  //
+  {
+    epoch_thread_.request_stop();
+    epoch_thread_.join();
     table_.destroy(*ti);
   }
 
@@ -154,14 +216,24 @@ class MasstreeBetaWrapper
    *##########################################################################*/
 
   /**
-   * @brief Prepare thread information for the current worker thread.
+   * @brief Prepare thread information and enter an epoch.
    *
    */
   void
   SetUp()
   {
-    const auto thread_id = static_cast<int32_t>(thread::IDManager::GetThreadID());
-    ti = threadinfo::make(threadinfo::TI_PROCESS, thread_id);
+    ti = masstree_beta::GetThreadInfo();
+    ti->rcu_start();
+  }
+
+  /**
+   * @brief Leave the epoch of the current worker thread.
+   *
+   */
+  void
+  TearDown()
+  {
+    ti->rcu_stop();
   }
 
   /*##########################################################################*
@@ -184,6 +256,7 @@ class MasstreeBetaWrapper
       PayloadBuf* const out)  //
       -> bool
   {
+    ti->rcu_quiesce();
     Str out_v{};
     const auto found = index_.run_get1(table_.table(), ToBinKey(key, key_len), 0, out_v, *ti);
     if (!found) return false;
@@ -206,6 +279,7 @@ class MasstreeBetaWrapper
       const ScanKey& begin_key = std::nullopt,
       const ScanKey& end_key = std::nullopt)
   {
+    ti->rcu_quiesce();
     thread_local std::vector<ScanRecord> records{kScanSize};
 
     std::optional<std::string> e_key{};
@@ -249,6 +323,7 @@ class MasstreeBetaWrapper
       [[maybe_unused]] const size_t pay_len,
       [[maybe_unused]] index::Merger<Payload, Payload> merger = nullptr)
   {
+    ti->rcu_quiesce();
     index_.run_replace(table_.table(), ToBinKey(key, key_len), ToBinVal(payload), *ti);
   }
 
@@ -270,6 +345,7 @@ class MasstreeBetaWrapper
       PayloadBuf* const old = nullptr)  //
       -> bool
   {
+    ti->rcu_quiesce();
     if (!index_.run_remove(table_.table(), ToBinKey(key, key_len), *ti)) return false;
     CopyDummyToPayloadBuf(old);
     return true;
@@ -634,6 +710,9 @@ class MasstreeBetaWrapper
   /// @brief The number of records read by each internal scan.
   static constexpr size_t kScanSize = 1000;
 
+  /// @brief The interval for advancing the global epoch.
+  static constexpr auto kEpochInterval = std::chrono::milliseconds{100};
+
   /*##########################################################################*
    * Internal utility functions
    *##########################################################################*/
@@ -666,6 +745,22 @@ class MasstreeBetaWrapper
     return Str{std::bit_cast<char*>(&swapped), sizeof(Payload)};
   }
 
+  /**
+   * @brief Advance the global epoch regularly until a stop is requested.
+   *
+   * @param token A token for stopping this function.
+   */
+  void
+  AdvanceEpochRegularly(  //
+      const std::stop_token& token)
+  {
+    std::unique_lock lock{cv_mtx_};
+    while (
+        !cv_.wait_for(lock, token, kEpochInterval, [&token] { return token.stop_requested(); })) {
+      masstree_beta::AdvanceEpoch();
+    }
+  }
+
   /*##########################################################################*
    * Internal static variables
    *##########################################################################*/
@@ -682,6 +777,16 @@ class MasstreeBetaWrapper
 
   /// @brief The wrapped table.
   Table table_{};
+
+  /// @brief A mutex for waiting the next epoch.
+  std::mutex cv_mtx_{};
+
+  /// @brief A condition variable for stopping the epoch thread immediately.
+  std::condition_variable_any cv_{};
+
+  /// @brief A thread for advancing the global epoch.
+  std::jthread epoch_thread_{
+      [this](const std::stop_token& token) { AdvanceEpochRegularly(token); }};
 };
 
 }  // namespace dbgroup::index_bench
