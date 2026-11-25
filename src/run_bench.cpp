@@ -137,17 +137,14 @@ AddOperationEngine(  //
     using Index_t = Index<Competitor, OPEngine, kHasPageSize>;
     using Builder = typename benchmark::Benchmarker<Index_t, OPEngine>::Builder;
 
-    _run_any = true;
-
     // skip competitors that cannot execute the workload to avoid termination
     for (const auto type : op_engine.GetOPTypes()) {
       if (Index_t::IsSupported(type)) continue;
-      if (!FLAGS_csv) {
-        std::cerr << "WARNING: skip " << target_name << " because it does not support "
-                  << kOPNames[type].key << " operations.\n";
-      }
+      std::cerr << "WARNING: skip " << target_name << " because it does not support "
+                << kOPNames[type].key << " operations.\n";
       return;
     }
+    _run_any = true;
 
     Index_t index{FLAGS_page_size};
     index.Construct(op_engine);
@@ -167,9 +164,7 @@ AddOperationEngine(  //
 
     if (!FLAGS_mem_usage) return;
     if (!Index_t::CanReportMemoryUsage()) {
-      if (!FLAGS_csv) {
-        std::cerr << "WARNING: " << target_name << " does not report memory usage.\n";
-      }
+      std::cerr << "WARNING: " << target_name << " does not report memory usage.\n";
       return;
     }
 
@@ -289,8 +284,13 @@ main(  //
 {
   // parse command line options
   constexpr auto kRemoveFlags = true;
-  gflags::SetUsageMessage("Measure throughput/latency of thread-safe indexes.");
+  const auto usage = std::string{"Usage: "} + argv[0] + " [options] <workload_yaml>";  // NOLINT
+  gflags::SetUsageMessage("Measure throughput/latency of thread-safe indexes.\n" + usage);
   gflags::ParseCommandLineFlags(&argc, &argv, kRemoveFlags);
+  if (argc != 2) {
+    std::cerr << "ERROR: specify exactly one workload YAML file.\n" << usage << "\n";
+    return 1;
+  }
 
   dbgroup::index_bench::_seed = FLAGS_seed.empty() ? std::random_device{}()  //
                                                    : std::stoul(FLAGS_seed);
@@ -302,7 +302,7 @@ main(  //
     return 1;
   }
   if (!dbgroup::index_bench::_run_any) {
-    std::cout << "NOTE: benchmark targets are not specified.\n";
+    std::cerr << "WARNING: no benchmark targets were run.\n";
   }
 
   return 0;
