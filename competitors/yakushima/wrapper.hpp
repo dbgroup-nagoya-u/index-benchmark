@@ -18,9 +18,11 @@
 #define INDEX_BENCHMARK_COMPETITORS_YAKUSHIMA_WRAPPER_HPP_
 
 // C++ standard libraries
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -172,12 +174,14 @@ class YakushimaWrapper
    *
    * @param begin_key A begin key (scan from the head if empty).
    * @param end_key An end key (scan to the tail if empty).
+   * @param limit The maximum number of records to be scanned.
    * @return An iterator of scanned records.
    */
   auto
   Scan(  //
       const ScanKey& begin_key = std::nullopt,
-      const ScanKey& end_key = std::nullopt)  //
+      const ScanKey& end_key = std::nullopt,
+      const size_t limit = kNoLimit)  //
       -> Iterator
   {
     thread_local std::vector<ScanRecord> records{kScanSize};
@@ -187,10 +191,14 @@ class YakushimaWrapper
     yakushima::scan_endpoint e_flg;
     std::tie(e_key, e_flg) = GetScanKey(end_key);
     const auto& [b_key, b_flg] = GetScanKey(begin_key);
-    yakushima::scan(kTableName, b_key, b_flg, e_key, e_flg,  //
-                    records, nullptr, kScanSize);
+    // NOTE: yakushima regards zero as no limit, so skip scanning explicitly
+    const auto batch = std::min(limit, kScanSize);
+    if (batch > 0) {
+      yakushima::scan(kTableName, b_key, b_flg, e_key, e_flg,  //
+                      records, nullptr, batch);
+    }
 
-    return Iterator{&records, std::move(e_key), e_flg};
+    return Iterator{&records, std::move(e_key), e_flg, batch, limit - batch};
   }
 
   /**
@@ -313,14 +321,20 @@ class YakushimaWrapper
      * @param records A buffer of scanned records.
      * @param e_key An end key.
      * @param e_flg The type of the end key.
+     * @param batch The number of records requested by the last scan.
+     * @param remain The remaining number of records to be scanned.
      */
-    constexpr explicit Iterator(  //
+    constexpr Iterator(  //
         std::vector<ScanRecord>* records,
         std::string e_key,
-        const yakushima::scan_endpoint e_flg) noexcept
+        const yakushima::scan_endpoint e_flg,
+        const size_t batch,
+        const size_t remain) noexcept
         : records_{records}
         , e_key_{std::move(e_key)}
         , e_flg_{e_flg}
+        , batch_{batch}
+        , remain_{remain}
     {
     }
 
@@ -350,13 +364,15 @@ class YakushimaWrapper
     {
       while (true) {
         const auto size = records_->size();
-        if (pos_ < size) return true;        // records remain in this node
-        if (size < kScanSize) return false;  // this node is the end of range-scan
+        if (pos_ < size) return true;                     // records remain in this batch
+        if (size < batch_ || remain_ == 0) return false;  // the end of range-scan
 
         const auto key = std::move(std::get<0>(records_->back()));
         records_->clear();
+        batch_ = std::min(remain_, kScanSize);
+        remain_ -= batch_;
         yakushima::scan(kTableName, key, yakushima::scan_endpoint::EXCLUSIVE,  //
-                        e_key_, e_flg_, *records_, nullptr, kScanSize);
+                        e_key_, e_flg_, *records_, nullptr, batch_);
         pos_ = 0;
       }
     }
@@ -425,6 +441,12 @@ class YakushimaWrapper
 
     /// @brief The type of the end key.
     yakushima::scan_endpoint e_flg_{};
+
+    /// @brief The number of records requested by the last scan.
+    size_t batch_{};
+
+    /// @brief The remaining number of records to be scanned.
+    size_t remain_{};
   };
 
  private:
@@ -432,8 +454,11 @@ class YakushimaWrapper
    * Internal constants
    *##########################################################################*/
 
-  /// @brief The number of records read by each internal scan.
-  static constexpr size_t kScanSize = 1000;
+  /// @brief The maximum number of records read by each internal scan.
+  static constexpr size_t kScanSize = 128;
+
+  /// @brief A scan limit for reading all the records in a range.
+  static constexpr size_t kNoLimit = std::numeric_limits<size_t>::max();
 
   /// @brief A dummy key.
   static constexpr std::string_view kDummyKey{};

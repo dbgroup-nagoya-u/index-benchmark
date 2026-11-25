@@ -18,12 +18,14 @@
 #define INDEX_BENCHMARK_COMPETITORS_MASSTREE_BETA_WRAPPER_HPP_
 
 // C++ standard libraries
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <mutex>
 #include <optional>
 #include <stop_token>
@@ -272,12 +274,14 @@ class MasstreeBetaWrapper
    *
    * @param begin_key A begin key (scan from the head if empty).
    * @param end_key An end key (scan to the tail if empty).
+   * @param limit The maximum number of records to be scanned.
    * @return An iterator of scanned records.
    */
   auto
   Scan(  //
       const ScanKey& begin_key = std::nullopt,
-      const ScanKey& end_key = std::nullopt)
+      const ScanKey& end_key = std::nullopt,
+      const size_t limit = kNoLimit)
   {
     ti->rcu_quiesce();
     thread_local std::vector<ScanRecord> records{kScanSize};
@@ -300,9 +304,12 @@ class MasstreeBetaWrapper
       b_key = ToBinKey(key, key_len);
     }
 
-    Scanner scanner{kScanSize, &records};
-    table_.table().scan(b_key, b_closed, scanner, *ti);
-    return Iterator{&table_, &records, std::move(e_key), e_closed};
+    const auto batch = std::min(limit, kScanSize);
+    Scanner scanner{batch, &records};
+    if (batch > 0) {
+      table_.table().scan(b_key, b_closed, scanner, *ti);
+    }
+    return Iterator{&table_, &records, std::move(e_key), e_closed, batch, limit - batch};
   }
 
   /**
@@ -486,16 +493,22 @@ class MasstreeBetaWrapper
      * @param records A buffer of scanned records.
      * @param e_key An end key (scan to the tail if empty).
      * @param e_closed A flag for including the end key.
+     * @param batch The number of records requested by the last scan.
+     * @param remain The remaining number of records to be scanned.
      */
     Iterator(  //
         Table* table,
         std::vector<ScanRecord>* records,
         std::optional<std::string> e_key,
-        const bool e_closed)
+        const bool e_closed,
+        const size_t batch,
+        const size_t remain)
         : table_{table}
         , records_{records}
         , e_key_{std::move(e_key)}
         , e_closed_{e_closed}
+        , batch_{batch}
+        , remain_{remain}
     {
     }
 
@@ -533,10 +546,12 @@ class MasstreeBetaWrapper
           records_->clear();
           return false;
         }
-        if (size < kScanSize) return false;
+        if (size < batch_ || remain_ == 0) return false;
 
         const auto key = records_->back().first;
-        Scanner scanner{kScanSize, records_};
+        batch_ = std::min(remain_, kScanSize);
+        remain_ -= batch_;
+        Scanner scanner{batch_, records_};
         table_->table().scan(key, false, scanner, *ti);
         pos_ = 0;
       }
@@ -608,6 +623,12 @@ class MasstreeBetaWrapper
 
     /// @brief A flag for including the end key.
     bool e_closed_{};
+
+    /// @brief The number of records requested by the last scan.
+    size_t batch_{};
+
+    /// @brief The remaining number of records to be scanned.
+    size_t remain_{};
   };
 
   /**
@@ -626,7 +647,7 @@ class MasstreeBetaWrapper
      * @param records A buffer of scanned records.
      */
     Scanner(  //
-        const int32_t scan_size,
+        const size_t scan_size,
         std::vector<ScanRecord>* records)
         : num_remain_(scan_size)
         , records_(records)
@@ -675,7 +696,7 @@ class MasstreeBetaWrapper
       payload = index::ByteSwap(payload);
       records_->emplace_back(std::string{str.s, static_cast<size_t>(str.len)}, payload);
 
-      return (--num_remain_) > 0;
+      return --num_remain_ > 0;
     }
 
    private:
@@ -684,7 +705,7 @@ class MasstreeBetaWrapper
      *########################################################################*/
 
     /// @brief The remaining number of records to be scanned.
-    int32_t num_remain_{};
+    size_t num_remain_{};
 
     /// @brief A buffer of scanned records.
     std::vector<ScanRecord>* records_{};
@@ -707,8 +728,11 @@ class MasstreeBetaWrapper
   /// @brief The size of each payload or child pointer in bytes.
   static constexpr size_t kPaySize = 8;
 
-  /// @brief The number of records read by each internal scan.
-  static constexpr size_t kScanSize = 1000;
+  /// @brief The maximum number of records read by each internal scan.
+  static constexpr size_t kScanSize = 128;
+
+  /// @brief A scan limit for reading all the records in a range.
+  static constexpr size_t kNoLimit = std::numeric_limits<size_t>::max();
 
   /// @brief The interval for advancing the global epoch.
   static constexpr auto kEpochInterval = std::chrono::milliseconds{100};

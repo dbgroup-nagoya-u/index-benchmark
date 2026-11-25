@@ -21,8 +21,10 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -201,8 +203,8 @@ class Index
       case kScan:
         if constexpr (index::HasScan<Target, Key, Payload>()) {
           count = 0;
-          for (auto&& iter = index_->Scan(std::make_tuple(key, key_len, kClosed));  //
-               iter && count < scan_size;                                           //
+          for (auto&& iter = Scan(std::make_tuple(key, key_len, kClosed), scan_size);  //
+               iter && count < scan_size;                                              //
                ++iter, ++count) {
             // do nothing
           }
@@ -213,7 +215,8 @@ class Index
       case kScanLatest:
         if constexpr (index::HasScan<Target, Key, Payload>()) {
           count = 0;
-          for (auto&& iter = index_->Scan(); iter && count < scan_size; ++iter, ++count) {
+          for (auto&& iter = Scan(std::nullopt, scan_size); iter && count < scan_size;
+               ++iter, ++count) {
             // do nothing
           }
         } else {
@@ -377,6 +380,39 @@ class Index
   }
 
  private:
+  /*##########################################################################*
+   * Internal type aliases
+   *##########################################################################*/
+
+  /// @brief A begin key with its length and closed flag (from the head if empty).
+  using ScanKey = std::optional<std::tuple<Key, size_t, bool>>;
+
+  /*##########################################################################*
+   * Internal utilities
+   *##########################################################################*/
+
+  /**
+   * @brief Perform a range scan, passing a limit if the target accepts it.
+   *
+   * Some wrappers read records in batches, so the limit avoids reading
+   * records that are never used.
+   *
+   * @param begin_key A begin key (scan from the head if empty).
+   * @param limit The maximum number of records to be read.
+   * @return An iterator of scanned records.
+   */
+  auto
+  Scan(  //
+      const ScanKey& begin_key,
+      const size_t limit)
+  {
+    if constexpr (requires { index_->Scan(begin_key, std::nullopt, limit); }) {
+      return index_->Scan(begin_key, std::nullopt, limit);
+    } else {
+      return index_->Scan(begin_key);
+    }
+  }
+
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
