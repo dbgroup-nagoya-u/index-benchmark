@@ -18,7 +18,13 @@
 #include "workload/operation_selector.hpp"
 
 // C++ standard libraries
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
 
 // external libraries
 #include "yaml-cpp/yaml.h"
@@ -28,6 +34,32 @@
 
 namespace dbgroup::index_bench
 {
+namespace
+{
+/*############################################################################*
+ * Local constants
+ *############################################################################*/
+
+/// @brief Operation names in workload files and their types.
+constexpr std::array<std::pair<std::string_view, OPType>, kTotalNum> kOPNames = {{
+    {"read", kRead},
+    {"scan", kScan},
+    {"scan_latest", kScanLatest},
+    {"write", kWrite},
+    {"upsert", kUpsert},
+    {"insert", kInsert},
+    {"update", kUpdate},
+    {"insert_relevant", kInsertRelevant},
+    {"update_relevant", kUpdateRelevant},
+    {"delete", kDelete},
+    {"delete_and_insert", kDeleteAndInsert},
+}};
+
+}  // namespace
+
+/*############################################################################*
+ * Constructors
+ *############################################################################*/
 
 OPSelector::OPSelector(  //
     const YAML::Node& ratios,
@@ -36,51 +68,22 @@ OPSelector::OPSelector(  //
     : worker_num_{static_cast<double>(worker_num)}
     , per_thread_{per_thread}
 {
+  // reject unknown operations to avoid silently ignoring their ratios
+  for (const auto& entry : ratios) {
+    const auto& name = entry.first.as<std::string>();
+    const auto is_known = [&name](const auto& op) { return op.first == name; };
+    if (std::ranges::none_of(kOPNames, is_known)) {
+      throw std::runtime_error{"Unknown operation in workload ratios: " + name};
+    }
+  }
+
   double ratio = 0;
   cum_dist_.reserve(ratios.size());
-  if (const auto& op = ratios["read"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kRead, ratio);
-  }
-  if (const auto& op = ratios["scan"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kScan, ratio);
-  }
-  if (const auto& op = ratios["scan_latest"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kScanLatest, ratio);
-  }
-  if (const auto& op = ratios["write"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kWrite, ratio);
-  }
-  if (const auto& op = ratios["upsert"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kUpsert, ratio);
-  }
-  if (const auto& op = ratios["insert"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kInsert, ratio);
-  }
-  if (const auto& op = ratios["update"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kUpdate, ratio);
-  }
-  if (const auto& op = ratios["insert_relevant"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kInsertRelevant, ratio);
-  }
-  if (const auto& op = ratios["update_relevant"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kUpdateRelevant, ratio);
-  }
-  if (const auto& op = ratios["delete"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kDelete, ratio);
-  }
-  if (const auto& op = ratios["delete_and_insert"]; op) {
-    ratio += op.as<double>();
-    cum_dist_.emplace_back(kDeleteAndInsert, ratio);
+  for (const auto& [name, type] : kOPNames) {
+    if (const auto& op = ratios[std::string{name}]; op) {
+      ratio += op.as<double>();
+      cum_dist_.emplace_back(type, ratio);
+    }
   }
 }
 
