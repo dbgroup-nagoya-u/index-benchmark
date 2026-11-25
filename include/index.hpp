@@ -86,6 +86,68 @@ class Index
   ~Index() = default;
 
   /*##########################################################################*
+   * Public getters
+   *##########################################################################*/
+
+  /**
+   * @param type An operation type.
+   * @retval true if the target index can execute the given operation.
+   * @retval false otherwise.
+   */
+  [[nodiscard]]
+  static constexpr auto
+  IsSupported(            //
+      const OPType type)  //
+      -> bool
+  {
+    constexpr auto kHasRead = index::HasReadWithBuf<Target, Key, Payload>();
+    constexpr auto kHasScan = index::HasScan<Target, Key, Payload>();
+    constexpr auto kHasWrite = index::HasWriteWithBuf<Target, Key, Payload>();
+    constexpr auto kHasUpsert = index::HasUpsertWithBuf<Target, Key, Payload>();
+    constexpr auto kHasInsert = index::HasInsertWithBuf<Target, Key, Payload>();
+    constexpr auto kHasUpdate = index::HasUpdateWithBuf<Target, Key, Payload>();
+    constexpr auto kHasDelete = index::HasDeleteWithBuf<Target, Key, Payload>();
+
+    switch (type) {
+      case kRead:
+        return kHasRead;
+      case kScan:
+      case kScanLatest:
+        return kHasScan;
+      case kWrite:
+        return kHasWrite;
+      case kUpsert:
+        return kHasUpsert;
+      case kInsert:
+        return kHasInsert;
+      case kUpdate:
+        return kHasUpdate;
+      case kInsertRelevant:
+        return kHasWrite || kHasInsert || kHasUpsert;
+      case kUpdateRelevant:
+        return kHasWrite || kHasUpdate;
+      case kDelete:
+        return kHasDelete;
+      case kDeleteAndInsert:
+        return kHasInsert && kHasDelete;
+      default:
+        return false;
+    }
+  }
+
+  /**
+   * @retval true if the target index can report its memory usage.
+   * @retval false otherwise.
+   */
+  [[nodiscard]]
+  static constexpr auto
+  CanReportMemoryUsage()  //
+      -> bool
+  {
+    return index::HasMemoryUsage<Target>();
+  }
+
+  /*##########################################################################*
    * APIs for benchmark
    *##########################################################################*/
 
@@ -269,6 +331,11 @@ class Index
         index_->Bulkload(entries, worker_num);
         return;
       }
+    }
+    if (entries.empty()) return;
+    if (!IsSupported(kInsertRelevant)) {
+      // check here because exceptions in worker threads terminate the process
+      throw std::runtime_error{"The target index cannot insert initial data."};
     }
 
     std::vector<std::thread> threads{};

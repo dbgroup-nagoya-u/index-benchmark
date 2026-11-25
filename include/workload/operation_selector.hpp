@@ -98,6 +98,13 @@ class OPSelector
     return type;
   }
 
+  /**
+   * @return The operation types that may be selected.
+   */
+  [[nodiscard]]
+  auto GetOPTypes() const  //
+      -> std::vector<OPType>;
+
  private:
   /*##########################################################################*
    * Internal member variables

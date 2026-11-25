@@ -232,6 +232,17 @@ class OperationEngine
   }
 
   /**
+   * @return The operation types used in the workload.
+   */
+  [[nodiscard]]
+  auto
+  GetOPTypes() const  //
+      -> std::vector<OPType>
+  {
+    return workload_.GetOPTypes();
+  }
+
+  /**
    * @retval 1st: The number of threads for initialization.
    * @retval 2nd: A flag for using bulkloading if possible.
    * @retval 3rd: Initial entries (key, payload, and key length).

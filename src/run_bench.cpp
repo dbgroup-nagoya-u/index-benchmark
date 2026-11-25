@@ -16,6 +16,7 @@
 
 // C++ standard libraries
 #include <cstddef>
+#include <exception>
 #include <iostream>
 #include <locale>
 #include <random>
@@ -121,6 +122,18 @@ AddOperationEngine(  //
     using Index_t = Index<Competitor, OPEngine>;
     using Builder = typename benchmark::Benchmarker<Index_t, OPEngine>::Builder;
 
+    _run_any = true;
+
+    // skip competitors that cannot execute the workload to avoid termination
+    for (const auto type : op_engine.GetOPTypes()) {
+      if (Index_t::IsSupported(type)) continue;
+      if (!FLAGS_csv) {
+        std::cerr << "WARNING: skip " << target_name << " because it does not support "
+                  << OPEngine::EnumToString(type) << " operations.\n";
+      }
+      return;
+    }
+
     Index_t index{};
     index.Construct(op_engine);
 
@@ -137,24 +150,28 @@ AddOperationEngine(  //
 
     bench->Run();
 
-    if (FLAGS_mem_usage) {
-      constexpr size_t kDigits = 17;
-      const auto& [used, allocated] = index.MemoryUsage();
-      if (FLAGS_csv) {
-        std::cout << "Memory,Used,Total," << used << "\n"
-                  << "Memory,Allocated,Total," << allocated << "\n";
-      } else {
-        std::ostringstream oss;
-        oss.imbue(std::locale(""));
-        oss << std::right << "Memory Usage [byte]:\n"
-            << "  Used size: " << std::setw(kDigits) << used << "\n"
-            << "  Allocated: " << std::setw(kDigits) << allocated << "\n\n";
-        std::cout << oss.str();
+    if (!FLAGS_mem_usage) return;
+    if (!Index_t::CanReportMemoryUsage()) {
+      if (!FLAGS_csv) {
+        std::cerr << "WARNING: " << target_name << " does not report memory usage.\n";
       }
+      return;
+    }
+
+    constexpr size_t kDigits = 17;
+    const auto& [used, allocated] = index.MemoryUsage();
+    if (FLAGS_csv) {
+      std::cout << "Memory,Used,Total," << used << "\n"
+                << "Memory,Allocated,Total," << allocated << "\n";
+    } else {
+      std::ostringstream oss;
+      oss.imbue(std::locale(""));
+      oss << std::right << "Memory Usage [byte]:\n"
+          << "  Used size: " << std::setw(kDigits) << used << "\n"
+          << "  Allocated: " << std::setw(kDigits) << allocated << "\n\n";
+      std::cout << oss.str();
     }
   });
-
-  _run_any = true;
 }
 
 /**
@@ -247,7 +264,12 @@ main(  //
   dbgroup::index_bench::_seed = FLAGS_seed.empty() ? std::random_device{}()  //
                                                    : std::stoul(FLAGS_seed);
   dbgroup::index_bench::_run_any = false;
-  dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));  // NOLINT
+  try {
+    dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));  // NOLINT
+  } catch (const std::exception& e) {
+    std::cerr << "ERROR: " << e.what() << "\n";
+    return 1;
+  }
   if (!dbgroup::index_bench::_run_any) {
     std::cout << "NOTE: benchmark targets are not specified.\n";
   }

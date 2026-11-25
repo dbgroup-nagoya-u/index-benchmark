@@ -25,6 +25,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 // external libraries
 #include "yaml-cpp/yaml.h"
@@ -80,11 +81,31 @@ OPSelector::OPSelector(  //
   double ratio = 0;
   cum_dist_.reserve(ratios.size());
   for (const auto& [name, type] : kOPNames) {
-    if (const auto& op = ratios[std::string{name}]; op) {
+    // skip zero ratios so that unused operations are never selected
+    if (const auto& op = ratios[std::string{name}]; op && op.as<double>() > 0) {
       ratio += op.as<double>();
       cum_dist_.emplace_back(type, ratio);
     }
   }
+  if (cum_dist_.empty()) {
+    throw std::runtime_error{"No operations have positive ratios in a workload."};
+  }
+}
+
+/*############################################################################*
+ * Public getters
+ *############################################################################*/
+
+auto
+OPSelector::GetOPTypes() const  //
+    -> std::vector<OPType>
+{
+  std::vector<OPType> types{};
+  types.reserve(cum_dist_.size());
+  for (const auto& [type, ratio] : cum_dist_) {
+    types.emplace_back(type);
+  }
+  return types;
 }
 
 }  // namespace dbgroup::index_bench

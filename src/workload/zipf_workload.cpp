@@ -75,6 +75,22 @@ ZipfWorkload<Key>::ZipfWorkload(  //
 
 template <class Key>
 auto
+ZipfWorkload<Key>::GetOPTypes() const  //
+    -> std::vector<OPType>
+{
+  std::vector<OPType> types{};
+  for (const auto& phase : phases_) {
+    const auto& phase_types = phase.op_selector.GetOPTypes();
+    types.insert(types.end(), phase_types.begin(), phase_types.end());
+  }
+  std::ranges::sort(types);
+  const auto& [last, end] = std::ranges::unique(types);
+  types.erase(last, end);
+  return types;
+}
+
+template <class Key>
+auto
 ZipfWorkload<Key>::CreateInitData() const  //
     -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
 {
