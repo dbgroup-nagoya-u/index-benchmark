@@ -43,8 +43,11 @@ namespace dbgroup::index_bench
  *
  * @tparam Implementation A thread-safe index implementation.
  * @tparam OPEngine A class for generating index operations.
+ * @tparam kHasPageSize A flag for passing a page size to the implementation.
  */
-template <template <class K, class V, class... Others> class Implementation, class OPEngine>
+template <template <class K, class V, class... Others> class Implementation,
+          class OPEngine,
+          bool kHasPageSize = false>
 class Index
 {
   /*##########################################################################*
@@ -73,7 +76,14 @@ class Index
    * Public constructors and assignment operators
    *##########################################################################*/
 
-  Index() = default;
+  /**
+   * @param page_size A page size (ignored if the target does not receive it).
+   */
+  explicit Index(  //
+      const size_t page_size)
+      : index_{CreateTarget(page_size)}
+  {
+  }
 
   Index(Index&&) noexcept = default;
   auto operator=(Index&&) noexcept -> Index& = default;
@@ -409,6 +419,22 @@ class Index
    *##########################################################################*/
 
   /**
+   * @param page_size A page size (ignored if the target does not receive it).
+   * @return A target implementation.
+   */
+  static auto
+  CreateTarget(                                 //
+      [[maybe_unused]] const size_t page_size)  //
+      -> std::unique_ptr<Target>
+  {
+    if constexpr (kHasPageSize) {
+      return std::make_unique<Target>(page_size);
+    } else {
+      return std::make_unique<Target>();
+    }
+  }
+
+  /**
    * @brief Throw an exception for an unsupported operation.
    *
    * @param type The type of the operation.
@@ -448,7 +474,7 @@ class Index
    *##########################################################################*/
 
   /// @brief A target implementation.
-  std::unique_ptr<Target> index_{std::make_unique<Target>()};
+  std::unique_ptr<Target> index_{};
 };
 
 }  // namespace dbgroup::index_bench

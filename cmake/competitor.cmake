@@ -13,7 +13,11 @@
 #     CLASS   <a class template of the competitor>
 #     LIBRARY <a target to be linked>
 #     [TEST_KEYS <key types for unit tests (default: UInt8 Var)>]
+#     [PAGE_SIZE]
 #   )
+#
+# `PAGE_SIZE` indicates that the constructor of the competitor receives a page
+# size, which is given by the `--page_size` CLI option.
 #
 # Registered competitors are listed in a generated header (see
 # `index_bench_generate_competitor_list`), and their unit tests are generated
@@ -46,7 +50,7 @@ endmacro()
 #------------------------------------------------------------------------------#
 function(index_bench_add_competitor)
   cmake_parse_arguments(
-    PARSE_ARGV 0 COMP "" "NAME;LABEL;HEADER;CLASS;LIBRARY" "TEST_KEYS"
+    PARSE_ARGV 0 COMP "PAGE_SIZE" "NAME;LABEL;HEADER;CLASS;LIBRARY" "TEST_KEYS"
   )
   foreach(KEY NAME LABEL HEADER CLASS LIBRARY)
     if(NOT COMP_${KEY})
@@ -67,7 +71,12 @@ function(index_bench_add_competitor)
 
   # append this competitor to the list
   set_property(GLOBAL APPEND PROPERTY INDEX_BENCH_COMPETITOR_NAMES "${COMP_NAME}")
-  foreach(KEY LABEL HEADER CLASS TEST_KEYS)
+  if(COMP_PAGE_SIZE)
+    set(COMP_PAGE_SIZE "true")
+  else()
+    set(COMP_PAGE_SIZE "false")
+  endif()
+  foreach(KEY LABEL HEADER CLASS TEST_KEYS PAGE_SIZE)
     set_property(GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${COMP_NAME}_${KEY} "${COMP_${KEY}}")
   endforeach()
 
@@ -85,8 +94,11 @@ function(index_bench_generate_competitor_list)
     get_property(LABEL GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_LABEL)
     get_property(HEADER GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_HEADER)
     get_property(CLASS GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_CLASS)
+    get_property(PAGE_SIZE GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_PAGE_SIZE)
     string(APPEND INDEX_BENCH_COMPETITOR_INCLUDES "#include \"${HEADER}\"\n")
-    string(APPEND INDEX_BENCH_COMPETITOR_ENTRIES "  X(${NAME}, ${CLASS}, \"${LABEL}\") \\\n")
+    string(APPEND INDEX_BENCH_COMPETITOR_ENTRIES
+      "  X(${NAME}, ${CLASS}, \"${LABEL}\", ${PAGE_SIZE}) \\\n"
+    )
   endforeach()
 
   # `configure_file` does not touch the output if its content is not changed

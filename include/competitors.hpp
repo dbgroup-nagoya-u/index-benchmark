@@ -28,7 +28,7 @@
  *----------------------------------------------------------------------------*/
 
 /// @brief Define a CLI flag for enabling a competitor.
-#define INDEX_BENCH_DEFINE_COMPETITOR_FLAG(name, competitor, label) \
+#define INDEX_BENCH_DEFINE_COMPETITOR_FLAG(name, competitor, label, page_size) \
   DEFINE_bool(name, false, "Use " label " as a competitor");
 INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_DEFINE_COMPETITOR_FLAG)
 #undef INDEX_BENCH_DEFINE_COMPETITOR_FLAG
@@ -39,8 +39,8 @@ namespace dbgroup::index_bench
  * @brief Run a benchmark for each competitor enabled by CLI flags.
  *
  * @tparam Bench A class of callable objects for running benchmarks.
- * @param bench A callable object that receives a competitor as a template
- * argument and its label as an argument.
+ * @param bench A callable object that receives a competitor and a flag for
+ * passing a page size as template arguments and its label as an argument.
  */
 template <typename Bench>
 void
@@ -48,9 +48,9 @@ SetCompetitor(  //
     const Bench& bench)
 {
 // run a benchmark if the corresponding flag is set
-#define INDEX_BENCH_RUN_COMPETITOR(name, competitor, label) \
-  if (FLAGS_##name) {                                       \
-    bench.template operator()<competitor>(label);           \
+#define INDEX_BENCH_RUN_COMPETITOR(name, competitor, label, page_size) \
+  if (FLAGS_##name) {                                                  \
+    bench.template operator()<competitor, page_size>(label);           \
   }
   INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_RUN_COMPETITOR)
 #undef INDEX_BENCH_RUN_COMPETITOR

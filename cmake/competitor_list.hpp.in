@@ -22,7 +22,8 @@
 // headers of registered competitors
 @INDEX_BENCH_COMPETITOR_INCLUDES@
 /**
- * @brief Apply a given macro `X(name, class, label)` to registered competitors.
+ * @brief Apply a given macro `X(name, class, label, page_size)` to registered
+ * competitors, where `page_size` indicates the constructor receives a page size.
  *
  */
 #define INDEX_BENCH_FOR_EACH_COMPETITOR(X) \

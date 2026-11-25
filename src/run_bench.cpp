@@ -69,6 +69,12 @@ DEFINE_string(  //
     "A random seed to control reproducibility");
 DEFINE_validator(seed, &::dbgroup::benchmark::ValidateStr2UInt);
 
+DEFINE_uint64(  //
+    page_size,
+    ::dbgroup::index_bench::kDefaultPageSize,
+    "A page size for competitors that receive one");
+DEFINE_validator(page_size, &::dbgroup::benchmark::ValidatePositiveValue);
+
 DEFINE_bool(  //
     csv,
     false,
@@ -126,9 +132,9 @@ void
 AddOperationEngine(  //
     OPEngine& op_engine)
 {
-  SetCompetitor([&]<template <class, class, class...> class Competitor>(  //
+  SetCompetitor([&]<template <class, class, class...> class Competitor, bool kHasPageSize>(  //
                     const std::string& target_name) {
-    using Index_t = Index<Competitor, OPEngine>;
+    using Index_t = Index<Competitor, OPEngine, kHasPageSize>;
     using Builder = typename benchmark::Benchmarker<Index_t, OPEngine>::Builder;
 
     _run_any = true;
@@ -143,7 +149,7 @@ AddOperationEngine(  //
       return;
     }
 
-    Index_t index{};
+    Index_t index{FLAGS_page_size};
     index.Construct(op_engine);
 
     Builder builder{index, target_name, op_engine};

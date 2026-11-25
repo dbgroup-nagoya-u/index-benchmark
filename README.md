@@ -50,6 +50,11 @@ sudo apt install autoconf
 - `INDEX_BENCH_BUILD_LONG_KEYS`: build keys with sizes of 16/32/64/128 bytes if `ON` (default: `OFF`).
 - `INDEX_BENCH_USE_RDTSCP`: generate timestamps for timestamp workloads by RDTSCP if `ON` (default: `ON` if the build machine supports RDTSCP with invariant TSC).
 
+#### Data and Page Sizes
+
+- `INDEX_BENCH_MAX_VARLEN_DATA_SIZE`: the expected maximum size of variable-length keys in bytes (default: `32`). Set a larger value (e.g., `256`) when using datasets with long keys.
+- `INDEX_BENCH_PAGE_SIZE`: the default page size in bytes for competitors that receive one (default: `1024`). The `--page_size` CLI option overrides this value at runtime, and a larger page size (e.g., `4096`) is required for long keys.
+
 #### Memory Allocation
 
 - `INDEX_BENCH_OVERRIDE_MIMALLOC`: override entire memory allocation with mimalloc if `ON` (default: `OFF`).
@@ -76,6 +81,7 @@ index_bench_add_competitor(
   HEADER  <header to be included>  # e.g., `<name>/wrapper.hpp`
   CLASS   <class template>         # e.g., `::dbgroup::index::b_tree::BTree`
   LIBRARY <target to be linked>
+  PAGE_SIZE                        # optional: the constructor receives a page size
 )
 ```
 

@@ -32,4 +32,5 @@ index_bench_add_competitor(
   HEADER  "dbgroup/b_tree/b_tree.hpp"
   CLASS   "::dbgroup::index::b_tree::BTree"
   LIBRARY dbgroup::b_tree
+  PAGE_SIZE
 )
