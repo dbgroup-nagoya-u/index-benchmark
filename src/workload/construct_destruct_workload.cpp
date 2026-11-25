@@ -81,7 +81,7 @@ ConstructDestructWorkload<Key>::CreateInitData() const  //
   }
 
   const auto worker_num = init_.use_all_cores ? kMaxCoreNum : 1;
-  return {worker_num, init_.use_bulkload, entries};
+  return {worker_num, init_.use_bulkload, std::move(entries)};
 }
 
 /*############################################################################*

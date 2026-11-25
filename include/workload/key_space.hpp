@@ -35,18 +35,14 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for holding sorted keys and a shuffled mapping to them.
  *
+ * Integer keys are equal to their IDs, so this class does not store them. In
+ * the same manner, this class does not store an identity mapping.
+ *
  * @tparam Key A class of keys.
  */
 template <class Key>
 class KeySpace
 {
-  /*##########################################################################*
-   * Type aliases
-   *##########################################################################*/
-
-  /// @brief A class of stored keys.
-  using Data = std::conditional_t<std::is_same_v<Key, UIntKey>, UIntKey, VarLenData>;
-
  public:
   /*##########################################################################*
    * Public constructors and assignment operators
@@ -101,7 +97,7 @@ class KeySpace
   Size() const noexcept  //
       -> size_t
   {
-    return keys_.size();
+    return key_num_;
   }
 
   /**
@@ -114,7 +110,7 @@ class KeySpace
       size_t pos) const noexcept  //
       -> size_t
   {
-    return mapping_[pos];
+    return mapping_.empty() ? pos : mapping_[pos];
   }
 
   /**
@@ -128,12 +124,12 @@ class KeySpace
       size_t pos) const noexcept  //
       -> std::pair<Key, size_t>
   {
-    const auto& key = keys_[pos];
     if constexpr (std::is_same_v<Key, UIntKey>) {
-      return {key, sizeof(Key)};
+      return {pos, sizeof(Key)};
     } else {
-      auto [data, len] = key.Get();
-      return {const_cast<char*>(data), len};
+      auto [data, len] = keys_[pos].Get();
+      // `StrKey` is non-const, but indexes never modify keys
+      return {const_cast<char*>(data), len};  // NOLINT(cppcoreguidelines-pro-type-const-cast)
     }
   }
 
@@ -143,7 +139,7 @@ class KeySpace
    *##########################################################################*/
 
   /**
-   * @brief Prepare a mapping from positions to key IDs.
+   * @brief Prepare a mapping from positions to key IDs if shuffled.
    *
    * @param key_num The number of keys.
    * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
@@ -164,10 +160,13 @@ class KeySpace
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief Sorted keys.
-  std::vector<Data> keys_{};
+  /// @brief The number of keys.
+  size_t key_num_{};
 
-  /// @brief Mapping IDs for referencing actual keys.
+  /// @brief Sorted variable-length keys (empty for integer keys).
+  std::vector<VarLenData> keys_{};
+
+  /// @brief Mapping IDs for referencing actual keys (empty if not shuffled).
   std::vector<uint32_t> mapping_{};
 };
 

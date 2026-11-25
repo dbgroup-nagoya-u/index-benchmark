@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <numeric>
 #include <optional>
 #include <random>
 #include <string>
@@ -42,12 +43,8 @@ template <>
 KeySpace<UIntKey>::KeySpace(  //
     const size_t key_num,
     const std::optional<size_t>& rand_seed)
+    : key_num_{key_num}
 {
-  keys_.reserve(key_num);
-  for (uint32_t i = 0; i < key_num; ++i) {
-    keys_.emplace_back(i);
-  }
-
   PrepareMapping(key_num, rand_seed);
 }
 
@@ -55,6 +52,7 @@ template <>
 KeySpace<StrKey>::KeySpace(  //
     const size_t key_num,
     const std::optional<size_t>& rand_seed)
+    : key_num_{key_num}
 {
   constexpr uint32_t kRepNum = (kMaxVarLenSize - 1) / 10;
   constexpr uint32_t kRepWNull = kRepNum + 1;
@@ -98,7 +96,8 @@ KeySpace<StrKey>::KeySpace(  //
     keys_.emplace_back(line.c_str(), len);
   }
 
-  PrepareMapping(keys_.size(), rand_seed);
+  key_num_ = keys_.size();
+  PrepareMapping(key_num_, rand_seed);
 }
 
 /*############################################################################*
@@ -111,15 +110,13 @@ KeySpace<Key>::PrepareMapping(  //
     const size_t key_num,
     const std::optional<size_t>& rand_seed)
 {
-  mapping_.reserve(key_num);
-  for (uint32_t i = 0; i < key_num; ++i) {
-    mapping_.emplace_back(i);
-  }
+  // positions are used as key IDs if not shuffled
+  if (!rand_seed) return;
 
-  if (rand_seed) {
-    std::mt19937_64 rand_eng{*rand_seed};
-    std::shuffle(mapping_.begin(), mapping_.end(), rand_eng);
-  }
+  mapping_.resize(key_num);
+  std::iota(mapping_.begin(), mapping_.end(), 0U);
+  std::mt19937_64 rand_eng{*rand_seed};
+  std::shuffle(mapping_.begin(), mapping_.end(), rand_eng);
 }
 
 /*############################################################################*
