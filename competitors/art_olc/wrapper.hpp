@@ -18,9 +18,13 @@
 #define INDEX_BENCHMARK_COMPETITORS_ART_OLC_WRAPPER_HPP_
 
 // C++ standard libraries
+#include <atomic>
+#include <bit>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <functional>
+#include <new>
 #include <type_traits>
 
 // external libraries
@@ -31,7 +35,7 @@
 #include <dbgroup/index/utility.hpp>
 
 // local sources
-#include "workload/key_space.hpp"
+#include "common.hpp"
 #include "wrappers/utility.hpp"
 
 namespace dbgroup::index_bench
@@ -39,11 +43,16 @@ namespace dbgroup::index_bench
 /**
  * @brief A wrapper class of ART with optimistic lock coupling.
  *
+ * ART-OLC stores only tuple IDs (TIDs) in its leaves and assumes that original
+ * keys can be loaded from TIDs. This wrapper uses the address of a record that
+ * holds a key and its payload as a TID. Records are carved out of thread-local
+ * chunks and released all at once when this wrapper is destroyed.
+ *
  * @tparam KeyT A class of keys.
  * @tparam Payload A class of payloads.
  * @tparam Comp A comparator class for keys (unused).
  */
-template <class KeyT, class Payload, class Comp = std::less<Key>>
+template <class KeyT, class Payload, class Comp = std::less<KeyT>>
 class ARTOLCWrapper
 {
   /*##########################################################################*
@@ -51,7 +60,6 @@ class ARTOLCWrapper
    *##########################################################################*/
 
   using Index = ::ART_OLC::Tree;
-  using ThreadInfo_t = ::ART::ThreadInfo;
   using ARTKey = ::Key;  // ART's key type
 
  public:
@@ -109,12 +117,15 @@ class ARTOLCWrapper
     auto&& ti = index_.getThreadInfo();
     const auto tid = index_.lookup(ToARTKey(key, key_len), ti);
     if (tid == 0) return false;
-    CopyToPayloadBuf(static_cast<Payload>(tid), out);
+    CopyToPayloadBuf(ToRecord(tid)->payload.load(std::memory_order_acquire), out);
     return true;
   }
 
   /**
    * @brief Write a given key/payload pair blindly.
+   *
+   * An existing record is updated in place, so that concurrent readers never
+   * access released records.
    *
    * @param key A target key.
    * @param key_len The length of the key.
@@ -132,18 +143,213 @@ class ARTOLCWrapper
       [[maybe_unused]] index::Merger<Payload, Payload> merger = nullptr)
   {
     auto&& ti = index_.getThreadInfo();
-    index_.insert(ToARTKey(key, key_len), payload, ti);
+    const auto& art_key = ToARTKey(key, key_len);
+    if (const auto tid = index_.lookup(art_key, ti); tid != 0) {
+      ToRecord(tid)->payload.store(payload, std::memory_order_release);
+      return;
+    }
+
+    // NOTE: if other threads insert the same key concurrently, ART overwrites
+    // the leaf and an unreferenced record remains in a chunk until destruction.
+    auto* rec = CreateRecord(art_key, payload);
+    index_.insert(art_key, std::bit_cast<TID>(rec), ti);
   }
 
  private:
+  /*##########################################################################*
+   * Internal types
+   *##########################################################################*/
+
+  /**
+   * @brief A record referred by ART's leaves, followed by key bytes.
+   *
+   */
+  struct Record {
+    /*########################################################################*
+     * Public constructors and assignment operators
+     *########################################################################*/
+
+    /**
+     * @param payload An initial payload.
+     * @param len The length of a key.
+     */
+    Record(  //
+        const Payload& payload,
+        const uint32_t len) noexcept
+        : payload{payload}
+        , key_len{len}
+    {
+    }
+
+    Record(const Record&) = delete;
+    Record(Record&&) = delete;
+
+    auto operator=(const Record&) -> Record& = delete;
+    auto operator=(Record&&) -> Record& = delete;
+
+    /*########################################################################*
+     * Public destructors
+     *########################################################################*/
+
+    ~Record() = default;
+
+    /*########################################################################*
+     * Public APIs
+     *########################################################################*/
+
+    /**
+     * @return The address of key bytes following this record.
+     */
+    [[nodiscard]]
+    auto
+    GetKey() const noexcept  //
+        -> char*
+    {
+      return std::bit_cast<char*>(this + 1);
+    }
+
+    /*########################################################################*
+     * Public member variables
+     *########################################################################*/
+
+    /// @brief The current payload.
+    std::atomic<Payload> payload;
+
+    /// @brief The length of a key.
+    uint32_t key_len;
+  };
+
+  /**
+   * @brief A chunk that the current thread uses for creating records.
+   *
+   */
+  struct LocalChunk {
+    /// @brief The ID of a wrapper that owns this chunk.
+    size_t owner{};
+
+    /// @brief The head of a free region.
+    std::byte* head{};
+
+    /// @brief The end of this chunk.
+    std::byte* end{};
+  };
+
+  /**
+   * @brief A lock-free list of chunks for records.
+   *
+   * Chunks are only pushed until destruction, so this list is free from the
+   * ABA problem.
+   */
+  class ChunkList
+  {
+   public:
+    /*########################################################################*
+     * Public constructors and assignment operators
+     *########################################################################*/
+
+    ChunkList() = default;
+
+    ChunkList(const ChunkList&) = delete;
+    ChunkList(ChunkList&&) = delete;
+
+    auto operator=(const ChunkList&) -> ChunkList& = delete;
+    auto operator=(ChunkList&&) -> ChunkList& = delete;
+
+    /*########################################################################*
+     * Public destructors
+     *########################################################################*/
+
+    /**
+     * @brief Release all the registered chunks.
+     *
+     */
+    ~ChunkList()
+    {
+      auto* hdr = head_.load(std::memory_order_acquire);
+      while (hdr) {
+        auto* next = hdr->next;
+        delete[] std::bit_cast<std::byte*>(hdr);
+        hdr = next;
+      }
+    }
+
+    /*########################################################################*
+     * Public APIs
+     *########################################################################*/
+
+    /**
+     * @brief Allocate a new chunk and register it for releasing.
+     *
+     * @return The head of a free region in the allocated chunk.
+     */
+    auto
+    Alloc()  //
+        -> std::byte*
+    {
+      auto* raw = new std::byte[kChunkSize];
+      auto* hdr = new (raw) ChunkHeader{head_.load(std::memory_order_relaxed)};
+      while (!head_.compare_exchange_weak(hdr->next, hdr,  //
+                                          std::memory_order_release, std::memory_order_relaxed)) {
+        // `hdr->next` has been updated with the current head
+      }
+      return raw + kHeaderSize;
+    }
+
+   private:
+    /*########################################################################*
+     * Internal types
+     *########################################################################*/
+
+    /**
+     * @brief A header embedded at the head of each chunk.
+     *
+     */
+    struct ChunkHeader {
+      /// @brief The next chunk.
+      ChunkHeader* next;
+    };
+
+    /*########################################################################*
+     * Internal member variables
+     *########################################################################*/
+
+    /// @brief The most recently registered chunk.
+    std::atomic<ChunkHeader*> head_{nullptr};
+  };
+
+  /*##########################################################################*
+   * Internal constants
+   *##########################################################################*/
+
+  /// @brief The size of each chunk for records in bytes.
+  static constexpr size_t kChunkSize = 1UL << 20UL;
+
+  /// @brief The alignment of records.
+  static constexpr size_t kRecAlign = alignof(Record);
+
+  /// @brief The size of a chunk header, aligned for records.
+  static constexpr size_t kHeaderSize = (sizeof(void*) + kRecAlign - 1) & ~(kRecAlign - 1);
+
   /*##########################################################################*
    * Internal utility functions
    *##########################################################################*/
 
   /**
+   * @param tid A tuple ID (i.e., the address of a record).
+   * @return The record of the given tuple ID.
+   */
+  static auto
+  ToRecord(                    //
+      const TID tid) noexcept  //
+      -> Record*
+  {
+    return std::bit_cast<Record*>(tid);
+  }
+
+  /**
    * @brief Load the original key of a given tuple ID.
    *
-   * @param tid A tuple ID (i.e., a key ID).
+   * @param tid A tuple ID (i.e., the address of a record).
    * @param key A destination of the loaded key.
    */
   static void
@@ -151,12 +357,8 @@ class ARTOLCWrapper
       TID tid,
       ARTKey& key)
   {
-    if constexpr (std::is_same_v<KeyT, StrKey>) {
-      const auto& [src_key, key_len] = KeySpace<StrKey>::GetCurrent()->GetKey(tid);
-      key.set(src_key, key_len);
-    } else {
-      key.setInt(tid);
-    }
+    const auto* rec = ToRecord(tid);
+    key.set(rec->GetKey(), rec->key_len);
   }
 
   /**
@@ -177,9 +379,66 @@ class ARTOLCWrapper
     return ret;
   }
 
+  /**
+   * @brief Create a record in the chunk of the current thread.
+   *
+   * @param key A key in ART's format.
+   * @param payload An initial payload.
+   * @return The created record.
+   */
+  auto
+  CreateRecord(  //
+      const ARTKey& key,
+      const Payload& payload)  //
+      -> Record*
+  {
+    const auto key_len = key.getKeyLen();
+    const auto size = (sizeof(Record) + key_len + kRecAlign - 1) & ~(kRecAlign - 1);
+
+    auto& chunk = tls_chunk;
+    if (chunk.owner != id_ || chunk.head + size > chunk.end) {
+      // the previous chunk belongs to this or a destroyed wrapper
+      auto* head = chunks_.Alloc();
+      chunk = LocalChunk{id_, head, head + (kChunkSize - kHeaderSize)};
+    }
+
+    auto* rec = new (chunk.head) Record{payload, key_len};
+    std::memcpy(rec->GetKey(), &key[0], key_len);
+    chunk.head += size;
+    return rec;
+  }
+
+  /*##########################################################################*
+   * Static assertions
+   *##########################################################################*/
+
+  static_assert(  //
+      kChunkSize >= kHeaderSize + sizeof(Record) + kMaxVarLenSize + kRecAlign,
+      "Each chunk must be able to hold the largest record.");
+
+  static_assert(  //
+      __STDCPP_DEFAULT_NEW_ALIGNMENT__ >= kRecAlign,
+      "Chunks must be aligned for records.");
+
+  /*##########################################################################*
+   * Internal static variables
+   *##########################################################################*/
+
+  /// @brief The ID of the next wrapper.
+  static inline std::atomic<size_t> next_id{1};  // NOLINT
+
+  /// @brief The chunk used by the current thread.
+  static inline thread_local LocalChunk tls_chunk{};  // NOLINT
+
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
+
+  /// @brief The unique ID of this wrapper.
+  const size_t id_{next_id.fetch_add(1, std::memory_order_relaxed)};
+
+  /// @brief Allocated chunks, released after the wrapped index.
+  ChunkList chunks_{};
 
   /// @brief The wrapped index.
   Index index_{LoadKey};
