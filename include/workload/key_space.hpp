@@ -94,18 +94,6 @@ class KeySpace
    *##########################################################################*/
 
   /**
-   * @return The most recently constructed key space (nullptr if not exist).
-   * @note Some competitors use this to load original keys from their IDs.
-   */
-  [[nodiscard]]
-  static auto
-  GetCurrent() noexcept  //
-      -> const KeySpace*
-  {
-    return current;
-  }
-
-  /**
    * @return The number of keys.
    */
   [[nodiscard]]
@@ -171,13 +159,6 @@ class KeySpace
   static_assert(  //
       std::is_same_v<Key, UIntKey> || std::is_same_v<Key, StrKey>,
       "We assume unsigned long or binary data as keys.");
-
-  /*##########################################################################*
-   * Internal static variables
-   *##########################################################################*/
-
-  /// @brief The most recently constructed key space.
-  static inline const KeySpace* current{};
 
   /*##########################################################################*
    * Internal member variables

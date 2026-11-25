@@ -55,8 +55,6 @@ endfunction()
 
 # add unit tests to build targets
 ADD_INDEX_BENCH_TEST("var_len_data_test")
-# ADD_INDEX_BENCH_TEST("workload_test")
-# ADD_INDEX_BENCH_TEST("operation_engine_test")
 
 # add unit tests for competitors
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/competitors)

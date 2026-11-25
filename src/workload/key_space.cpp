@@ -49,7 +49,6 @@ KeySpace<UIntKey>::KeySpace(  //
   }
 
   PrepareMapping(key_num, rand_seed);
-  current = this;
 }
 
 template <>
@@ -83,7 +82,6 @@ KeySpace<StrKey>::KeySpace(  //
   }
 
   PrepareMapping(key_num, rand_seed);
-  current = this;
 }
 
 template <>
@@ -101,7 +99,6 @@ KeySpace<StrKey>::KeySpace(  //
   }
 
   PrepareMapping(keys_.size(), rand_seed);
-  current = this;
 }
 
 /*############################################################################*
