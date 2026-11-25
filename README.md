@@ -57,7 +57,6 @@ sudo apt install autoconf
 #### Optional Benchmarking Targets
 
 - `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with OLC based B+tree if `ON` (default: `ON`).
-- `INDEX_BENCH_BUILD_B_TREE_OPTIQL`: build a benchmarker with OptiQL based B+tree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with yakushima if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_ART_OLC`: build a benchmarker with OLC based ART if `ON` (default: `OFF`).

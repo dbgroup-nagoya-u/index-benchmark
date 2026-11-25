@@ -30,8 +30,6 @@ competitor:
       long: Build our (dbgroup) index implementations
       settings:
         INDEX_BENCH_BUILD_B_TREE: ON
-        INDEX_BENCH_BUILD_SKIP_LIST: OFF
-        INDEX_BENCH_BUILD_B_TREE_OPTIQL: OFF
         INDEX_BENCH_BUILD_MASSTREE_BETA: OFF
         INDEX_BENCH_BUILD_YAKUSHIMA: OFF
         INDEX_BENCH_BUILD_ART_OLC: OFF
@@ -40,8 +38,6 @@ competitor:
       long: Build the state-of-the-art index implementations
       settings:
         INDEX_BENCH_BUILD_B_TREE: ON
-        INDEX_BENCH_BUILD_SKIP_LIST: OFF
-        INDEX_BENCH_BUILD_B_TREE_OPTIQL: ON
         INDEX_BENCH_BUILD_MASSTREE_BETA: ON
         INDEX_BENCH_BUILD_YAKUSHIMA: ON
         INDEX_BENCH_BUILD_ART_OLC: ON
@@ -50,8 +46,6 @@ competitor:
       long: Build index implementations that can manage variable length data
       settings:
         INDEX_BENCH_BUILD_B_TREE: ON
-        INDEX_BENCH_BUILD_SKIP_LIST: OFF
-        INDEX_BENCH_BUILD_B_TREE_OPTIQL: OFF
         INDEX_BENCH_BUILD_MASSTREE_BETA: ON
         INDEX_BENCH_BUILD_YAKUSHIMA: ON
         INDEX_BENCH_BUILD_ART_OLC: ON
