@@ -112,7 +112,7 @@ class ZipfWorkload
 
     const auto now = Clock::now();
     thread_local Clock::time_point end_time{now + phases_[phase_id].duration};
-    for (; now > end_time; end_time += phases_[phase_id].duration) {
+    for (; now > end_time; end_time += phases_[phase_id].duration) [[unlikely]] {
       if (++phase_id >= phases_.size()) return false;
     }
     return true;

@@ -396,7 +396,7 @@ class ARTOLCWrapper
     const auto size = (sizeof(Record) + key_len + kRecAlign - 1) & ~(kRecAlign - 1);
 
     auto& chunk = tls_chunk;
-    if (chunk.owner != id_ || chunk.head + size > chunk.end) {
+    if (chunk.owner != id_ || chunk.head + size > chunk.end) [[unlikely]] {
       // the previous chunk belongs to this or a destroyed wrapper
       auto* head = chunks_.Alloc();
       chunk = LocalChunk{id_, head, head + (kChunkSize - kHeaderSize)};

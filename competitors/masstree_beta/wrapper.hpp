@@ -533,7 +533,7 @@ class MasstreeBetaWrapper
     {
       while (true) {
         const size_t size = records_->size();
-        if (pos_ < size) {
+        if (pos_ < size) [[likely]] {
           if (!e_key_) return true;
           const auto& key = (*records_)[pos_].first;
           const auto& end_key = *e_key_;
@@ -684,7 +684,9 @@ class MasstreeBetaWrapper
         [[maybe_unused]] threadinfo& th)  //
         -> bool
     {
-      if (row_is_marker(value)) return true;
+      if (row_is_marker(value)) [[unlikely]] {
+        return true;
+      }
 
       Payload payload{};
       memcpy(&payload, value->col(0).s, sizeof(Payload));

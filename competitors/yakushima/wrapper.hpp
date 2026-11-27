@@ -364,7 +364,9 @@ class YakushimaWrapper
     {
       while (true) {
         const auto size = records_->size();
-        if (pos_ < size) return true;                     // records remain in this batch
+        if (pos_ < size) [[likely]] {
+          return true;  // records remain in this batch
+        }
         if (size < batch_ || remain_ == 0) return false;  // the end of range-scan
 
         const auto key = std::move(std::get<0>(records_->back()));

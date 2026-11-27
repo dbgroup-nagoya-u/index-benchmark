@@ -289,7 +289,7 @@ class Index
           ThrowUnsupported(type);
         }
         break;
-      default:
+      [[unlikely]] default:
         throw std::runtime_error{"ERROR: an undefined operation is about to be executed."};
     }
 
