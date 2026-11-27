@@ -42,7 +42,7 @@ struct alignas(kWordSize) VarLenData {
    * Public constructors and assignment operators
    *##########################################################################*/
 
-  constexpr VarLenData() noexcept = default;
+  constexpr VarLenData() = default;
 
   /**
    * @param src A source string.
@@ -61,7 +61,7 @@ struct alignas(kWordSize) VarLenData {
    */
   VarLenData(  //
       const void* const src,
-      const size_t len) noexcept
+      const size_t len)
       : len_{static_cast<uint16_t>(len)}
   {
     auto* data = Alloc();

@@ -315,7 +315,7 @@ class YakushimaWrapper
      * Public constructors and assignment operators
      *########################################################################*/
 
-    constexpr Iterator() noexcept = default;
+    constexpr Iterator() = default;
 
     /**
      * @param records A buffer of scanned records.
@@ -338,8 +338,8 @@ class YakushimaWrapper
     {
     }
 
-    constexpr Iterator(Iterator&&) noexcept = default;
-    constexpr auto operator=(Iterator&&) noexcept -> Iterator& = default;
+    constexpr Iterator(Iterator&&) = default;
+    constexpr auto operator=(Iterator&&) -> Iterator& = default;
 
     // forbit copying
     Iterator(const Iterator&) = delete;
@@ -392,7 +392,7 @@ class YakushimaWrapper
      * @retval 2nd: The payload of the current record.
      */
     auto
-    operator*() const  //
+    operator*() const noexcept  //
         -> std::pair<Key, Payload>
     {
       return {GetKey(), GetPayload()};
@@ -407,7 +407,7 @@ class YakushimaWrapper
      */
     [[nodiscard]]
     auto
-    GetKey() const  //
+    GetKey() const noexcept  //
         -> Key
     {
       return index::ConvertFromBinaryData<Key>(std::get<0>((*records_)[pos_]).c_str());
@@ -418,7 +418,7 @@ class YakushimaWrapper
      */
     [[nodiscard]]
     auto
-    GetPayload() const  //
+    GetPayload() const noexcept  //
         -> Payload
     {
       // NOTE: yakushima embeds values of 8 bytes or less into their pointers.
@@ -475,7 +475,7 @@ class YakushimaWrapper
   static auto
   GetBinKey(  //
       const Key& key,
-      const size_t key_len)  //
+      const size_t key_len) noexcept  //
       -> std::string_view
   {
     return std::string_view{index::ConvertToBinaryData<Key, char>(key), key_len};
@@ -487,8 +487,8 @@ class YakushimaWrapper
    * @retval 2nd: The type of the key.
    */
   static auto
-  GetScanKey(                   //
-      const ScanKey& scan_key)  //
+  GetScanKey(                            //
+      const ScanKey& scan_key) noexcept  //
       -> std::pair<std::string_view, yakushima::scan_endpoint>
   {
     std::string_view bin_key;

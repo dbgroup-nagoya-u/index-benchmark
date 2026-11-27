@@ -55,10 +55,10 @@ class OPSelector
       bool per_thread);
 
   OPSelector(const OPSelector&) = default;
-  OPSelector(OPSelector&&) noexcept = default;
+  OPSelector(OPSelector&&) = default;
 
   auto operator=(const OPSelector&) -> OPSelector& = default;
-  auto operator=(OPSelector&&) noexcept -> OPSelector& = default;
+  auto operator=(OPSelector&&) -> OPSelector& = default;
 
   /*##########################################################################*
    * Public destructors

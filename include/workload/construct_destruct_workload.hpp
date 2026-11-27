@@ -78,8 +78,8 @@ class ConstructDestructWorkload
       size_t worker_num,
       std::unique_ptr<KeySpace> keys);
 
-  ConstructDestructWorkload(ConstructDestructWorkload&&) noexcept = default;
-  auto operator=(ConstructDestructWorkload&&) noexcept -> ConstructDestructWorkload& = default;
+  ConstructDestructWorkload(ConstructDestructWorkload&&) = default;
+  auto operator=(ConstructDestructWorkload&&) -> ConstructDestructWorkload& = default;
 
   // disable copying
   ConstructDestructWorkload(const ConstructDestructWorkload&) = delete;
@@ -102,8 +102,8 @@ class ConstructDestructWorkload
    */
   [[nodiscard]]
   auto
-  HasNext(                           //
-      const size_t thread_id) const  //
+  HasNext(                                    //
+      const size_t thread_id) const noexcept  //
       -> bool
   {
     thread_local size_t cnt{};
@@ -120,7 +120,7 @@ class ConstructDestructWorkload
   auto
   GetType(  //
       [[maybe_unused]] const size_t thread_id,
-      [[maybe_unused]] std::mt19937_64& rand_eng) const  //
+      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> OPType
   {
     return op_type_;
@@ -132,8 +132,8 @@ class ConstructDestructWorkload
    */
   [[nodiscard]]
   auto
-  GetOps(                                                //
-      [[maybe_unused]] std::mt19937_64& rand_eng) const  //
+  GetOps(                                                         //
+      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     thread_local size_t id = GetBeginPosition();

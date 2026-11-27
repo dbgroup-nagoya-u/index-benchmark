@@ -73,8 +73,8 @@ class KeySpace
       const std::optional<size_t>& rand_seed,
       const std::filesystem::path& dataset_path);
 
-  KeySpace(KeySpace&&) noexcept = default;
-  auto operator=(KeySpace&&) noexcept -> KeySpace& = default;
+  KeySpace(KeySpace&&) = default;
+  auto operator=(KeySpace&&) -> KeySpace& = default;
 
   // disable copying
   KeySpace(const KeySpace&) = delete;

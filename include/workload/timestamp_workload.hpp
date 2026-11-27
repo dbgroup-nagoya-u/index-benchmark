@@ -72,10 +72,10 @@ class TimestampWorkload
       size_t worker_num);
 
   TimestampWorkload(const TimestampWorkload&) = default;
-  TimestampWorkload(TimestampWorkload&&) noexcept = default;
+  TimestampWorkload(TimestampWorkload&&) = default;
 
   auto operator=(const TimestampWorkload&) -> TimestampWorkload& = default;
-  auto operator=(TimestampWorkload&&) noexcept -> TimestampWorkload& = default;
+  auto operator=(TimestampWorkload&&) -> TimestampWorkload& = default;
 
   /*##########################################################################*
    * Public destructor
@@ -94,8 +94,8 @@ class TimestampWorkload
    */
   [[nodiscard]]
   auto
-  HasNext(                                            //
-      [[maybe_unused]] const size_t thread_id) const  //
+  HasNext(                                                     //
+      [[maybe_unused]] const size_t thread_id) const noexcept  //
       -> bool
   {
     thread_local const Clock::time_point end_time = Clock::now() + duration_;
@@ -123,8 +123,8 @@ class TimestampWorkload
    */
   [[nodiscard]]
   auto
-  GetOps(                                                //
-      [[maybe_unused]] std::mt19937_64& rand_eng) const  //
+  GetOps(                                                         //
+      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
 #ifdef INDEX_BENCH_USE_RDTSCP

@@ -481,7 +481,7 @@ class MasstreeBetaWrapper
      * Public constructors and assignment operators
      *########################################################################*/
 
-    constexpr Iterator() noexcept = default;
+    constexpr Iterator() = default;
 
     /**
      * @param table The wrapped table for subsequent scans.
@@ -497,7 +497,7 @@ class MasstreeBetaWrapper
         std::optional<std::string> e_key,
         const bool e_closed,
         const size_t batch,
-        const size_t remain)
+        const size_t remain) noexcept
         : table_{table}
         , records_{records}
         , e_key_{std::move(e_key)}
@@ -507,8 +507,8 @@ class MasstreeBetaWrapper
     {
     }
 
-    constexpr Iterator(Iterator&&) noexcept = default;
-    constexpr auto operator=(Iterator&&) noexcept -> Iterator& = default;
+    constexpr Iterator(Iterator&&) = default;
+    constexpr auto operator=(Iterator&&) -> Iterator& = default;
 
     // forbit copying
     Iterator(const Iterator&) = delete;
@@ -567,7 +567,7 @@ class MasstreeBetaWrapper
      * @retval 2nd: The payload of the current record.
      */
     auto
-    operator*() const  //
+    operator*() const noexcept  //
         -> std::pair<Key, Payload>
     {
       return {GetKey(), GetPayload()};
@@ -582,7 +582,7 @@ class MasstreeBetaWrapper
      */
     [[nodiscard]]
     auto
-    GetKey() const  //
+    GetKey() const noexcept  //
         -> Key
     {
       return index::ConvertFromBinaryData<Key>((*records_)[pos_].first.data());
@@ -593,7 +593,7 @@ class MasstreeBetaWrapper
      */
     [[nodiscard]]
     auto
-    GetPayload() const  //
+    GetPayload() const noexcept  //
         -> Payload
     {
       return (*records_)[pos_].second;
@@ -643,7 +643,7 @@ class MasstreeBetaWrapper
      */
     Scanner(  //
         const size_t scan_size,
-        std::vector<ScanRecord>* records)
+        std::vector<ScanRecord>* records) noexcept
         : num_remain_(scan_size)
         , records_(records)
     {
@@ -663,7 +663,7 @@ class MasstreeBetaWrapper
     visit_leaf(  // NOLINT
         [[maybe_unused]] const SS& ss,
         [[maybe_unused]] const K& k,
-        [[maybe_unused]] const threadinfo& th)
+        [[maybe_unused]] const threadinfo& th) noexcept
     {
       // do nothing for single-version scanning
     }

@@ -81,8 +81,8 @@ class OperationEngine
     {
     }
 
-    OPIter(OPIter&&) noexcept = default;
-    auto operator=(OPIter&&) noexcept -> OPIter& = default;
+    OPIter(OPIter&&) = default;
+    auto operator=(OPIter&&) -> OPIter& = default;
 
     // forbit copying
     OPIter(const OPIter&) = delete;
@@ -127,7 +127,7 @@ class OperationEngine
      * @return Oneself.
      */
     constexpr auto
-    operator++()  //
+    operator++() noexcept  //
         -> OPIter&
     {
       return *this;
@@ -163,8 +163,8 @@ class OperationEngine
   {
   }
 
-  OperationEngine(OperationEngine&&) noexcept = default;
-  auto operator=(OperationEngine&&) noexcept -> OperationEngine& = default;
+  OperationEngine(OperationEngine&&) = default;
+  auto operator=(OperationEngine&&) -> OperationEngine& = default;
 
   // disable copying
   OperationEngine(const OperationEngine&) = delete;

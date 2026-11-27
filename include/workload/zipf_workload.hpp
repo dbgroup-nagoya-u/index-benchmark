@@ -80,8 +80,8 @@ class ZipfWorkload
       size_t seed,
       std::unique_ptr<KeySpace> keys);
 
-  ZipfWorkload(ZipfWorkload&&) noexcept = default;
-  auto operator=(ZipfWorkload&&) noexcept -> ZipfWorkload& = default;
+  ZipfWorkload(ZipfWorkload&&) = default;
+  auto operator=(ZipfWorkload&&) -> ZipfWorkload& = default;
 
   // disable copying
   ZipfWorkload(const ZipfWorkload&) = delete;
@@ -104,8 +104,8 @@ class ZipfWorkload
    */
   [[nodiscard]]
   auto
-  HasNext(                                            //
-      [[maybe_unused]] const size_t thread_id) const  //
+  HasNext(                                                     //
+      [[maybe_unused]] const size_t thread_id) const noexcept  //
       -> bool
   {
     using Clock = std::chrono::high_resolution_clock;

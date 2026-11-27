@@ -85,8 +85,8 @@ class Index
   {
   }
 
-  Index(Index&&) noexcept = default;
-  auto operator=(Index&&) noexcept -> Index& = default;
+  Index(Index&&) = default;
+  auto operator=(Index&&) -> Index& = default;
 
   // delete copies
   Index(const Index&) = delete;
@@ -109,8 +109,8 @@ class Index
    */
   [[nodiscard]]
   static constexpr auto
-  IsSupported(            //
-      const OPType type)  //
+  IsSupported(                     //
+      const OPType type) noexcept  //
       -> bool
   {
     switch (type) {
@@ -146,7 +146,7 @@ class Index
    */
   [[nodiscard]]
   static constexpr auto
-  CanReportMemoryUsage()  //
+  CanReportMemoryUsage() noexcept  //
       -> bool
   {
     return index::HasMemoryUsage<Target>();
@@ -173,7 +173,7 @@ class Index
    *
    */
   void
-  PreProcess()
+  PreProcess() noexcept
   {
   }
 
@@ -301,7 +301,7 @@ class Index
    *
    */
   void
-  PostProcess()
+  PostProcess() noexcept
   {
   }
 
