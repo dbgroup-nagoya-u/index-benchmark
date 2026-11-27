@@ -82,7 +82,7 @@ class OPSelector
       std::mt19937_64& rand) const  //
       -> OPType
   {
-    thread_local std::uniform_real_distribution<double> ratio_dist{0.0, 1.0};
+    std::uniform_real_distribution<double> ratio_dist{0.0, 1.0};
 
     const auto v = per_thread_ ? static_cast<double>(thread_id) / worker_num_  //
                                : ratio_dist(rand);
