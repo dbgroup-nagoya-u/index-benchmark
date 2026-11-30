@@ -1,0 +1,101 @@
+Fix SALI (the `sali` branch of https://github.com/cds-ruc/IndexRepo) for benchmarks.
+
+- insert: return whether a key is inserted and do not insert duplicate keys
+- remove/update: check that a found entry has a target key
+- addG/freeForEpochG: serialize accesses to the global free lists, which
+  concurrent rebuilds modify
+- bulk_load: fill vectors instead of writing beyond their sizes
+
+diff --git a/src/core/sali.h b/src/core/sali.h
+index 75dd952..6e937d6 100644
+--- a/src/core/sali.h
++++ b/src/core/sali.h
+@@ -20,6 +20,7 @@
+ #include <stack>
+ #include <stdint.h>
+ #include <thread>
++#include <mutex>
+ #include <vector>
+ #include <unordered_set>
+ #include <future>
+@@ -231,6 +232,7 @@ public:
+ 
+         SALI<T, P> *tree;
+         std::array<std::vector<Node *>, 3> gFreeLists;
++        std::mutex gFreeListsMutex; // protect gFreeLists from concurrent rebuilds
+         std::atomic <uint32_t> mCurrentEpoch;
+         tbb::enumerable_thread_specific <
+         ThreadSpecificEpochBasedReclamationInformation,
+@@ -269,12 +271,14 @@ public:
+         }
+ 
+         void addG(Node *pointer) {
++          std::lock_guard<std::mutex> lock(gFreeListsMutex);
+           uint32_t currentEpoch = mCurrentEpoch.load(std::memory_order_acquire);
+           std::vector < Node * > &currentFreeList = gFreeLists[mCurrentEpoch];
+           currentFreeList.emplace_back(pointer);
+         }
+ 
+         void freeForEpochG(uint32_t epoch) {
++          std::lock_guard<std::mutex> lock(gFreeListsMutex);
+           std::vector < Node * > &previousFreeList =
+               gFreeLists[epoch];
+           for (Node *node: previousFreeList) {
+@@ -423,11 +427,12 @@ public:
+       }
+     }
+ 
+-    void insert(const T &key, const P &value) {
++    bool insert(const T &key, const P &value) {
+       EpochGuard guard(this);
+       // root = insert_tree(root, key, value);
+       bool state = insert_tree(key, value);
+       RT_DEBUG("Insert_tree(%d): success/fail? %d", key, state);
++      return state;
+     }
+ 
+     int get_first_key_from_node(Node *node, T *key) {
+@@ -736,8 +741,8 @@ public:
+       keys->reserve(num_keys);
+       values->reserve(num_keys);
+       for (int i = 0; i < num_keys; i++) {
+-        (*keys)[i] = vs[i].first;
+-        (*values)[i] = vs[i].second;
++        keys->push_back(vs[i].first);
++        values->push_back(vs[i].second);
+       }
+       destroy_tree(root);
+       bulk_args args = {num_keys, 0.001, timeSinceEpochNanosec(), 1, 1};
+@@ -792,6 +797,10 @@ public:
+           if (needRestart) {
+             goto restart;
+           }
++          if (node->items[pos].comp.data.key != key) { // the key does not exist
++            node->items[pos].writeUnlock();
++            return false;
++          }
+ 
+           node->items[pos].entry_type = 0;
+ 
+@@ -860,6 +869,10 @@ public:
+           if (needRestart) {
+             goto restart;
+           }
++          if (node->items[pos].comp.data.key != key) { // the key does not exist
++            node->items[pos].writeUnlock();
++            return false;
++          }
+ 
+           node->items[pos].comp.data.value = value;
+ 
+@@ -3073,6 +3086,10 @@ private:
+           if (needRestart) {
+             goto restart;
+           }
++          if (node->items[pos].comp.data.key == key) { // the key already exists
++            node->items[pos].writeUnlock();
++            return false;
++          }
+ 
+           node->items[pos].entry_type = 1;
+           // printf("%d, %d\n", key, node->items[pos].comp.data.key);
