@@ -1,13 +1,14 @@
 Fix SALI (the `sali` branch of https://github.com/cds-ruc/IndexRepo) for benchmarks.
 
 - insert: return whether a key is inserted and do not insert duplicate keys
+- at: return false for absent keys instead of terminating the process
 - remove/update: check that a found entry has a target key
 - addG/freeForEpochG: serialize accesses to the global free lists, which
   concurrent rebuilds modify
 - bulk_load: fill vectors instead of writing beyond their sizes
 
 diff --git a/src/core/sali.h b/src/core/sali.h
-index 75dd952..6e937d6 100644
+index 75dd952..da39acf 100644
 --- a/src/core/sali.h
 +++ b/src/core/sali.h
 @@ -20,6 +20,7 @@
@@ -55,7 +56,22 @@ index 75dd952..6e937d6 100644
      }
  
      int get_first_key_from_node(Node *node, T *key) {
-@@ -736,8 +741,8 @@ public:
+@@ -606,8 +611,12 @@ public:
+                     goto restart;
+                   break;
+                 }
+-              } else {
+-                RT_ASSERT(node->items[pos].comp.data.key == key);
++              } else { // the key does not exist
++                ret = false;
++                node->items[pos].readUnlockOrRestart(versionItem, needRestart);
++                if (needRestart)
++                  goto restart;
++                break;
+               }
+             } else {
+               value = node->items[pos].comp.data.value;
+@@ -736,8 +745,8 @@ public:
        keys->reserve(num_keys);
        values->reserve(num_keys);
        for (int i = 0; i < num_keys; i++) {
@@ -66,7 +82,7 @@ index 75dd952..6e937d6 100644
        }
        destroy_tree(root);
        bulk_args args = {num_keys, 0.001, timeSinceEpochNanosec(), 1, 1};
-@@ -792,6 +797,10 @@ public:
+@@ -792,6 +801,10 @@ public:
            if (needRestart) {
              goto restart;
            }
@@ -77,7 +93,7 @@ index 75dd952..6e937d6 100644
  
            node->items[pos].entry_type = 0;
  
-@@ -860,6 +869,10 @@ public:
+@@ -860,6 +873,10 @@ public:
            if (needRestart) {
              goto restart;
            }
@@ -88,7 +104,7 @@ index 75dd952..6e937d6 100644
  
            node->items[pos].comp.data.value = value;
  
-@@ -3073,6 +3086,10 @@ private:
+@@ -3073,6 +3090,10 @@ private:
            if (needRestart) {
              goto restart;
            }
