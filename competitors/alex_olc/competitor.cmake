@@ -7,6 +7,10 @@ index_bench_competitor_option(${COMPETITOR} OFF)
 # NOTE: ALEX-OLC does not work without bulkloading enough records (e.g., it
 # spins forever when inserting records into an empty index), so use workloads
 # that bulkload initial records and run only unit tests with bulkloading.
+#
+# NOTE: as in the original ALEX, each lookup updates a statistic counter of its
+# data node for the cost model, which causes contention among threads and limits
+# the scalability of read-heavy workloads with clustered hot keys.
 
 #------------------------------------------------------------------------------#
 # Configuration

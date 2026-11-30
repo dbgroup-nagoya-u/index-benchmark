@@ -66,7 +66,7 @@ sudo apt install autoconf
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with yakushima if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_ART_OLC`: build a benchmarker with OLC based ART if `ON` (default: `OFF`). It supports only integer keys and read/write operations. Each write replaces a record under a node lock, and `competitors/art_olc/art_olc.patch` makes ART-OLC release the replaced records.
-- `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `OFF`). It supports only integer keys and requires workloads with bulkloading (`use_bulkload: true`) because inserting records into an empty or a small index spins forever.
+- `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `OFF`). It supports only integer keys and requires workloads with bulkloading (`use_bulkload: true`) because inserting records into an empty or a small index spins forever. Note that its lookups update per-node statistics as in the original ALEX, which limits the scalability of read-heavy workloads with clustered hot keys.
 - `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `OFF`). It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.
 
 #### Adding Benchmarking Targets
