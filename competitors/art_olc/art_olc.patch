@@ -1,0 +1,59 @@
+Fix ART-OLC (ARTOLC in https://github.com/wangziqi2016/index-microbench) for
+benchmarks, where TIDs are the addresses of records allocated by `operator new`.
+
+- Tree.cpp: include <functional>, which is used without including
+- insert: retire a record replaced by an upsert via the epoch-based GC, so that
+  every write is serialized by node locks without leaking records
+- deleteChildren: release records in leaves when the tree is destroyed
+- enterEpoche: announce an epoch with a sequentially consistent store to prevent
+  subsequent loads from being reordered before it (records are now released
+  frequently, so this reordering may cause use-after-free)
+
+diff --git a/ARTOLC/Epoche.cpp b/ARTOLC/Epoche.cpp
+index b1b8fe3..8fc083e 100644
+--- a/ARTOLC/Epoche.cpp
++++ b/ARTOLC/Epoche.cpp
+@@ -67,7 +67,9 @@ inline LabelDelete *DeletionList::head() {
+ 
+ inline void Epoche::enterEpoche(ThreadInfo &epocheInfo) {
+     unsigned long curEpoche = currentEpoche.load(std::memory_order_relaxed);
+-    epocheInfo.getDeletionList().localEpoche.store(curEpoche, std::memory_order_release);
++    // INDEX_BENCH: a sequentially consistent store prevents the following loads
++    // of nodes/records from being reordered before announcing the epoch
++    epocheInfo.getDeletionList().localEpoche.store(curEpoche, std::memory_order_seq_cst);
+ }
+ 
+ inline void Epoche::markNodeForDeletion(void *n, ThreadInfo &epocheInfo) {
+diff --git a/ARTOLC/N.cpp b/ARTOLC/N.cpp
+index 376e965..34d7a89 100644
+--- a/ARTOLC/N.cpp
++++ b/ARTOLC/N.cpp
+@@ -173,6 +173,8 @@ namespace ART_OLC {
+ 
+     void N::deleteChildren(N *node) {
+         if (N::isLeaf(node)) {
++            // INDEX_BENCH: TIDs are records allocated by `operator new`
++            operator delete(reinterpret_cast<void *>(N::getLeaf(node)));
+             return;
+         }
+         switch (node->getType()) {
+diff --git a/ARTOLC/Tree.cpp b/ARTOLC/Tree.cpp
+index 4f515f9..293e0bb 100644
+--- a/ARTOLC/Tree.cpp
++++ b/ARTOLC/Tree.cpp
+@@ -1,5 +1,6 @@
+ #include <assert.h>
+ #include <algorithm>
++#include <functional>
+ #include "Tree.h"
+ #include "N.cpp"
+ #include "Epoche.cpp"
+@@ -435,6 +436,8 @@ namespace ART_OLC {
+ 		  // upsert
+ 		  N::change(node, k[level], N::setLeaf(tid));
+ 		  node->writeUnlock();
++		  // INDEX_BENCH: retire the replaced record after concurrent readers leave
++		  this->epoche.markNodeForDeletion(reinterpret_cast<void *>(N::getLeaf(nextNode)), epocheInfo);
+ 		  return;
+ 		}
+ 

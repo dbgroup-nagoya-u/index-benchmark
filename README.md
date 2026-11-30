@@ -64,7 +64,7 @@ sudo apt install autoconf
 - `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with OLC based B+tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with yakushima if `ON` (default: `OFF`).
-- `INDEX_BENCH_BUILD_ART_OLC`: build a benchmarker with OLC based ART if `ON` (default: `OFF`).
+- `INDEX_BENCH_BUILD_ART_OLC`: build a benchmarker with OLC based ART if `ON` (default: `OFF`). It supports only integer keys and read/write operations. Each write replaces a record under a node lock, and `competitors/art_olc/art_olc.patch` makes ART-OLC release the replaced records.
 
 #### Adding Benchmarking Targets
 

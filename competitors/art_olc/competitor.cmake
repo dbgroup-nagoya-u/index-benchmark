@@ -19,15 +19,27 @@ if(NOT ${ORGANIZATION}_POPULATED)
 endif()
 set(SOURCE_DIR "${${ORGANIZATION}_SOURCE_DIR}/ARTOLC")
 
-execute_process(
-  COMMAND bash "-c" "grep 'functional' ${SOURCE_DIR}/Tree.cpp &> /dev/null"
-  RESULT_VARIABLE ${COMPETITOR_FLAG}_NEED_FIX
-)
-if(${${COMPETITOR_FLAG}_NEED_FIX})
+# patch the fetched sources only once
+set(PATCHED_FLAG "${SOURCE_DIR}/.index_bench_patched")
+if(NOT EXISTS "${PATCHED_FLAG}")
+  # discard local modifications (e.g., by previous versions of this file) and
+  # fix the reclamation of records (see `art_olc.patch`)
+  # NOTE: commands in one `execute_process` run concurrently as a pipeline
   execute_process(
-    COMMAND bash "-c" "sed -i '3i #include <functional>' ${SOURCE_DIR}/Tree.cpp"
+    COMMAND git checkout -- ARTOLC
+    WORKING_DIRECTORY "${${ORGANIZATION}_SOURCE_DIR}"
+    RESULT_VARIABLE CHECKOUT_RESULT
   )
-  message(STATUS "[${COMPETITOR}] The <functional> library has been added.")
+  execute_process(
+    COMMAND git apply "${CMAKE_CURRENT_LIST_DIR}/art_olc.patch"
+    WORKING_DIRECTORY "${${ORGANIZATION}_SOURCE_DIR}"
+    RESULT_VARIABLE PATCH_RESULT
+  )
+  if(NOT CHECKOUT_RESULT EQUAL 0 OR NOT PATCH_RESULT EQUAL 0)
+    message(FATAL_ERROR "[${COMPETITOR}] Failed to apply `art_olc.patch`.")
+  endif()
+  file(TOUCH "${PATCHED_FLAG}")
+  message(STATUS "[${COMPETITOR}] The fetched sources have been patched.")
 endif()
 
 #------------------------------------------------------------------------------#
