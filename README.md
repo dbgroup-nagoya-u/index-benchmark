@@ -78,6 +78,10 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
     - The reference implementation of Masstree by the authors of the original paper.
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `OFF`).
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
+- `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `OFF`).
+    - It supports only integer keys and requires workloads with bulkloading (`use_bulkload: true`) because inserting records into an empty or a small index spins forever.
+- `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `OFF`).
+    - It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.
 
 ##### Adding Benchmarking Targets
 

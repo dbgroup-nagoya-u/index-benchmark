@@ -14,6 +14,7 @@ index_bench_add_competitor(
   CLASS   <class template>         # e.g., `::dbgroup::index::b_tree::BTree`
   LIBRARY <target to be linked>
   TEST_KEYS <key types>            # optional: key types of unit tests (default: `UInt8 Var`)
+  TEST_FILTER <filter>             # optional: a GoogleTest filter of unit tests (default: all tests)
   PAGE_SIZE                        # optional: the constructor receives a page size
   NO_TEST                          # optional: do not build unit tests of the competitor
 )

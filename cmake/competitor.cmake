@@ -13,6 +13,7 @@
 #     CLASS   <a class template of the competitor>
 #     LIBRARY <a target to be linked>
 #     [TEST_KEYS <key types for unit tests (default: UInt8 Var)>]
+#     [TEST_FILTER <a GoogleTest filter for unit tests (default: all tests)>]
 #     [PAGE_SIZE]
 #     [NO_TEST]
 #   )
@@ -79,7 +80,7 @@ endfunction()
 #------------------------------------------------------------------------------#
 function(index_bench_add_competitor)
   cmake_parse_arguments(
-    PARSE_ARGV 0 COMP "PAGE_SIZE;NO_TEST" "NAME;LABEL;HEADER;CLASS;LIBRARY" "TEST_KEYS"
+    PARSE_ARGV 0 COMP "PAGE_SIZE;NO_TEST" "NAME;LABEL;HEADER;CLASS;LIBRARY;TEST_FILTER" "TEST_KEYS"
   )
   foreach(KEY NAME LABEL HEADER CLASS LIBRARY)
     if(NOT COMP_${KEY})
@@ -105,7 +106,7 @@ function(index_bench_add_competitor)
   else()
     set(COMP_PAGE_SIZE "false")
   endif()
-  foreach(KEY LABEL HEADER CLASS TEST_KEYS PAGE_SIZE NO_TEST)
+  foreach(KEY LABEL HEADER CLASS TEST_KEYS TEST_FILTER PAGE_SIZE NO_TEST)
     set_property(GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${COMP_NAME}_${KEY} "${COMP_${KEY}}")
   endforeach()
 
@@ -156,5 +157,27 @@ function(index_bench_add_competitor_runners INDEX_BENCH_TARGET)
       @ONLY
     )
     target_sources(${INDEX_BENCH_TARGET} PRIVATE "${RUNNER_SOURCE}")
+  endforeach()
+endfunction()
+
+#------------------------------------------------------------------------------#
+# Suppress outputs of fetched sources
+#------------------------------------------------------------------------------#
+# Some competitors print messages to the standard output, which are mixed into
+# benchmark results. This function replaces `std::cout` and `printf` in given
+# files with no-op ones defined in
+# `include/dbgroup/index_benchmark/wrappers/null_output.hpp`, which is included
+# at the head of each file. Error messages to the standard error are kept as is.
+
+function(index_bench_suppress_output)
+  foreach(FILE IN LISTS ARGN)
+    file(READ "${FILE}" CONTENT)
+    string(REPLACE "std::cout" "::dbgroup::index_bench::NullOut()" CONTENT "${CONTENT}")
+    string(REGEX REPLACE "([^A-Za-z0-9_:])printf\\(" "\\1::dbgroup::index_bench::NullPrintf("
+      CONTENT "${CONTENT}"
+    )
+    file(WRITE "${FILE}"
+      "#include \"dbgroup/index_benchmark/wrappers/null_output.hpp\"\n${CONTENT}"
+    )
   endforeach()
 endfunction()
