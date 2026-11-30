@@ -14,7 +14,7 @@ set(DBGROUP_TEST_THREAD_NUM "8" CACHE STRING "The maximum number of threads for 
 FetchContent_Declare(
   index_fixtures
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/index-fixtures"
-  GIT_TAG "36f51571d4177508e74d5b842d1365304a356bcb" # latest at Nov. 24, 2026
+  GIT_TAG "846a78d38b2982d7e041143261dd4d7f2372ddfb" # v0.6.0
 )
 FetchContent_MakeAvailable(index_fixtures)
 

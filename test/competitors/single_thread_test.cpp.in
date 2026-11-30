@@ -20,24 +20,22 @@
 #include "@INDEX_BENCH_TEST_HEADER@"
 
 // external libraries
+#include <gtest/gtest.h>
+
+// our libraries
 #include <dbgroup/index_fixtures/index_fixture.hpp>
+#include <dbgroup/index_fixtures/utility.hpp>
 
 namespace dbgroup::index::test
 {
 /*############################################################################*
- * Preparation for typed testing
+ * Instantiation of type-parameterized tests
  *############################################################################*/
 
 template <class K, class V, class C, class... Others>
 using Index = @INDEX_BENCH_TEST_CLASS@<K, V, C>;
 
 using TestTargets = ::testing::Types<@INDEX_BENCH_TEST_TARGETS@>;
-TYPED_TEST_SUITE(IndexFixture, TestTargets);
-
-/*############################################################################*
- * Unit test definitions
- *############################################################################*/
-
-#include <dbgroup/index_fixtures/index_fixture_test_definitions.hpp>
+INSTANTIATE_TYPED_TEST_SUITE_P(@INDEX_BENCH_TEST_COMPETITOR@, IndexFixture, TestTargets);
 
 }  // namespace dbgroup::index::test
