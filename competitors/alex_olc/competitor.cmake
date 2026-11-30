@@ -4,13 +4,21 @@ string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
 index_bench_competitor_option(${COMPETITOR} OFF)
 
+option(
+  INDEX_BENCH_ALEX_OLC_LOOKUP_STATS
+  "Count lookups per data node of ALEX-OLC for its cost model"
+  ON
+)
+
 # NOTE: ALEX-OLC does not work without bulkloading enough records (e.g., it
 # spins forever when inserting records into an empty index), so use workloads
 # that bulkload initial records and run only unit tests with bulkloading.
 #
 # NOTE: as in the original ALEX, each lookup updates a statistic counter of its
 # data node for the cost model, which causes contention among threads and limits
-# the scalability of read-heavy workloads with clustered hot keys.
+# the scalability of read-heavy workloads with clustered hot keys. Turn off
+# `INDEX_BENCH_ALEX_OLC_LOOKUP_STATS` to disable the counter, although the cost
+# model then regards data nodes as write-only ones.
 
 #------------------------------------------------------------------------------#
 # Configuration
@@ -54,6 +62,18 @@ if(NOT EXISTS "${PATCHED_FLAG}")
   message(STATUS "[${COMPETITOR}] The fetched sources have been patched.")
 endif()
 
+# make the lookup counter of data nodes switchable by a macro (this is checked
+# separately from the above patches to handle previously patched sources)
+file(READ "${SOURCE_DIR}/alex_nodes.h" CONTENT)
+if(NOT CONTENT MATCHES "INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS")
+  string(REGEX REPLACE
+    "\n([ ]*)num_lookups_\\+\\+;"
+    "\n#ifndef INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS\n\\1num_lookups_++;\n#endif"
+    CONTENT "${CONTENT}"
+  )
+  file(WRITE "${SOURCE_DIR}/alex_nodes.h" "${CONTENT}")
+endif()
+
 #------------------------------------------------------------------------------#
 # Build targets
 #------------------------------------------------------------------------------#
@@ -70,6 +90,11 @@ if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
   target_link_libraries(${COMPETITOR} INTERFACE
     TBB::tbb
   )
+  if(NOT ${INDEX_BENCH_ALEX_OLC_LOOKUP_STATS})
+    target_compile_definitions(${COMPETITOR} INTERFACE
+      INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS
+    )
+  endif()
 endif()
 
 #------------------------------------------------------------------------------#

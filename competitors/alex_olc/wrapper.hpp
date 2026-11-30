@@ -106,6 +106,7 @@ class ALEXOLCWrapper
  * its data node (`num_lookups_`) for the cost model, which causes contention on
  * the data node among threads. This limits the scalability of read-heavy
  * workloads, especially when hot keys are clustered in the same data nodes.
+ * Turn off `INDEX_BENCH_ALEX_OLC_LOOKUP_STATS` in CMake to disable the counter.
  */
 template <class Key, class Payload, class Comp>
   requires std::is_arithmetic_v<Key>
