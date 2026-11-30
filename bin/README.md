@@ -135,4 +135,6 @@ axis:
 - The default width is one column of ACM two-column formats (`--width acm`); use `--width ieee` or a length such as `--width 80mm`.
 - The height is `--aspect` (default: `0.6`) times the width, or `--height`.
 - Units of the y-axis are chosen automatically (e.g., Mops/s, µs); fix them by `--y-unit`.
-- Fonts and other settings are defined in `STYLE` at the head of `plot.py` (default: STIX, a Times-like font).
+- Series are colored by the Okabe-Ito palette (with gray instead of yellow) and also distinguished by markers, line styles, and hatches for grayscale printing. Bars and boxes are filled with 80% of the colors (`FILL_RATIO`) to lighten them.
+- Fonts and other settings are defined in `STYLE` at the head of `plot.py`. The default font is Linux Libertine O (or Libertinus Serif), the body font of ACM formats such as PACMMOD (e.g., `sudo apt install fonts-linuxlibertine`); STIX, a Times-like font bundled with matplotlib, is used if neither is installed.
+- Fonts with CFF outlines are converted into TrueType ones and cached in the matplotlib cache directory (e.g., `~/.cache/matplotlib`), because matplotlib embeds them into PDF files incorrectly. Remove the cache directory if installed fonts are not found.

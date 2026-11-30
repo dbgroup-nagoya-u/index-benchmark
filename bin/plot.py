@@ -39,7 +39,9 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -54,6 +56,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
+from fontTools.pens.cu2quPen import Cu2QuPen  # noqa: E402
+from fontTools.pens.ttGlyphPen import TTGlyphPen  # noqa: E402
+from fontTools.ttLib import TTFont, newTable  # noqa: E402
+from matplotlib import colors as mcolors  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 ################################################################################
@@ -103,18 +110,36 @@ UNITS = {
 }
 
 # styles distinguishable in grayscale (Okabe-Ito colors with markers/patterns)
-COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000", "#F0E442"]
+COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000", "#999999"]
 MARKERS = ["o", "s", "^", "D", "v", "x", "+", "*"]
 LINESTYLES = ["-", "--", "-.", ":"]
 HATCHES = ["", "//", "\\\\", "xx", "..", "--", "++", "oo"]
 
+# the ratio of COLORS in filling bars and boxes (the rest is white) to lighten them
+FILL_RATIO = 0.8
+FILL_COLORS = [
+    mcolors.to_hex([FILL_RATIO * c + (1 - FILL_RATIO) for c in mcolors.to_rgb(color)])
+    for color in COLORS
+]
+
+# serif fonts in the order of preference (the first available one is used)
+# - Linux Libertine O: the body font of ACM formats (e.g., PACMMOD and sigconf) under SIL OFL
+# - Libertinus Serif: a maintained fork of Linux Libertine under SIL OFL
+# - STIXGeneral: a Times-like font bundled with matplotlib as a fallback
+SERIF_FONTS = ["Linux Libertine O", "Libertinus Serif", "STIXGeneral"]
+
+# a directory to cache fonts converted into TrueType outlines
+FONT_CACHE_DIR = Path(matplotlib.get_cachedir()) / "index_bench_fonts"
+
 # matplotlib settings for papers
 STYLE = {
-    # Times-like open fonts (SIL OFL) bundled with matplotlib, which give the same results
-    # everywhere. To use another font, e.g., TeX Gyre Termes, install it and put its name first.
     "font.family": "serif",
-    "font.serif": ["STIXGeneral"],
-    "mathtext.fontset": "stix",
+    "font.serif": SERIF_FONTS,
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "serif",
+    "mathtext.it": "serif:italic",
+    "mathtext.bf": "serif:bold",
+    "mathtext.fallback": "stix",
     "font.size": 8,
     "axes.labelsize": 8,
     "xtick.labelsize": 7,
@@ -138,6 +163,104 @@ STYLE = {
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.01,
 }
+
+################################################################################
+# Fonts
+################################################################################
+
+
+def setup_fonts() -> None:
+    """Make matplotlib use TrueType versions of the preferred serif fonts.
+
+    matplotlib embeds OpenType fonts with CFF outlines (e.g., Linux Libertine O) into PDF files
+    as TrueType ones, which makes the PDF files malformed. This function converts such fonts into
+    TrueType outlines (cached in FONT_CACHE_DIR) and replaces the original ones.
+    """
+    manager = font_manager.fontManager
+    names = {entry.name for entry in manager.ttflist}
+    if not any(name in names for name in SERIF_FONTS[:-1]):
+        print(
+            f"WARNING: none of {SERIF_FONTS[:-1]} is found; {SERIF_FONTS[-1]} is used instead "
+            f"(remove {matplotlib.get_cachedir()} if the fonts were installed recently)",
+            file=sys.stderr,
+        )
+        return
+
+    for entry in [e for e in manager.ttflist if e.name in SERIF_FONTS[:-1]]:
+        src = Path(entry.fname)
+        with src.open("rb") as f:
+            if f.read(4) != b"OTTO":
+                continue  # TrueType outlines
+        digest = hashlib.sha1(str(src.resolve()).encode()).hexdigest()[:8]
+        dst = FONT_CACHE_DIR / f"{src.stem}-{digest}.ttf"
+        if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+            FONT_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_suffix(f".{os.getpid()}.tmp")
+            convert_to_truetype(src, tmp)
+            tmp.replace(dst)
+        manager.ttflist.remove(entry)
+        manager.addfont(dst)
+
+
+def convert_to_truetype(
+    src: Path,
+    dst: Path,
+) -> None:
+    """Convert an OpenType font with CFF outlines into one with TrueType outlines.
+
+    This function is based on `Snippets/otf2ttf.py` in fontTools.
+    """
+    font = TTFont(src)
+    glyph_order = font.getGlyphOrder()
+    glyph_set = font.getGlyphSet()
+
+    # convert cubic curves into quadratic ones
+    glyphs = {}
+    for name in glyph_order:
+        pen = TTGlyphPen(glyph_set)
+        glyph_set[name].draw(Cu2QuPen(pen, max_err=1.0, reverse_direction=True))
+        glyphs[name] = pen.glyph()
+
+    font["loca"] = newTable("loca")
+    font["glyf"] = glyf = newTable("glyf")
+    glyf.glyphOrder = glyph_order
+    glyf.glyphs = glyphs
+    del font["CFF "]
+    if "VORG" in font:
+        del font["VORG"]
+    glyf.compile(font)
+
+    # update left side bearings
+    hmtx = font["hmtx"]
+    for name, glyph in glyphs.items():
+        if hasattr(glyph, "xMin"):
+            hmtx[name] = (hmtx[name][0], glyph.xMin)
+
+    font["maxp"] = maxp = newTable("maxp")
+    maxp.tableVersion = 0x00010000
+    maxp.maxZones = 1
+    maxp.maxTwilightPoints = 0
+    maxp.maxStorage = 0
+    maxp.maxFunctionDefs = 0
+    maxp.maxInstructionDefs = 0
+    maxp.maxStackElements = 0
+    maxp.maxSizeOfInstructions = 0
+    maxp.maxComponentElements = max(len(getattr(g, "components", [])) for g in glyphs.values())
+    maxp.compile(font)
+
+    post = font["post"]
+    post.formatType = 2.0
+    post.extraNames = []
+    post.mapping = {}
+    post.glyphOrder = glyph_order
+    try:
+        post.compile(font)
+    except OverflowError:
+        post.formatType = 3.0
+
+    font.sfntVersion = "\x00\x01\x00\x00"
+    font.save(dst)
+
 
 ################################################################################
 # Y-axis specifications
@@ -445,7 +568,7 @@ def make_patch(
 ) -> Patch:
     """Create a legend handle for bars and boxes."""
     return Patch(
-        facecolor=COLORS[style % len(COLORS)],
+        facecolor=FILL_COLORS[style % len(FILL_COLORS)],
         hatch=HATCHES[style % len(HATCHES)],
         edgecolor="black",
         linewidth=0.5,
@@ -526,7 +649,7 @@ def plot(
         if is_box:
             offset = (i - (len(series_values) - 1) / 2) * bar_width
             x_list = sorted(sub[args.x].unique())
-            color, hatch = COLORS[k % len(COLORS)], HATCHES[k % len(HATCHES)]
+            color, hatch = FILL_COLORS[k % len(FILL_COLORS)], HATCHES[k % len(HATCHES)]
             boxes = ax.bxp(
                 [box_stats(sub[sub[args.x] == v], args.box_quantiles) for v in x_list],
                 positions=[position[v] + offset for v in x_list],
@@ -544,7 +667,7 @@ def plot(
                 continue
             for v, box in zip(x_list, boxes, strict=True):
                 j = x_styles[x_values.index(v)]
-                box.set_facecolor(COLORS[j % len(COLORS)])
+                box.set_facecolor(FILL_COLORS[j % len(FILL_COLORS)])
                 box.set_hatch(HATCHES[j % len(HATCHES)])
             for v, j in zip(x_values, x_styles, strict=True):
                 proxies.append(make_patch(j, display_name(v, series_labels)))
@@ -556,7 +679,7 @@ def plot(
                 bar_width,
                 yerr=yerr,
                 label=label,
-                color=COLORS[k % len(COLORS)],
+                color=FILL_COLORS[k % len(FILL_COLORS)],
                 hatch=HATCHES[k % len(HATCHES)],
                 edgecolor="black",
                 linewidth=0.5,
@@ -565,7 +688,7 @@ def plot(
             if x_styles is not None:
                 for v, bar in zip(sub[args.x], bars, strict=True):
                     j = x_styles[x_values.index(v)]
-                    bar.set_facecolor(COLORS[j % len(COLORS)])
+                    bar.set_facecolor(FILL_COLORS[j % len(FILL_COLORS)])
                     bar.set_hatch(HATCHES[j % len(HATCHES)])
                 for v, j in zip(x_values, x_styles, strict=True):
                     proxies.append(make_patch(j, display_name(v, series_labels)))
@@ -753,6 +876,7 @@ def main(
     """Plot benchmark results."""
     args = parse_args(argv)
     try:
+        setup_fonts()
         y = parse_y_spec(args.y, args.x, args.kind)
         labels = {}
         if args.labels is not None:
