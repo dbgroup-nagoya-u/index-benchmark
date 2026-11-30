@@ -62,6 +62,7 @@ sudo apt install autoconf
 #### Optional Benchmarking Targets
 
 - `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with OLC based B+tree if `ON` (default: `ON`).
+- `INDEX_BENCH_BUILD_BW_TREE`: build a benchmarker with Bw-tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with yakushima if `ON` (default: `OFF`).
 - `INDEX_BENCH_BUILD_ART_OLC`: build a benchmarker with OLC based ART if `ON` (default: `OFF`). It supports only integer keys and read/write operations. Each write replaces a record under a node lock, and `competitors/art_olc/art_olc.patch` makes ART-OLC release the replaced records.
@@ -105,28 +106,22 @@ ctest -C Release
 The following command displays available CLI options:
 
 ```bash
-./build/index_bench --helpshort
+./build/run_bench --helpshort
 ```
 
 The following command displays available indexes:
 
 ```bash
-./build/index_bench --helpon=index
+./build/run_bench --help | grep "as a competitor"
 ```
 
 For example, if you want to measure Bw-tree's throughput in the YCSB-C workload with 8 threads, execute the following command:
 
 ```bash
-./build/index_bench --bw --num-thread 8 --workload "workload/ycsb_c.json"
+./build/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
 ```
 
-If you want to measure latency, use `--throughput=f` flag:
-
-```bash
-./build/index_bench --bw --num-thread 8 --workload "workload/ycsb_c.json" --throughput=f
-```
-
-We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `config/bench.env`.
+We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `bin/bench.env` (see [`bin/README.md`](bin/README.md)).
 
 ## Acknowledgments
 
