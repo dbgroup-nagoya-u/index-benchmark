@@ -78,6 +78,7 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
 - `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `OFF`).
     - It supports only integer keys and requires workloads with bulkloading (`use_bulkload: true`) because inserting records into an empty or a small index spins forever.
+    - Its lookups update per-node statistics as in the original ALEX, which limits the scalability of read-heavy workloads with clustered hot keys.
 - `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `OFF`).
     - It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.
 

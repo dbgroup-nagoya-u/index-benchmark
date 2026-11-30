@@ -102,6 +102,10 @@ class ALEXOLCWrapper
  * @warning ALEX-OLC does not work without bulkloading enough records: inserting
  * records into an empty or a small index (e.g., 1,000 records) spins forever or
  * loses some of the records. Use workloads that bulkload initial records.
+ * @note As in the original ALEX, each lookup increments a statistic counter of
+ * its data node (`num_lookups_`) for the cost model, which causes contention on
+ * the data node among threads. This limits the scalability of read-heavy
+ * workloads, especially when hot keys are clustered in the same data nodes.
  */
 template <class Key, class Payload, class Comp>
   requires std::is_arithmetic_v<Key>
