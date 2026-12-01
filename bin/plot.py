@@ -705,7 +705,7 @@ def line_style(
         "color": color,
         "marker": MARKERS[style % len(MARKERS)],
         "linestyle": LINESTYLES[style % len(LINESTYLES)],
-        "markerfacecolor": "none" if style % 2 else color,
+        "markerfacecolor": "white" if style % 2 else color,  # hide lines in hollow markers
         "elinewidth": 0.6,
         "capsize": 1.5,
     }
