@@ -74,7 +74,12 @@ from fontTools.ttLib import TTFont, newTable  # noqa: E402
 from matplotlib import colors as mcolors  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
-from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
+from matplotlib.ticker import (  # noqa: E402
+    FixedLocator,
+    FuncFormatter,
+    NullFormatter,
+    NullLocator,
+)
 
 ################################################################################
 # Constants
@@ -131,6 +136,9 @@ COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#00
 MARKERS = ["o", "s", "^", "D", "v", "x", "+", "*"]
 LINESTYLES = ["-", "--", "-.", ":"]
 HATCHES = ["", "//", "\\\\", "xx", "..", "--", "++", "oo"]
+
+# grid lines at minor ticks (i.e., only on log-scale axes), which are lighter than major ones
+MINOR_GRID = {"linewidth": 0.3, "alpha": 0.25}
 
 # a font size of values annotated to points and margins of axes for them (`--annotate`)
 ANNOTATION_FONTSIZE = 6
@@ -739,9 +747,15 @@ def set_limits(
     logy: bool,
     zero_x: bool,
 ) -> None:
-    """Set scales and limits of axes (the minimum is zero for linear axes by default)."""
+    """Set scales and limits of axes (the minimum is zero for linear axes by default).
+
+    Log-scale axes have labels only at powers of their bases (e.g., 10^0 and 10^1) and
+    unlabeled minor ticks (with light grid lines) between them to show log scales; see also
+    `fill_log_ticks` for narrow ranges.
+    """
     if logx:
         ax.set_xscale("log", base=2 if args.along is None else 10)
+        ax.xaxis.set_minor_formatter(NullFormatter())
     elif zero_x and args.xmin is None:
         ax.set_xlim(left=0)
     if args.xmin is not None or args.xmax is not None:
@@ -749,10 +763,39 @@ def set_limits(
 
     if logy:
         ax.set_yscale("log")
+        ax.yaxis.set_minor_formatter(NullFormatter())
     elif args.ymin is None:
         ax.set_ylim(bottom=0)
     if args.ymin is not None or args.ymax is not None:
         ax.set_ylim(args.ymin, args.ymax)
+
+
+def fill_log_ticks(
+    axis: Any,
+) -> None:
+    """Add ticks at 2 and 5 times powers of 10 if a log10-scale axis has less than two ticks.
+
+    Labels are written in scientific notation (e.g., 2×10^0) as matplotlib does for powers.
+    """
+    low, high = sorted(axis.get_view_interval())
+    if low <= 0:
+        return
+    exps = range(math.floor(math.log10(low)), math.ceil(math.log10(high)) + 1)
+    if sum(low <= 10**e <= high for e in exps) >= 2:
+        return
+    ticks = [c * 10**e for e in exps for c in (1, 2, 5) if low <= c * 10**e <= high]
+
+    def label(
+        value: float,
+        _: Any,
+    ) -> str:
+        exp = math.floor(math.log10(value) + 1e-9)
+        coeff = round(value / 10**exp)
+        body = f"10^{{{exp}}}" if coeff == 1 else f"{coeff}\\times10^{{{exp}}}"
+        return f"$\\mathdefault{{{body}}}$"
+
+    axis.set_major_locator(FixedLocator(ticks))
+    axis.set_major_formatter(FuncFormatter(label))
 
 
 def save_figure(
@@ -888,10 +931,13 @@ def plot(
             [display_name(v, series_labels) if x_styles else format_value(v) for v in x_values]
         )
         if logx:
-            ax.minorticks_off()
+            ax.xaxis.set_minor_locator(NullLocator())  # x values have their own ticks
     if args.kind in ("bar", "box") and args.xmin is None and args.xmax is None:
         ax.set_xlim(-0.5, len(x_values) - 0.5)
+    if logy:
+        fill_log_ticks(ax.yaxis)
     ax.grid(axis="y", which="major")
+    ax.grid(axis="y", which="minor", **MINOR_GRID)
     ax.set_axisbelow(True)
 
     # labels and a legend
@@ -925,6 +971,10 @@ def plot_parametric(
         for col in cols:
             data[col] = data[col] / factor
 
+    # draw markers on the edges of axes (e.g., zero throughput) without clipping them, unless
+    # limits of axes are given and some points may be outside of them
+    limits = (args.xmin, args.xmax, args.ymin, args.ymax)
+    clip_on = any(v is not None for v in limits)
     for s, k in zip(series_values, style_ids, strict=True):
         sub = data[data[series_col] == s].sort_values(args.along)
         style = line_style(k)
@@ -934,6 +984,7 @@ def plot_parametric(
             xerr=error_bars(sub, x_cols, args.error_bar),
             yerr=error_bars(sub, y_cols, args.error_bar),
             label=display_name(s, series_labels),
+            clip_on=clip_on,
             **style,
         )
         if args.annotate:
@@ -953,11 +1004,9 @@ def plot_parametric(
     set_limits(ax, args, bool(args.logx), bool(args.logy), zero_x=True)
     for axis, log in ((ax.xaxis, args.logx), (ax.yaxis, args.logy)):
         if log:
-            # put ticks at 1, 2, and 5 times powers of 10 without exponents
-            axis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
-            axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
-            axis.set_minor_formatter(NullFormatter())
+            fill_log_ticks(axis)
     ax.grid(which="major")
+    ax.grid(which="minor", **MINOR_GRID)
     ax.set_axisbelow(True)
 
     # labels and a legend
@@ -1146,6 +1195,27 @@ def parse_args(
     return args
 
 
+def merge_metrics(
+    xs: pd.DataFrame,
+    ys: pd.DataFrame,
+    keys: list[str],
+    x: MetricSpec,
+    y: MetricSpec,
+) -> pd.DataFrame:
+    """Merge aggregated metrics of the x- and y-axes by keys in order of appearance.
+
+    Results do not include operations that are not executed (e.g., updates with a write
+    ratio of 0), so missing throughput is regarded as zero if the other metric exists. The
+    other missing metrics (e.g., latency) cannot be complemented, and such rows are dropped.
+    """
+    rows = pd.concat([xs[keys], ys[keys]]).drop_duplicates()
+    data = rows.merge(xs, on=keys, how="left").merge(ys, on=keys, how="left")
+    for spec, cols in ((x, ["x", "x_std", "x_min", "x_max"]), (y, ["y", "std", "min", "max"])):
+        if spec.metric == "Throughput":
+            data[cols] = data[cols].fillna(0.0)
+    return data.dropna().reset_index(drop=True)
+
+
 def output_figure(
     args: argparse.Namespace,
     cache: dict[Any, pd.DataFrame],
@@ -1176,7 +1246,7 @@ def output_figure(
         xs = prepare_data(df, x, keys, args)[keys + stats]
         xs = xs.rename(columns={"y": "x", "std": "x_std", "min": "x_min", "max": "x_max"})
         ys = prepare_data(df, y, keys, args)[keys + stats]
-        data = xs.merge(ys, on=keys)
+        data = merge_metrics(xs, ys, keys, x, y)
         if data.empty:
             raise ValueError("no results have both metrics of -x and -y")
         if args.print_data:
