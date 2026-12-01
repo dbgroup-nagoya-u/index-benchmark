@@ -31,6 +31,9 @@ Examples:
   plot.py results.csv -y latency -x thread --kind box --where write_ratio=0.05 skew=1.0 \
     -o fig.pdf
 
+  # latency box plots for each operation (listed in order of `--where op=...`)
+  plot.py results.csv -y latency -x op --kind box --where thread=8 op=Read,Update -o fig.pdf
+
   # only a legend shared among figures (use `--legend none` for each figure)
   plot.py results.csv -y throughput -x thread --where write_ratio=0.05 skew=1.0 \
     --legend-only -o legend.pdf
@@ -82,8 +85,11 @@ COLUMN_LAYOUTS = {
 # a pseudo column for latency distribution (percentiles on the x-axis)
 PERCENTILE = "percentile"
 
+# a column of operations, which can be used as -x/--series instead of `-y METRIC:OP`
+OP = "op"
+
 # columns that are fixed by a y-axis specification
-METRIC_COLUMNS = ["metric", "op", "stat"]
+METRIC_COLUMNS = ["metric", OP, "stat"]
 
 # preset figure widths (the width of one column in two-column formats)
 WIDTH_PRESETS = {
@@ -99,6 +105,7 @@ DEFAULT_AXIS_LABELS = {
     "write_ratio": "Write ratio",
     "skew": "Skew parameter",
     "scan_size": "Scan size",
+    OP: "Operation",
     PERCENTILE: "Percentile [%]",
 }
 
@@ -272,18 +279,20 @@ class YSpec:
     """A metric to be plotted on the y-axis."""
 
     metric: str  # a value in the `metric` column
-    op: str  # a value in the `op` column
+    op: str | None  # a value in the `op` column (None if `op` is used as -x/--series)
     stat: str | None  # a value in the `stat` column (None for latency distribution)
     unit: str  # a key of UNITS
 
     def label(self) -> str:
         """Return a default axis label without units."""
         if self.metric == "Throughput":
-            return "Throughput" if self.op == "Total" else f"{self.op} throughput"
+            return "Throughput" if self.op in (None, "Total") else f"{self.op} throughput"
         if self.metric == "Memory":
+            if self.op is None:
+                return "Memory"
             return "Memory usage" if self.op == "Used" else f"{self.op} memory"
 
-        prefix = "" if self.op == "Total" else f"{self.op.lower()} "
+        prefix = "" if self.op in (None, "Total") else f"{self.op.lower()} "
         if self.stat is None:
             return f"{prefix}latency".capitalize()
         return f"P{format_percent(float(self.stat))} {prefix}latency"
@@ -293,23 +302,38 @@ def parse_y_spec(
     spec: str,
     x: str,
     kind: str,
+    op_as_key: bool,
 ) -> YSpec:
-    """Parse a y-axis specification such as `throughput:Read` or `latency:Read:0.99`."""
+    """Parse a y-axis specification such as `throughput:Read` or `latency:Read:0.99`.
+
+    If `op_as_key` is true (i.e., `op` is used as -x or --series), the specification must
+    not include an operation, and the `op` column is not filtered.
+    """
     name, *parts = spec.split(":")
     name = name.lower()
+
+    def resolve_op(
+        op: str | None,
+        default: str,
+    ) -> str | None:
+        if not op_as_key:
+            return default if op is None else op
+        if op is not None:
+            raise ValueError(f"do not specify an operation in -y when -x or --series is '{OP}'")
+        return None
 
     if name == "throughput":
         if len(parts) > 1:
             raise ValueError(f"invalid y-axis specification: {spec}")
-        return YSpec("Throughput", parts[0] if parts else "Total", "Avg", "ops")
+        return YSpec("Throughput", resolve_op(parts[0] if parts else None, "Total"), "Avg", "ops")
 
     if name == "memory":
         if len(parts) > 1:
             raise ValueError(f"invalid y-axis specification: {spec}")
-        return YSpec("Memory", parts[0] if parts else "Used", "Total", "bytes")
+        return YSpec("Memory", resolve_op(parts[0] if parts else None, "Used"), "Total", "bytes")
 
     if name == "latency":
-        op, quantile = "Total", None
+        op, quantile = None, None
         for part in parts:
             if is_number(part):
                 quantile = part
@@ -328,7 +352,7 @@ def parse_y_spec(
             raise ValueError(
                 "specify a percentile (e.g., latency:0.99), use -x percentile, or use --kind box"
             )
-        return YSpec("Latency", op, quantile, "time")
+        return YSpec("Latency", resolve_op(op, "Total"), quantile, "time")
 
     raise ValueError(f"unknown metric: {name} (use throughput, latency, or memory)")
 
@@ -457,10 +481,13 @@ def select_metric(
     df: pd.DataFrame,
     y: YSpec,
 ) -> pd.DataFrame:
-    """Select rows of the given metric."""
-    df = df[(df["metric"] == y.metric) & (df["op"] == y.op)]
+    """Select rows of the given metric (and all operations if `y.op` is None)."""
+    mask = df["metric"] == y.metric
+    if y.op is not None:
+        mask &= df[OP] == y.op
+    df = df[mask]
     if df.empty:
-        raise ValueError(f"no results with metric={y.metric} and op={y.op}")
+        raise ValueError(f"no results with metric={y.metric} and op={y.op or 'any'}")
 
     quantiles = pd.to_numeric(df["stat"], errors="coerce")
     if y.stat is None:
@@ -471,7 +498,7 @@ def select_metric(
         df = df[df["stat"] == y.stat]
     if df.empty:
         raise ValueError(f"no results with stat={y.stat}")
-    return df.drop(columns=METRIC_COLUMNS)
+    return df.drop(columns=[c for c in METRIC_COLUMNS if c != OP or y.op is not None])
 
 
 def apply_conditions(
@@ -554,6 +581,23 @@ def order_series(
     return ordered + others, styles
 
 
+def order_x_values(
+    values: list[Any],
+    x: str,
+    conditions: list[str],
+) -> list[Any]:
+    """Order x values in ascending order, but operations as listed by `--where op=...`.
+
+    Operations not listed (i.e., without `--where op=...`) follow in order of appearance in
+    the input files.
+    """
+    if x != OP:
+        return sorted(values)
+    listed = [v for c in conditions if c.startswith(f"{OP}=") for v in c[len(OP) + 1 :].split(",")]
+    ordered = [v for v in dict.fromkeys(listed) if v in values]
+    return ordered + [v for v in values if v not in ordered]
+
+
 def display_name(
     value: Any,
     names: dict[Any, str],
@@ -620,7 +664,7 @@ def plot(
     # place x values on numeric or categorical positions
     is_dist = args.x == PERCENTILE
     is_box = args.kind == "box"
-    x_values = sorted(data[args.x].unique())
+    x_values = order_x_values(list(data[args.x].unique()), args.x, args.where)
     x_styles = None  # styles for each x value if bars/boxes are colored by x values
     if args.kind in ("bar", "box") and args.series is None:
         # use the same colors as series (e.g., `-x impl`)
@@ -648,7 +692,7 @@ def plot(
 
         if is_box:
             offset = (i - (len(series_values) - 1) / 2) * bar_width
-            x_list = sorted(sub[args.x].unique())
+            x_list = [v for v in x_values if (sub[args.x] == v).any()]
             color, hatch = FILL_COLORS[k % len(FILL_COLORS)], HATCHES[k % len(HATCHES)]
             boxes = ax.bxp(
                 [box_stats(sub[sub[args.x] == v], args.box_quantiles) for v in x_list],
@@ -778,10 +822,13 @@ def parse_args(
         "-y",
         required=True,
         help="a metric: throughput[:OP], latency[:OP]:QUANTILE, latency[:OP] (with -x "
-        "percentile), or memory[:Used|Allocated] (OP defaults to Total)",
+        "percentile), or memory[:Used|Allocated] (OP defaults to Total; omit it if -x or "
+        f"--series is '{OP}')",
     )
     parser.add_argument(
-        "-x", required=True, help=f"a column for the x-axis (e.g., thread, skew, {PERCENTILE})"
+        "-x",
+        required=True,
+        help=f"a column for the x-axis (e.g., thread, skew, {OP}, {PERCENTILE})",
     )
     parser.add_argument(
         "--series", default="impl", help="a column for each line/bar (default: impl; 'none')"
@@ -877,7 +924,7 @@ def main(
     args = parse_args(argv)
     try:
         setup_fonts()
-        y = parse_y_spec(args.y, args.x, args.kind)
+        y = parse_y_spec(args.y, args.x, args.kind, OP in (args.x, args.series))
         labels = {}
         if args.labels is not None:
             labels = yaml.safe_load(args.labels.read_text()) or {}

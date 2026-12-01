@@ -92,6 +92,10 @@ pipenv run python plot.py results.csv -y latency -x percentile \
 pipenv run python plot.py results.csv -y latency -x thread --kind box \
   --where write_ratio=0.05 skew=1.0 -o latency_box.pdf
 
+# latency box plots for each operation (listed in order of `--where op=...`)
+pipenv run python plot.py results.csv -y latency -x op --kind box \
+  --where thread=8 write_ratio=0.05 skew=1.0 op=Read,Update -o latency_box_op.pdf
+
 # one bar/box per index (colored as the legend)
 pipenv run python plot.py results.csv -y throughput -x impl --series none --kind bar \
   --where thread=8 write_ratio=0.05 skew=1.0 -o throughput_impl.pdf
@@ -103,6 +107,8 @@ Metrics for `-y`:
 - `latency[:OP]:QUANTILE`: latency at a quantile (e.g., `latency:0.999`).
 - `latency[:OP]`: latency distribution with `-x percentile` or `--kind box`.
 - `memory[:Used|Allocated]`: memory usage (requires `--mem_usage` results).
+
+To compare operations in one figure, use `op` as `-x` or `--series` and omit `OP` in `-y` (e.g., `-y latency:0.99 -x op`). Select operations by `--where op=...`, which also fixes their order on the x-axis; otherwise, they appear in order of the input files (including `Total`).
 
 If some columns other than `-x` and `--series` still have multiple values, `plot.py` reports them; fix them by `--where` (e.g., `--where impl=b-tree,yakushima thread=8`).
 
