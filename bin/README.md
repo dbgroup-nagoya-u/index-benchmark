@@ -10,6 +10,7 @@
     - [Basic Usage](#basic-usage)
     - [Throughput](#throughput)
     - [Latency](#latency)
+    - [Metrics on Both Axes](#metrics-on-both-axes)
     - [Sharing Legends among Figures](#sharing-legends-among-figures)
     - [Display Names](#display-names)
     - [Figure Styles](#figure-styles)
@@ -154,6 +155,17 @@ pipenv run python plot.py results.csv -o latency_box_op.pdf \
   --where thread=8 write_ratio=0.05 skew=1.0 op=Read,Update
 ```
 
+### Metrics on Both Axes
+
+To compare two metrics like recall/latency curves of approximate nearest neighbor search, specify metrics for both `-x` and `-y` in the same format, and give a column to `--along`. Points of each series are connected in ascending order of the `--along` column, and `--annotate` writes its values beside the points. With `--along`, `--logx` uses a log10-scale x-axis.
+
+```bash
+# read/update throughput of each index over the number of threads
+pipenv run python plot.py results.csv -o rw_throughput.pdf \
+  -x throughput:Read -y throughput:Update --along thread --annotate \
+  --where write_ratio=0.05 skew=1.0
+```
+
 ### Sharing Legends among Figures
 
 Output figures without legends and a legend in one row separately, and then arrange them in a paper.
@@ -181,6 +193,7 @@ series:
   yakushima: Yakushima
 axis:
   thread: Number of threads
+  x: Read throughput  # the x-axis label of a metric with `--along` (without units)
   y: Throughput  # the y-axis label without units
 ```
 

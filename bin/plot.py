@@ -34,6 +34,10 @@ Examples:
   # latency box plots for each operation (listed in order of `--where op=...`)
   plot.py results.csv -y latency -x op --kind box --where thread=8 op=Read,Update -o fig.pdf
 
+  # read/update throughput of each index connected in order of the number of threads
+  plot.py results.csv -x throughput:Read -y throughput:Update --along thread --annotate \
+    --where write_ratio=0.05 skew=1.0 -o fig.pdf
+
   # only a legend shared among figures (use `--legend none` for each figure)
   plot.py results.csv -y throughput -x thread --where write_ratio=0.05 skew=1.0 \
     --legend-only -o legend.pdf
@@ -65,6 +69,7 @@ from fontTools.ttLib import TTFont, newTable  # noqa: E402
 from matplotlib import colors as mcolors  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 
 ################################################################################
 # Constants
@@ -121,6 +126,10 @@ COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#00
 MARKERS = ["o", "s", "^", "D", "v", "x", "+", "*"]
 LINESTYLES = ["-", "--", "-.", ":"]
 HATCHES = ["", "//", "\\\\", "xx", "..", "--", "++", "oo"]
+
+# a font size of values annotated to points and margins of axes for them (`--annotate`)
+ANNOTATION_FONTSIZE = 6
+ANNOTATION_MARGIN = 0.08
 
 # the ratio of COLORS in filling bars and boxes (the rest is white) to lighten them
 FILL_RATIO = 0.8
@@ -275,11 +284,11 @@ def convert_to_truetype(
 
 
 @dataclass
-class YSpec:
-    """A metric to be plotted on the y-axis."""
+class MetricSpec:
+    """A metric to be plotted on the y-axis (or the x-axis with `--along`)."""
 
     metric: str  # a value in the `metric` column
-    op: str | None  # a value in the `op` column (None if `op` is used as -x/--series)
+    op: str | None  # a value in the `op` column (None if `op` is used as a key column)
     stat: str | None  # a value in the `stat` column (None for latency distribution)
     unit: str  # a key of UNITS
 
@@ -298,16 +307,19 @@ class YSpec:
         return f"P{format_percent(float(self.stat))} {prefix}latency"
 
 
-def parse_y_spec(
+def parse_metric_spec(
     spec: str,
-    x: str,
+    x: str | None,
     kind: str,
     op_as_key: bool,
-) -> YSpec:
-    """Parse a y-axis specification such as `throughput:Read` or `latency:Read:0.99`.
+    option: str = "-y",
+) -> MetricSpec:
+    """Parse a metric specification such as `throughput:Read` or `latency:Read:0.99`.
 
-    If `op_as_key` is true (i.e., `op` is used as -x or --series), the specification must
-    not include an operation, and the `op` column is not filtered.
+    `x` is a column for the x-axis, or None if metrics are plotted on both axes (`--along`).
+    If `op_as_key` is true (i.e., `op` is used as a key column such as -x or --series), the
+    specification must not include an operation, and the `op` column is not filtered.
+    `option` is the name of the CLI option for error messages.
     """
     name, *parts = spec.split(":")
     name = name.lower()
@@ -319,18 +331,22 @@ def parse_y_spec(
         if not op_as_key:
             return default if op is None else op
         if op is not None:
-            raise ValueError(f"do not specify an operation in -y when -x or --series is '{OP}'")
+            raise ValueError(
+                f"do not specify an operation in {option} when '{OP}' is used as a key column"
+            )
         return None
 
     if name == "throughput":
         if len(parts) > 1:
-            raise ValueError(f"invalid y-axis specification: {spec}")
-        return YSpec("Throughput", resolve_op(parts[0] if parts else None, "Total"), "Avg", "ops")
+            raise ValueError(f"invalid metric specification in {option}: {spec}")
+        op = resolve_op(parts[0] if parts else None, "Total")
+        return MetricSpec("Throughput", op, "Avg", "ops")
 
     if name == "memory":
         if len(parts) > 1:
-            raise ValueError(f"invalid y-axis specification: {spec}")
-        return YSpec("Memory", resolve_op(parts[0] if parts else None, "Used"), "Total", "bytes")
+            raise ValueError(f"invalid metric specification in {option}: {spec}")
+        op = resolve_op(parts[0] if parts else None, "Used")
+        return MetricSpec("Memory", op, "Total", "bytes")
 
     if name == "latency":
         op, quantile = None, None
@@ -340,21 +356,24 @@ def parse_y_spec(
             else:
                 op = part
         if len(parts) > 2:
-            raise ValueError(f"invalid y-axis specification: {spec}")
-        if kind == "box":
+            raise ValueError(f"invalid metric specification in {option}: {spec}")
+        if x is None:
+            if quantile is None:
+                raise ValueError(f"specify a percentile in {option} (e.g., latency:0.99)")
+        elif kind == "box":
             if x == PERCENTILE:
                 raise ValueError("box plots cannot use 'percentile' as the x-axis")
             if quantile is not None:
-                raise ValueError("do not specify a percentile in -y for box plots")
+                raise ValueError(f"do not specify a percentile in {option} for box plots")
         elif x == PERCENTILE and quantile is not None:
-            raise ValueError("do not specify a percentile in -y when -x is 'percentile'")
+            raise ValueError(f"do not specify a percentile in {option} when -x is 'percentile'")
         elif x != PERCENTILE and quantile is None:
             raise ValueError(
                 "specify a percentile (e.g., latency:0.99), use -x percentile, or use --kind box"
             )
-        return YSpec("Latency", resolve_op(op, "Total"), quantile, "time")
+        return MetricSpec("Latency", resolve_op(op, "Total"), quantile, "time")
 
-    raise ValueError(f"unknown metric: {name} (use throughput, latency, or memory)")
+    raise ValueError(f"unknown metric in {option}: {name} (use throughput, latency, or memory)")
 
 
 def parse_box_quantiles(
@@ -479,7 +498,7 @@ def load_results(
 
 def select_metric(
     df: pd.DataFrame,
-    y: YSpec,
+    y: MetricSpec,
 ) -> pd.DataFrame:
     """Select rows of the given metric (and all operations if `y.op` is None)."""
     mask = df["metric"] == y.metric
@@ -559,6 +578,22 @@ def aggregate(
     return result
 
 
+def prepare_data(
+    df: pd.DataFrame,
+    spec: MetricSpec,
+    keys: list[str],
+    args: argparse.Namespace,
+) -> pd.DataFrame:
+    """Select results of a metric, filter them by conditions, and aggregate them by keys."""
+    df = select_metric(df, spec)
+    df = apply_conditions(df, args.where)
+    for key in keys:
+        if key not in df.columns:
+            raise ValueError(f"unknown column: {key} (columns: {list(df.columns)})")
+    check_conditions(df, keys)
+    return aggregate(df, keys, args.agg)
+
+
 ################################################################################
 # Plotting
 ################################################################################
@@ -636,25 +671,122 @@ def box_stats(
     return {**dict(zip(keys, values, strict=True)), "fliers": []}
 
 
-def plot(
-    data: pd.DataFrame,
+def new_figure(
     args: argparse.Namespace,
-    y: YSpec,
-    labels: dict[str, dict[Any, str]],
-) -> None:
-    """Draw a figure and save it as a PDF file."""
+) -> tuple[Any, Any]:
+    """Create a figure with a single axes."""
     plt.rcParams.update(STYLE)
     width = parse_length(args.width)
     height = parse_length(args.height) if args.height else width * args.aspect
-    fig, ax = plt.subplots(figsize=(width, height))
+    return plt.subplots(figsize=(width, height))
 
-    series_labels = labels.get("series", {})
+
+def assign_series(
+    data: pd.DataFrame,
+    args: argparse.Namespace,
+    series_labels: dict[Any, str],
+) -> tuple[pd.DataFrame, str, list[Any], list[int]]:
+    """Return data with a series column, the column name, and ordered series with styles."""
     if args.series is None:
         data = data.assign(_series="")
         series_col = "_series"
     else:
         series_col = args.series
     series_values, style_ids = order_series(list(data[series_col].unique()), series_labels)
+    return data, series_col, series_values, style_ids
+
+
+def line_style(
+    style: int,
+) -> dict[str, Any]:
+    """Return keyword arguments of `errorbar` for lines with a given style."""
+    color = COLORS[style % len(COLORS)]
+    return {
+        "color": color,
+        "marker": MARKERS[style % len(MARKERS)],
+        "linestyle": LINESTYLES[style % len(LINESTYLES)],
+        "markerfacecolor": "none" if style % 2 else color,
+        "elinewidth": 0.6,
+        "capsize": 1.5,
+    }
+
+
+def error_bars(
+    data: pd.DataFrame,
+    cols: tuple[str, str, str, str],
+    method: str,
+) -> Any:
+    """Return error bars of values in `cols` (value, std, min, and max columns)."""
+    value, std, low, high = cols
+    if method == "std":
+        return data[std]
+    if method == "minmax":
+        return [data[value] - data[low], data[high] - data[value]]
+    return None
+
+
+def set_limits(
+    ax: Any,
+    args: argparse.Namespace,
+    logx: bool,
+    logy: bool,
+    zero_x: bool,
+) -> None:
+    """Set scales and limits of axes (the minimum is zero for linear axes by default)."""
+    if logx:
+        ax.set_xscale("log", base=2 if args.along is None else 10)
+    elif zero_x and args.xmin is None:
+        ax.set_xlim(left=0)
+    if args.xmin is not None or args.xmax is not None:
+        ax.set_xlim(args.xmin, args.xmax)
+
+    if logy:
+        ax.set_yscale("log")
+    elif args.ymin is None:
+        ax.set_ylim(bottom=0)
+    if args.ymin is not None or args.ymax is not None:
+        ax.set_ylim(args.ymin, args.ymax)
+
+
+def save_figure(
+    fig: Any,
+    ax: Any,
+    args: argparse.Namespace,
+    series_count: int,
+    proxies: list[Patch],
+) -> None:
+    """Draw a legend and save a figure as a PDF file."""
+    handles, texts = ax.get_legend_handles_labels()
+    if proxies:
+        handles, texts = proxies, [p.get_label() for p in proxies]
+    if args.legend_only:
+        # output only a legend in one row to share it among figures
+        plt.close(fig)
+        fig = plt.figure()
+        fig.legend(handles, texts, loc="center", ncol=args.legend_ncol or len(handles))
+    elif args.series is not None and args.legend != "none":
+        if args.legend == "top":
+            ncol = args.legend_ncol or min(series_count, 4)
+            fig.legend(handles, texts, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=ncol)
+            fig.tight_layout(pad=0.1)
+        else:
+            ax.legend(handles, texts, loc=args.legend, ncol=args.legend_ncol or 1)
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(args.output)
+    plt.close(fig)
+
+
+def plot(
+    data: pd.DataFrame,
+    args: argparse.Namespace,
+    y: MetricSpec,
+    labels: dict[str, dict[Any, str]],
+) -> None:
+    """Draw a figure with a column on the x-axis and save it as a PDF file."""
+    fig, ax = new_figure(args)
+    series_labels = labels.get("series", {})
+    data, series_col, series_values, style_ids = assign_series(data, args, series_labels)
 
     # scale values by a unit
     factor, unit = choose_unit(y.unit, data["y"].max(), args.y_unit)
@@ -684,11 +816,7 @@ def plot(
         sub["pos"] = sub[args.x].map(position)
         sub = sub.sort_values("pos")
         label = display_name(s, series_labels)
-        yerr = None
-        if args.error_bar == "std":
-            yerr = sub["std"]
-        elif args.error_bar == "minmax":
-            yerr = [sub["y"] - sub["min"], sub["max"] - sub["y"]]
+        yerr = error_bars(sub, ("y", "std", "min", "max"), args.error_bar)
 
         if is_box:
             offset = (i - (len(series_values) - 1) / 2) * bar_width
@@ -737,23 +865,12 @@ def plot(
                 for v, j in zip(x_values, x_styles, strict=True):
                     proxies.append(make_patch(j, display_name(v, series_labels)))
         else:
-            ax.errorbar(
-                sub["pos"],
-                sub["y"],
-                yerr=yerr,
-                label=label,
-                color=COLORS[k % len(COLORS)],
-                marker=MARKERS[k % len(MARKERS)],
-                linestyle=LINESTYLES[k % len(LINESTYLES)],
-                markerfacecolor="none" if k % 2 else COLORS[k % len(COLORS)],
-                elinewidth=0.6,
-                capsize=1.5,
-            )
+            ax.errorbar(sub["pos"], sub["y"], yerr=yerr, label=label, **line_style(k))
 
-    # x-axis
+    # axes
     logx = bool(args.logx) and numeric_x and not is_dist
-    if logx:
-        ax.set_xscale("log", base=2)
+    logy = args.logy if args.logy is not None else (is_dist or is_box)
+    set_limits(ax, args, logx, logy, zero_x=False)
     if is_dist:
         ticks = [0.5] + [1 - 10**-k for k in range(1, 7) if 1 - 10**-k <= max(x_values) + 1e-9]
         ax.set_xticks([-math.log10(1 - q) for q in ticks])
@@ -765,17 +882,8 @@ def plot(
         )
         if logx:
             ax.minorticks_off()
-    if args.kind in ("bar", "box"):
+    if args.kind in ("bar", "box") and args.xmin is None and args.xmax is None:
         ax.set_xlim(-0.5, len(x_values) - 0.5)
-
-    # y-axis
-    logy = args.logy if args.logy is not None else (is_dist or is_box)
-    if logy:
-        ax.set_yscale("log")
-    elif args.ymin is None:
-        ax.set_ylim(bottom=0)
-    if args.ymin is not None or args.ymax is not None:
-        ax.set_ylim(args.ymin, args.ymax)
     ax.grid(axis="y", which="major")
     ax.set_axisbelow(True)
 
@@ -783,25 +891,73 @@ def plot(
     axis_labels = {**DEFAULT_AXIS_LABELS, **labels.get("axis", {})}
     ax.set_xlabel(args.xlabel or axis_labels.get(args.x, args.x))
     ax.set_ylabel(args.ylabel or f"{axis_labels.get('y', y.label())} [{unit}]")
-    handles, texts = ax.get_legend_handles_labels()
-    if proxies:
-        handles, texts = proxies, [p.get_label() for p in proxies]
-    if args.legend_only:
-        # output only a legend in one row to share it among figures
-        plt.close(fig)
-        fig = plt.figure()
-        fig.legend(handles, texts, loc="center", ncol=args.legend_ncol or len(handles))
-    elif args.series is not None and args.legend != "none":
-        if args.legend == "top":
-            ncol = args.legend_ncol or min(len(series_values), 4)
-            fig.legend(handles, texts, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=ncol)
-            fig.tight_layout(pad=0.1)
-        else:
-            ax.legend(handles, texts, loc=args.legend, ncol=args.legend_ncol or 1)
+    save_figure(fig, ax, args, len(series_values), proxies)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output)
-    plt.close(fig)
+
+def plot_parametric(
+    data: pd.DataFrame,
+    args: argparse.Namespace,
+    x: MetricSpec,
+    y: MetricSpec,
+    labels: dict[str, dict[Any, str]],
+) -> None:
+    """Draw a figure with metrics on both axes and save it as a PDF file.
+
+    Points of each series are connected in ascending order of the `--along` column (e.g.,
+    the number of threads) like recall/latency curves of approximate nearest neighbor search.
+    """
+    fig, ax = new_figure(args)
+    series_labels = labels.get("series", {})
+    data, series_col, series_values, style_ids = assign_series(data, args, series_labels)
+
+    # scale values by units
+    x_cols, y_cols = ("x", "x_std", "x_min", "x_max"), ("y", "std", "min", "max")
+    x_factor, x_unit = choose_unit(x.unit, data["x"].max(), args.x_unit)
+    y_factor, y_unit = choose_unit(y.unit, data["y"].max(), args.y_unit)
+    for cols, factor in ((x_cols, x_factor), (y_cols, y_factor)):
+        for col in cols:
+            data[col] = data[col] / factor
+
+    for s, k in zip(series_values, style_ids, strict=True):
+        sub = data[data[series_col] == s].sort_values(args.along)
+        style = line_style(k)
+        ax.errorbar(
+            sub["x"],
+            sub["y"],
+            xerr=error_bars(sub, x_cols, args.error_bar),
+            yerr=error_bars(sub, y_cols, args.error_bar),
+            label=display_name(s, series_labels),
+            **style,
+        )
+        if args.annotate:
+            for v, px, py in zip(sub[args.along], sub["x"], sub["y"], strict=True):
+                ax.annotate(
+                    format_value(v),
+                    (px, py),
+                    xytext=(2, 2),
+                    textcoords="offset points",
+                    fontsize=ANNOTATION_FONTSIZE,
+                    color=style["color"],
+                )
+
+    # axes (with margins to keep annotations inside them)
+    if args.annotate:
+        ax.margins(ANNOTATION_MARGIN)
+    set_limits(ax, args, bool(args.logx), bool(args.logy), zero_x=True)
+    for axis, log in ((ax.xaxis, args.logx), (ax.yaxis, args.logy)):
+        if log:
+            # put ticks at 1, 2, and 5 times powers of 10 without exponents
+            axis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+            axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+            axis.set_minor_formatter(NullFormatter())
+    ax.grid(which="major")
+    ax.set_axisbelow(True)
+
+    # labels and a legend
+    axis_labels = {**DEFAULT_AXIS_LABELS, **labels.get("axis", {})}
+    ax.set_xlabel(args.xlabel or f"{axis_labels.get('x', x.label())} [{x_unit}]")
+    ax.set_ylabel(args.ylabel or f"{axis_labels.get('y', y.label())} [{y_unit}]")
+    save_figure(fig, ax, args, len(series_values), [])
 
 
 ################################################################################
@@ -822,16 +978,28 @@ def parse_args(
         "-y",
         required=True,
         help="a metric: throughput[:OP], latency[:OP]:QUANTILE, latency[:OP] (with -x "
-        "percentile), or memory[:Used|Allocated] (OP defaults to Total; omit it if -x or "
-        f"--series is '{OP}')",
+        "percentile), or memory[:Used|Allocated] (OP defaults to Total; omit it if -x, "
+        f"--series, or --along is '{OP}')",
     )
     parser.add_argument(
         "-x",
         required=True,
-        help=f"a column for the x-axis (e.g., thread, skew, {OP}, {PERCENTILE})",
+        help=f"a column for the x-axis (e.g., thread, skew, {OP}, {PERCENTILE}), or a metric "
+        "in the same format as -y with --along",
     )
     parser.add_argument(
         "--series", default="impl", help="a column for each line/bar (default: impl; 'none')"
+    )
+    parser.add_argument(
+        "--along",
+        metavar="COLUMN",
+        help="plot metrics on both axes (-x and -y) and connect points of each series in "
+        "ascending order of this column (e.g., thread)",
+    )
+    parser.add_argument(
+        "--annotate",
+        action="store_true",
+        help="annotate points with values of the --along column",
     )
     parser.add_argument(
         "--where",
@@ -872,15 +1040,22 @@ def parse_args(
     )
     parser.add_argument("--height", help="a figure height (default: width * aspect)")
     parser.add_argument("--aspect", type=float, default=0.6, help="height / width (default: 0.6)")
-    parser.add_argument("--logx", action="store_true", help="use a log2-scale x-axis")
+    parser.add_argument(
+        "--logx",
+        action="store_true",
+        help="use a log-scale x-axis (base 2 for columns, and base 10 for metrics with --along)",
+    )
     parser.add_argument(
         "--logy",
         action=argparse.BooleanOptionalAction,
         default=None,
         help="use a log-scale y-axis (default: only for latency distribution)",
     )
+    parser.add_argument("--xmin", type=float, help="the minimum of the x-axis")
+    parser.add_argument("--xmax", type=float, help="the maximum of the x-axis")
     parser.add_argument("--ymin", type=float, help="the minimum of the y-axis")
     parser.add_argument("--ymax", type=float, help="the maximum of the y-axis")
+    parser.add_argument("--x-unit", help="a unit of the x-axis with --along (e.g., Mops/s)")
     parser.add_argument("--y-unit", help="a unit of the y-axis (e.g., Mops/s, us, MiB)")
     parser.add_argument("--xlabel", help="a label of the x-axis")
     parser.add_argument("--ylabel", help="a label of the y-axis (including units)")
@@ -901,7 +1076,7 @@ def parse_args(
     parser.add_argument(
         "--labels",
         type=Path,
-        help="a YAML file of display names: {series: {VALUE: NAME}, axis: {COLUMN|y: NAME}}",
+        help="a YAML file of display names: {series: {VALUE: NAME}, axis: {COLUMN|x|y: NAME}}",
     )
     parser.add_argument("--print-data", action="store_true", help="print aggregated data to stdout")
 
@@ -910,8 +1085,20 @@ def parse_args(
         args.series = None
     if args.legend_only and args.series is None and args.kind == "line":
         parser.error("--legend-only requires --series for line plots")
-    if args.series is not None and args.series == args.x:
-        parser.error("-x and --series must be different columns")
+    if args.along is None:
+        if args.series is not None and args.series == args.x:
+            parser.error("-x and --series must be different columns")
+        if args.annotate:
+            parser.error("--annotate requires --along")
+        if args.x_unit is not None:
+            parser.error("--x-unit requires --along")
+    else:
+        if args.kind != "line":
+            parser.error("--along supports only line plots")
+        if args.along == PERCENTILE:
+            parser.error(f"--along cannot be '{PERCENTILE}'")
+        if args.series is not None and args.series == args.along:
+            parser.error("--along and --series must be different columns")
     if args.output.suffix.lower() != ".pdf":
         parser.error("the output file must be a PDF file")
     return args
@@ -924,25 +1111,34 @@ def main(
     args = parse_args(argv)
     try:
         setup_fonts()
-        y = parse_y_spec(args.y, args.x, args.kind, OP in (args.x, args.series))
+        op_as_key = OP in (args.x, args.series, args.along)
+        series = [args.series] if args.series is not None else []
         labels = {}
         if args.labels is not None:
             labels = yaml.safe_load(args.labels.read_text()) or {}
 
         df = load_results(args.csv, args.columns)
-        df = select_metric(df, y)
-        df = apply_conditions(df, args.where)
-        keys = [args.x] + ([args.series] if args.series is not None else [])
-        for key in keys:
-            if key not in df.columns:
-                raise ValueError(f"unknown column: {key} (columns: {list(df.columns)})")
-        if args.kind == "box":
-            keys.append(PERCENTILE)
-        check_conditions(df, keys)
-        data = aggregate(df, keys, args.agg)
-        if args.print_data:
-            print(data.drop(columns="y").to_string(index=False))
-        plot(data, args, y, labels)
+        if args.along is None:
+            y = parse_metric_spec(args.y, args.x, args.kind, op_as_key)
+            keys = [args.x, *series] + ([PERCENTILE] if args.kind == "box" else [])
+            data = prepare_data(df, y, keys, args)
+            if args.print_data:
+                print(data.drop(columns="y").to_string(index=False))
+            plot(data, args, y, labels)
+        else:
+            x = parse_metric_spec(args.x, None, args.kind, op_as_key, "-x")
+            y = parse_metric_spec(args.y, None, args.kind, op_as_key)
+            keys = [args.along, *series]
+            stats = ["y", "std", "min", "max"]
+            xs = prepare_data(df, x, keys, args)[keys + stats]
+            xs = xs.rename(columns={"y": "x", "std": "x_std", "min": "x_min", "max": "x_max"})
+            ys = prepare_data(df, y, keys, args)[keys + stats]
+            data = xs.merge(ys, on=keys)
+            if data.empty:
+                raise ValueError("no results have both metrics of -x and -y")
+            if args.print_data:
+                print(data.to_string(index=False))
+            plot_parametric(data, args, x, y, labels)
     except (OSError, ValueError, yaml.YAMLError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
