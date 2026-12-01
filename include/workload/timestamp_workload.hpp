@@ -32,6 +32,7 @@
 
 // local sources
 #include "common.hpp"
+#include "workload/init_parameter.hpp"
 #include "workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
@@ -127,12 +128,7 @@ class TimestampWorkload
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-#ifdef INDEX_BENCH_USE_RDTSCP
-    unsigned int aux{};
-    const auto ts = reverse_ ^ static_cast<Key>(__rdtscp(&aux));
-#else
-    const auto ts = reverse_ ^ static_cast<Key>(Clock::now().time_since_epoch().count());
-#endif
+    const auto ts = reverse_ ^ Now();
     return {ts, sizeof(Key), ts, scan_size_};
   }
 
@@ -148,15 +144,40 @@ class TimestampWorkload
   }
 
   /**
+   * @brief Create initial entries with past timestamps at regular intervals.
+   *
+   * The last entry has the timestamp of one interval before the current one, so
+   * that the initial entries precede the ones inserted during measurement.
+   *
    * @retval 1st: The number of threads for initialization.
    * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length).
+   * @retval 3rd: Initial entries (key, payload, and key length) sorted by keys.
    */
   [[nodiscard]]
-  static auto CreateInitData()  //
+  auto CreateInitData() const  //
       -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
 
  private:
+  /*##########################################################################*
+   * Internal utilities
+   *##########################################################################*/
+
+  /**
+   * @return The current timestamp (TSC cycles if RDTSCP is used).
+   */
+  [[nodiscard]]
+  static auto
+  Now() noexcept  //
+      -> Key
+  {
+#ifdef INDEX_BENCH_USE_RDTSCP
+    unsigned int aux{};
+    return static_cast<Key>(__rdtscp(&aux));
+#else
+    return static_cast<Key>(Clock::now().time_since_epoch().count());
+#endif
+  }
+
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
@@ -172,6 +193,15 @@ class TimestampWorkload
 
   /// @brief The number of records read by each scan.
   size_t scan_size_{};
+
+  /// @brief Parameters for initializing an index.
+  InitParameter init_{};
+
+  /// @brief The number of initial entries.
+  size_t init_num_{};
+
+  /// @brief The interval between the timestamps of initial entries.
+  Key interval_{1};
 };
 
 }  // namespace dbgroup::index_bench

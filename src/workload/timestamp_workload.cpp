@@ -18,10 +18,13 @@
 #include "workload/timestamp_workload.hpp"
 
 // C++ standard libraries
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <limits>
+#include <stdexcept>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 // external libraries
@@ -29,6 +32,7 @@
 
 // local sources
 #include "common.hpp"
+#include "workload/init_parameter.hpp"
 #include "workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
@@ -59,6 +63,18 @@ TimestampWorkload::TimestampWorkload(  //
   if (const auto& scan_size = node["scan_size"]; !scan_size.IsNull()) {
     scan_size_ = scan_size.as<size_t>();
   }
+
+  // an index is empty at the beginning without initialization
+  const auto& init = workload["initialization"];
+  if (!init) return;
+  init_ = InitParameter::Load(workload);
+  init_num_ = static_cast<size_t>(init["num"].as<double>());
+  if (const auto& interval = init["interval"]; interval) {
+    interval_ = static_cast<Key>(interval.as<double>());  // accept a format like `1e3`
+  }
+  if (interval_ == 0) {
+    throw std::runtime_error{"The interval of initial timestamps must be positive."};
+  }
 }
 
 /*############################################################################*
@@ -66,10 +82,25 @@ TimestampWorkload::TimestampWorkload(  //
  *############################################################################*/
 
 auto
-TimestampWorkload::CreateInitData()  //
+TimestampWorkload::CreateInitData() const  //
     -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
 {
-  return {1, false, {}};
+  std::vector<std::tuple<Key, Payload, size_t>> entries{};
+  if (init_num_ == 0) return {1, false, std::move(entries)};
+
+  const auto now = Now();
+  if (now / interval_ < init_num_) {
+    throw std::runtime_error{"Initial timestamps underflow; reduce their number or interval."};
+  }
+  entries.reserve(init_num_);
+  for (size_t i = init_num_; i > 0; --i) {
+    const auto key = reverse_ ^ (now - (interval_ * i));
+    entries.emplace_back(key, key, sizeof(Key));
+  }
+  if (reverse_ != 0) {
+    std::ranges::reverse(entries);  // reversed timestamps are in descending order
+  }
+  return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
 }
 
 }  // namespace dbgroup::index_bench

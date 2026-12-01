@@ -7,3 +7,9 @@ operations:
   scan_size: 100
   per_thread: false
   duration: 10
+
+initialization:
+  num: 1e6
+  interval: 1
+  use_all_cores: true
+  use_bulkload: true
