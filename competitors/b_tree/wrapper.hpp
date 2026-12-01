@@ -31,23 +31,33 @@
 namespace dbgroup::index_bench
 {
 /**
- * @brief A holder of B-trees with a given lock class.
+ * @brief A holder of B-trees in a given version.
  *
- * @tparam Lock A class for locking each node.
- * @note Use `BTreeWithLock<Lock>::Type` as a competitor class template.
+ * @tparam BTree A class template of B-trees (e.g., `::dbgroup::index::b_tree::BTree`).
+ * @note Use `BTreeFamily<BTree>::WithLock<Lock>::Type` as a competitor class
+ * template. Other versions of B-trees are renamed into different namespaces
+ * (see `competitors/b_tree/competitor.cmake`).
  */
-template <::dbgroup::lock::OptimisticallyLockable Lock>
-struct BTreeWithLock {
+template <template <class, class, class, class, ::dbgroup::lock::OptimisticallyLockable, class>
+          class BTree>
+struct BTreeFamily {
   /**
-   * @brief A B-tree using the given lock class.
+   * @brief A holder of B-trees with a given lock class.
    *
-   * @tparam Key A class of stored keys.
-   * @tparam Payload A class of stored payloads.
-   * @tparam Comp A comparator class for keys.
+   * @tparam Lock A class for locking each node.
    */
-  template <class Key, class Payload, class Comp = std::less<Key>>
-  using Type =
-      ::dbgroup::index::b_tree::BTree<Key, Payload, Comp, ::dbgroup::memory::EpochBasedGC<>, Lock>;
+  template <::dbgroup::lock::OptimisticallyLockable Lock>
+  struct WithLock {
+    /**
+     * @brief A B-tree using the given lock class.
+     *
+     * @tparam Key A class of stored keys.
+     * @tparam Payload A class of stored payloads.
+     * @tparam Comp A comparator class for keys.
+     */
+    template <class Key, class Payload, class Comp = std::less<Key>>
+    using Type = BTree<Key, Payload, Comp, ::dbgroup::memory::EpochBasedGC<>, Lock, Payload>;
+  };
 };
 
 }  // namespace dbgroup::index_bench
