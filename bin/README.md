@@ -2,7 +2,17 @@
 
 - [Configuration](#configuration)
 - [Measuring Performance](#measuring-performance)
+    - [With a Workload File](#with-a-workload-file)
+    - [Over Parameters](#over-parameters)
+    - [Rows of Results](#rows-of-results)
+    - [Binding CPUs and Memory](#binding-cpus-and-memory)
 - [Plotting Results](#plotting-results)
+    - [Basic Usage](#basic-usage)
+    - [Throughput](#throughput)
+    - [Latency](#latency)
+    - [Sharing Legends among Figures](#sharing-legends-among-figures)
+    - [Display Names](#display-names)
+    - [Figure Styles](#figure-styles)
 
 ## Configuration
 
@@ -77,28 +87,9 @@ Specify a metric (`-y`), an x-axis (`-x`), and conditions (`--where`) for the ot
 
 ```bash
 # throughput over the number of threads
-pipenv run python plot.py results.csv -y throughput -x thread --logx \
-  --where write_ratio=0.05 skew=1.0 -o throughput.pdf
-
-# P99 latency of read operations over skew parameters as a bar chart
-pipenv run python plot.py results.csv -y latency:Read:0.99 -x skew --kind bar \
-  --where thread=8 write_ratio=0.05 -o p99_read.pdf
-
-# latency distribution
-pipenv run python plot.py results.csv -y latency -x percentile \
-  --where thread=8 write_ratio=0.05 skew=1.0 -o latency_dist.pdf
-
-# latency box plots (whiskers: P0.01/P99.99, box: P25/P75, line: P50)
-pipenv run python plot.py results.csv -y latency -x thread --kind box \
-  --where write_ratio=0.05 skew=1.0 -o latency_box.pdf
-
-# latency box plots for each operation (listed in order of `--where op=...`)
-pipenv run python plot.py results.csv -y latency -x op --kind box \
-  --where thread=8 write_ratio=0.05 skew=1.0 op=Read,Update -o latency_box_op.pdf
-
-# one bar/box per index (colored as the legend)
-pipenv run python plot.py results.csv -y throughput -x impl --series none --kind bar \
-  --where thread=8 write_ratio=0.05 skew=1.0 -o throughput_impl.pdf
+pipenv run python plot.py results.csv -o throughput.pdf \
+  -y throughput -x thread \
+  --where write_ratio=0.05 skew=1.0
 ```
 
 Metrics for `-y`:
@@ -108,18 +99,75 @@ Metrics for `-y`:
 - `latency[:OP]`: latency distribution with `-x percentile` or `--kind box`.
 - `memory[:Used|Allocated]`: memory usage (requires `--mem_usage` results).
 
-To compare operations in one figure, use `op` as `-x` or `--series` and omit `OP` in `-y` (e.g., `-y latency:0.99 -x op`). Select operations by `--where op=...`, which also fixes their order on the x-axis; otherwise, they appear in order of the input files (including `Total`).
-
 If some columns other than `-x` and `--series` still have multiple values, `plot.py` reports them; fix them by `--where` (e.g., `--where impl=b-tree,yakushima thread=8`).
+
+### Throughput
+
+```bash
+# throughput over the number of threads on a log2-scale x-axis
+pipenv run python plot.py results.csv -o throughput_logx.pdf \
+  -y throughput -x thread --logx \
+  --where write_ratio=0.05 skew=1.0
+
+# update throughput over the number of threads
+pipenv run python plot.py results.csv -o throughput_update.pdf \
+  -y throughput:Update -x thread \
+  --where write_ratio=0.05 skew=1.0
+
+# throughput over skew parameters
+pipenv run python plot.py results.csv -o throughput_skew.pdf \
+  -y throughput -x skew \
+  --where write_ratio=0.05 thread=8
+```
+
+### Latency
+
+```bash
+# P99 latency of read operations over skew parameters
+pipenv run python plot.py results.csv -o p99_read.pdf \
+  -y latency:Read:0.99 -x skew \
+  --where thread=8 write_ratio=0.05
+
+# latency distribution of update operations
+pipenv run python plot.py results.csv -o latency_dist.pdf \
+  -y latency:Update -x percentile \
+  --where thread=8 write_ratio=0.05 skew=1.0
+```
+
+#### Box Plots
+
+Box plots show P0.01/P99.99 as whiskers, P25/P75 as boxes, and P50 as lines by default (see `--box-quantiles`).
+
+```bash
+# box plots of update latency
+pipenv run python plot.py results.csv -o latency_box.pdf \
+  --kind box -y latency:Update -x impl --series none \
+  --where thread=8 write_ratio=0.05 skew=1.0
+```
+
+To compare operations in one figure, use `op` as `-x` or `--series` and omit `OP` in `-y` (e.g., `--kind box -y latency -x op`). Select operations by `--where op=...`, which also fixes their order on the x-axis; otherwise, they appear in order of the input files (including `Total`).
+
+```bash
+# latency box plots for each operation (listed in order of `--where op=...`)
+pipenv run python plot.py results.csv -o latency_box_op.pdf \
+  --kind box -y latency -x op \
+  --where thread=8 write_ratio=0.05 skew=1.0 op=Read,Update
+```
 
 ### Sharing Legends among Figures
 
+Output figures without legends and a legend in one row separately, and then arrange them in a paper.
+
 ```bash
 # figures without legends
-pipenv run python plot.py results.csv -y throughput -x thread --legend none ... -o a.pdf
+pipenv run python plot.py results.csv -o throughput.pdf \
+  -y throughput -x thread --legend none \
+  --where write_ratio=0.05 skew=1.0
 
 # only a legend in one row
-pipenv run python plot.py results.csv -y throughput -x thread --legend-only ... -o legend.pdf
+pipenv run python plot.py results.csv -o legend.pdf \
+  -y throughput -x thread --legend-only \
+  --where write_ratio=0.05 skew=1.0
 ```
 
 ### Display Names
