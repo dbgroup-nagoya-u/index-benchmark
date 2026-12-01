@@ -12,6 +12,7 @@
     - [Latency](#latency)
     - [Metrics on Both Axes](#metrics-on-both-axes)
     - [Sharing Legends among Figures](#sharing-legends-among-figures)
+    - [Outputting Figures at Once](#outputting-figures-at-once)
     - [Display Names](#display-names)
     - [Figure Styles](#figure-styles)
 
@@ -181,6 +182,57 @@ pipenv run python plot.py results.csv -o legend.pdf \
   -y throughput -x thread --legend-only \
   --where write_ratio=0.05 skew=1.0
 ```
+
+### Outputting Figures at Once
+
+A YAML file given by `--config` lists figures to output them at once (e.g., after measuring performance again). Each key is an option name without leading hyphens (`-` replaced by `_`), and top-level options are shared among figures.
+
+```yaml
+# figures.yaml (paths are relative to this file)
+csv: results.csv  # a list for multiple files
+labels: labels.yaml
+legend: none
+where: {write_ratio: 0.05}
+
+figures:
+  - output: fig/throughput_skew{skew}.pdf
+    y: throughput
+    x: thread
+    logx: true
+    foreach:
+      skew: [0.0, 1.0]
+  - output: fig/p99_{op}.pdf
+    y: latency:{op}:0.99
+    x: thread
+    where: {skew: 1.0}
+    foreach:
+      op: [Read, Update]
+  - output: fig/latency_box_op.pdf
+    kind: box
+    y: latency
+    x: op
+    where: {thread: 8, skew: 1.0, op: [Read, Update]}
+  - output: fig/legend.pdf
+    y: throughput
+    x: thread
+    where: {skew: 1.0}
+    legend_only: true
+```
+
+```bash
+# output all figures
+pipenv run python plot.py --config figures.yaml
+
+# output only figures whose output paths contain any of given texts
+pipenv run python plot.py --config figures.yaml --only p99 legend
+```
+
+- Options of each figure override top-level ones, except that conditions of `where` are concatenated.
+- `where` is a list of conditions (e.g., `[thread=8, "op=Read,Update"]`) or a mapping from columns to values (e.g., `{thread: 8, op: [Read, Update]}`). Quote conditions with commas in a flow sequence, because YAML splits them.
+- `true` gives a flag (e.g., `logx: true`), and `false` disables it (e.g., `logy: false` for `--no-logy`).
+- `foreach` maps columns to values, and a figure is output for each combination of them. The output path must embed all the columns (e.g., `{skew}`).
+- Values of `foreach` are also embedded in `x` and `y` if they have placeholders (e.g., `latency:{op}:0.99` for `op`); otherwise, they are added to `where` as conditions.
+- All figures are output again for each run. Failed figures are reported at the end without stopping the others.
 
 ### Display Names
 

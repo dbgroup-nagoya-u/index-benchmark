@@ -41,15 +41,20 @@ Examples:
   # only a legend shared among figures (use `--legend none` for each figure)
   plot.py results.csv -y throughput -x thread --where write_ratio=0.05 skew=1.0 \
     --legend-only -o legend.pdf
+
+  # all figures in a config file (see README.md for its format)
+  plot.py --config figures.yaml
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import math
 import os
 import re
+import string
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -323,6 +328,8 @@ def parse_metric_spec(
     """
     name, *parts = spec.split(":")
     name = name.lower()
+    if kind == "box" and name != "latency":
+        raise ValueError(f"box plots support only latency (-y latency[:OP]), not {name}")
 
     def resolve_op(
         op: str | None,
@@ -965,25 +972,32 @@ def plot_parametric(
 ################################################################################
 
 
-def parse_args(
-    argv: list[str],
-) -> argparse.Namespace:
-    """Parse command line arguments."""
+def build_parser() -> argparse.ArgumentParser:
+    """Build a parser of command line arguments."""
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("csv", nargs="+", type=Path, help="CSV files of benchmark results")
-    parser.add_argument("-o", "--output", type=Path, required=True, help="an output PDF file")
+    parser.add_argument("csv", nargs="*", type=Path, help="CSV files of benchmark results")
+    parser.add_argument("-o", "--output", type=Path, help="an output PDF file")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help="a YAML file of figures to output them at once instead of the other arguments",
+    )
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        metavar="TEXT",
+        help="output only figures whose output paths contain any of the texts (with --config)",
+    )
     parser.add_argument(
         "-y",
-        required=True,
         help="a metric: throughput[:OP], latency[:OP]:QUANTILE, latency[:OP] (with -x "
-        "percentile), or memory[:Used|Allocated] (OP defaults to Total; omit it if -x, "
-        f"--series, or --along is '{OP}')",
+        "percentile or --kind box), or memory[:Used|Allocated] (OP defaults to Total; omit it "
+        f"if -x, --series, or --along is '{OP}')",
     )
     parser.add_argument(
         "-x",
-        required=True,
         help=f"a column for the x-axis (e.g., thread, skew, {OP}, {PERCENTILE}), or a metric "
         "in the same format as -y with --along",
     )
@@ -1079,8 +1093,36 @@ def parse_args(
         help="a YAML file of display names: {series: {VALUE: NAME}, axis: {COLUMN|x|y: NAME}}",
     )
     parser.add_argument("--print-data", action="store_true", help="print aggregated data to stdout")
+    return parser
 
+
+def parse_args(
+    argv: list[str],
+) -> argparse.Namespace:
+    """Parse command line arguments."""
+    parser = build_parser()
     args = parser.parse_args(argv)
+    if args.config is not None:
+        given = [
+            name
+            for name, value in vars(args).items()
+            if name not in ("config", "only")
+            and value not in (None, [])  # nargs="*" gives [] instead of the default None
+            and value != parser.get_default(name)
+        ]
+        if given:
+            parser.error(f"--config cannot be used with other arguments: {', '.join(given)}")
+        return args
+    if args.only is not None:
+        parser.error("--only requires --config")
+    missing = [
+        name
+        for name, value in (("csv", args.csv), ("-o", args.output), ("-x", args.x), ("-y", args.y))
+        if not value
+    ]
+    if missing:
+        parser.error(f"the following arguments are required: {', '.join(missing)}")
+
     if args.series.lower() == "none":
         args.series = None
     if args.legend_only and args.series is None and args.kind == "line":
@@ -1104,6 +1146,232 @@ def parse_args(
     return args
 
 
+def output_figure(
+    args: argparse.Namespace,
+    cache: dict[Any, pd.DataFrame],
+) -> None:
+    """Output a figure specified by parsed arguments (loaded results are cached)."""
+    op_as_key = OP in (args.x, args.series, args.along)
+    series = [args.series] if args.series is not None else []
+    labels = {}
+    if args.labels is not None:
+        labels = yaml.safe_load(args.labels.read_text()) or {}
+
+    cache_key = (tuple(args.csv), tuple(args.columns or []))
+    if cache_key not in cache:
+        cache[cache_key] = load_results(args.csv, args.columns)
+    df = cache[cache_key]
+    if args.along is None:
+        y = parse_metric_spec(args.y, args.x, args.kind, op_as_key)
+        keys = [args.x, *series] + ([PERCENTILE] if args.kind == "box" else [])
+        data = prepare_data(df, y, keys, args)
+        if args.print_data:
+            print(data.drop(columns="y").to_string(index=False))
+        plot(data, args, y, labels)
+    else:
+        x = parse_metric_spec(args.x, None, args.kind, op_as_key, "-x")
+        y = parse_metric_spec(args.y, None, args.kind, op_as_key)
+        keys = [args.along, *series]
+        stats = ["y", "std", "min", "max"]
+        xs = prepare_data(df, x, keys, args)[keys + stats]
+        xs = xs.rename(columns={"y": "x", "std": "x_std", "min": "x_min", "max": "x_max"})
+        ys = prepare_data(df, y, keys, args)[keys + stats]
+        data = xs.merge(ys, on=keys)
+        if data.empty:
+            raise ValueError("no results have both metrics of -x and -y")
+        if args.print_data:
+            print(data.to_string(index=False))
+        plot_parametric(data, args, x, y, labels)
+
+
+################################################################################
+# Config files
+################################################################################
+
+
+def as_list(
+    value: Any,
+) -> list[Any]:
+    """Return a list of a value (an empty list for None)."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def as_conditions(
+    value: Any,
+    name: str,
+) -> list[str]:
+    """Return conditions given as a list (e.g., `[thread=8]`) or a mapping (`{thread: 8}`)."""
+    if isinstance(value, dict):
+        return [
+            f"{col}={','.join(format_value(v) for v in as_list(values))}"
+            for col, values in value.items()
+        ]
+    conditions = [str(c) for c in as_list(value)]
+    for cond in conditions:
+        if "=" not in cond:
+            raise ValueError(
+                f"{name}: invalid condition '{cond}' (quote conditions with commas in a flow "
+                "sequence such as ['op=Read,Update'], or use a mapping such as "
+                "{op: [Read, Update]})"
+            )
+    return conditions
+
+
+def options_to_argv(
+    options: dict[str, Any],
+    parser: argparse.ArgumentParser,
+) -> list[str]:
+    """Convert options in a config file into command line arguments.
+
+    Keys are option names without leading hyphens (e.g., `x`, `logx`, and `legend_only`).
+    `True` gives a flag, `False` gives a negated flag (e.g., `--no-logy`) or nothing, and a
+    list gives multiple values for options such as `where` or a comma-separated value.
+    """
+    actions = {action.dest: action for action in parser._actions}  # no public API exists
+    argv = [str(v) for v in as_list(options.get("csv"))]
+    for key, value in options.items():
+        action = actions.get(key)
+        if key == "csv" or value is None:
+            continue
+        if action is None or not action.option_strings:
+            raise ValueError(f"unknown option: {key}")
+        name = f"-{key}" if len(key) == 1 else f"--{key.replace('_', '-')}"
+        if isinstance(value, bool):
+            if value:
+                argv.append(name)
+            elif isinstance(action, argparse.BooleanOptionalAction):
+                argv.append(f"--no-{key.replace('_', '-')}")
+        elif isinstance(value, list):
+            if action.nargs == "+":
+                argv += [name] + [format_value(v) for v in value] if value else []
+            else:
+                argv += [name, ",".join(format_value(v) for v in value)]
+        elif isinstance(value, dict):
+            raise ValueError(f"option '{key}' must not be a mapping")
+        else:
+            argv += [name, format_value(value)]
+    return argv
+
+
+def placeholders(
+    text: str,
+) -> set[str]:
+    """Return names of placeholders in a text (e.g., `skew` in `fig/{skew}.pdf`)."""
+    return {f for _, f, _, _ in string.Formatter().parse(text) if f is not None}
+
+
+def load_config(
+    path: Path,
+    parser: argparse.ArgumentParser,
+) -> list[tuple[str, list[str]]]:
+    """Expand a config file into pairs of output paths and command line arguments.
+
+    Top-level options are shared among figures and overridden by options of each figure,
+    except that conditions (`where`) are concatenated. `where` is a list of conditions or a
+    mapping from columns to values. `foreach` maps columns to values, and a figure is output
+    for each combination of them with the values embedded in its output path (e.g.,
+    `fig/{skew}.pdf`). A value is also embedded in metrics of `x` and `y` if they have its
+    placeholder (e.g., `latency:{op}:0.99`); otherwise, it is added to the conditions. Paths
+    of CSV files, labels, and outputs are relative to the directory of the config file.
+    """
+    config = yaml.safe_load(path.read_text())
+    if not isinstance(config, dict) or not isinstance(config.get("figures"), list):
+        raise ValueError(f"{path}: a mapping with a list of 'figures' is required")
+    base = path.parent
+    shared = {k: v for k, v in config.items() if k != "figures"}
+
+    figures = []
+    for i, figure in enumerate(config["figures"]):
+        name = f"{path}: figures[{i}]"
+        if not isinstance(figure, dict):
+            raise ValueError(f"{name} is not a mapping")
+        options = {**shared, **figure}
+        options["where"] = as_conditions(shared.get("where"), name) + as_conditions(
+            figure.get("where"), name
+        )
+        if "config" in options or "only" in options:
+            raise ValueError(f"{name} cannot have 'config' or 'only'")
+        output = options.get("output")
+        if not isinstance(output, str):
+            raise ValueError(f"{name} has no output path")
+
+        foreach = options.pop("foreach", None) or {}
+        if not isinstance(foreach, dict) or not all(isinstance(v, list) for v in foreach.values()):
+            raise ValueError(f"{name}: 'foreach' must map columns to lists of values")
+        fields = placeholders(output)
+        if fields != set(foreach):
+            raise ValueError(
+                f"{name}: placeholders in the output path ({', '.join(sorted(fields)) or 'none'}) "
+                f"must match columns of 'foreach' ({', '.join(foreach) or 'none'})"
+            )
+        metrics = {k: options[k] for k in ("x", "y") if isinstance(options.get(k), str)}
+        embedded = set().union(*(placeholders(m) for m in metrics.values()))
+        if not embedded <= set(foreach):
+            raise ValueError(
+                f"{name}: placeholders in x/y ({', '.join(sorted(embedded - set(foreach)))}) "
+                "are not columns of 'foreach'"
+            )
+
+        for combination in itertools.product(*foreach.values()):
+            values = {k: format_value(v) for k, v in zip(foreach, combination, strict=True)}
+            expanded = dict(options)
+            expanded |= {k: m.format(**values) for k, m in metrics.items()}
+            expanded["where"] = options["where"] + [
+                f"{k}={v}" for k, v in values.items() if k not in embedded
+            ]
+            expanded["output"] = str(base / output.format(**values))
+            expanded["csv"] = [str(base / p) for p in as_list(options.get("csv"))]
+            if options.get("labels") is not None:
+                expanded["labels"] = str(base / options["labels"])
+            try:
+                argv = options_to_argv(expanded, parser)
+            except ValueError as e:
+                raise ValueError(f"{name}: {e}") from e
+            figures.append((expanded["output"], argv))
+    return figures
+
+
+def output_figures(
+    args: argparse.Namespace,
+) -> int:
+    """Output figures in a config file and report failed ones."""
+    try:
+        figures = load_config(args.config, build_parser())
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+    if args.only is not None:
+        figures = [(out, argv) for out, argv in figures if any(t in out for t in args.only)]
+        if not figures:
+            print(f"ERROR: no figures match {', '.join(args.only)}", file=sys.stderr)
+            return 1
+
+    cache: dict[Any, pd.DataFrame] = {}
+    failed = []
+    for i, (output, argv) in enumerate(figures, start=1):
+        print(f"[{i}/{len(figures)}] {output}", file=sys.stderr)
+        try:
+            output_figure(parse_args(argv), cache)
+        except SystemExit:
+            failed.append(output)  # argparse has already reported the error
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            failed.append(output)
+    if failed:
+        print(f"ERROR: {len(failed)} of {len(figures)} figures failed:", file=sys.stderr)
+        for output in failed:
+            print(f"  {output}", file=sys.stderr)
+        return 1
+    return 0
+
+
+################################################################################
+# Entry point
+################################################################################
+
+
 def main(
     argv: list[str],
 ) -> int:
@@ -1111,34 +1379,13 @@ def main(
     args = parse_args(argv)
     try:
         setup_fonts()
-        op_as_key = OP in (args.x, args.series, args.along)
-        series = [args.series] if args.series is not None else []
-        labels = {}
-        if args.labels is not None:
-            labels = yaml.safe_load(args.labels.read_text()) or {}
-
-        df = load_results(args.csv, args.columns)
-        if args.along is None:
-            y = parse_metric_spec(args.y, args.x, args.kind, op_as_key)
-            keys = [args.x, *series] + ([PERCENTILE] if args.kind == "box" else [])
-            data = prepare_data(df, y, keys, args)
-            if args.print_data:
-                print(data.drop(columns="y").to_string(index=False))
-            plot(data, args, y, labels)
-        else:
-            x = parse_metric_spec(args.x, None, args.kind, op_as_key, "-x")
-            y = parse_metric_spec(args.y, None, args.kind, op_as_key)
-            keys = [args.along, *series]
-            stats = ["y", "std", "min", "max"]
-            xs = prepare_data(df, x, keys, args)[keys + stats]
-            xs = xs.rename(columns={"y": "x", "std": "x_std", "min": "x_min", "max": "x_max"})
-            ys = prepare_data(df, y, keys, args)[keys + stats]
-            data = xs.merge(ys, on=keys)
-            if data.empty:
-                raise ValueError("no results have both metrics of -x and -y")
-            if args.print_data:
-                print(data.to_string(index=False))
-            plot_parametric(data, args, x, y, labels)
+    except OSError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+    if args.config is not None:
+        return output_figures(args)
+    try:
+        output_figure(args, {})
     except (OSError, ValueError, yaml.YAMLError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
