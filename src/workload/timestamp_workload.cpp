@@ -94,8 +94,9 @@ TimestampWorkload::CreateInitData() const  //
   }
   entries.reserve(init_num_);
   for (size_t i = init_num_; i > 0; --i) {
-    const auto key = reverse_ ^ (now - (interval_ * i));
-    entries.emplace_back(key, key, sizeof(Key));
+    // use raw timestamps as payloads to keep their MSB unset (see `Payload`)
+    const auto ts = now - (interval_ * i);
+    entries.emplace_back(reverse_ ^ ts, ts, sizeof(Key));
   }
   if (reverse_ != 0) {
     std::ranges::reverse(entries);  // reversed timestamps are in descending order

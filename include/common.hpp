@@ -89,7 +89,12 @@ using UIntKey = uint64_t;
 /// @brief Using cstrings as keys.
 using StrKey = char*;
 
-/// @brief Using 64-bit integers as payloads.
+/**
+ * @brief Using 64-bit integers as payloads.
+ *
+ * @note Every payload must be less than 2^63 (i.e., its MSB must be unset)
+ * because some competitors (e.g., ARTs) use the MSB of inlined payloads.
+ */
 using Payload = uint64_t;
 
 /*############################################################################*

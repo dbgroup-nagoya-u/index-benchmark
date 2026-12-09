@@ -128,8 +128,9 @@ class TimestampWorkload
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    const auto ts = reverse_ ^ Now();
-    return {ts, sizeof(Key), ts, scan_size_};
+    // use raw timestamps as payloads to keep their MSB unset (see `Payload`)
+    const auto ts = Now();
+    return {reverse_ ^ ts, sizeof(Key), ts, scan_size_};
   }
 
   /**
