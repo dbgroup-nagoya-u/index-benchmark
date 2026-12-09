@@ -1,9 +1,16 @@
 #------------------------------------------------------------------------------#
 # Generate unit tests for competitors registered by `competitors/<name>/`
 #------------------------------------------------------------------------------#
+# NOTE: competitors registered with `NO_TEST` are skipped.
 
 get_property(INDEX_BENCH_TEST_COMPETITORS GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_NAMES)
 foreach(INDEX_BENCH_TEST_COMPETITOR IN LISTS INDEX_BENCH_TEST_COMPETITORS)
+  get_property(INDEX_BENCH_TEST_NO_TEST GLOBAL PROPERTY
+    INDEX_BENCH_COMPETITOR_${INDEX_BENCH_TEST_COMPETITOR}_NO_TEST
+  )
+  if(INDEX_BENCH_TEST_NO_TEST)
+    continue()
+  endif()
   get_property(INDEX_BENCH_TEST_HEADER GLOBAL PROPERTY
     INDEX_BENCH_COMPETITOR_${INDEX_BENCH_TEST_COMPETITOR}_HEADER
   )

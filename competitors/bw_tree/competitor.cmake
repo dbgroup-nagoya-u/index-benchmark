@@ -28,4 +28,5 @@ index_bench_add_competitor(
   CLASS   "::dbgroup::index::bw_tree::BwTree"
   LIBRARY dbgroup::bw_tree
   PAGE_SIZE
+  NO_TEST  # tested with index-fixtures in its repository
 )

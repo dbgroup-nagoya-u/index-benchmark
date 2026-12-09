@@ -54,6 +54,7 @@ function(index_bench_add_b_tree)
     CLASS   "::dbgroup::index_bench::BTreeWithLock<${B_TREE_LOCK}>::Type"
     LIBRARY dbgroup::b_tree
     PAGE_SIZE
+    NO_TEST  # tested with index-fixtures in its repository
   )
 endfunction()
 

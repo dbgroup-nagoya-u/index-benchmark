@@ -14,14 +14,18 @@
 #     LIBRARY <a target to be linked>
 #     [TEST_KEYS <key types for unit tests (default: UInt8 Var)>]
 #     [PAGE_SIZE]
+#     [NO_TEST]
 #   )
 #
 # `PAGE_SIZE` indicates that the constructor of the competitor receives a page
 # size, which is given by the `--page_size` CLI option.
 #
+# `NO_TEST` disables the unit tests of the competitor (e.g., our indexes that
+# are tested with index-fixtures in their own repositories).
+#
 # Registered competitors are listed in a generated header (see
 # `index_bench_generate_competitor_list`), and their unit tests are generated
-# from templates in `test/competitors/`.
+# from templates in `test/competitors/` unless `NO_TEST` is given.
 
 # the directory for generated sources
 set(INDEX_BENCH_GENERATED_DIR "${PROJECT_BINARY_DIR}/generated")
@@ -50,7 +54,7 @@ endmacro()
 #------------------------------------------------------------------------------#
 function(index_bench_add_competitor)
   cmake_parse_arguments(
-    PARSE_ARGV 0 COMP "PAGE_SIZE" "NAME;LABEL;HEADER;CLASS;LIBRARY" "TEST_KEYS"
+    PARSE_ARGV 0 COMP "PAGE_SIZE;NO_TEST" "NAME;LABEL;HEADER;CLASS;LIBRARY" "TEST_KEYS"
   )
   foreach(KEY NAME LABEL HEADER CLASS LIBRARY)
     if(NOT COMP_${KEY})
@@ -76,7 +80,7 @@ function(index_bench_add_competitor)
   else()
     set(COMP_PAGE_SIZE "false")
   endif()
-  foreach(KEY LABEL HEADER CLASS TEST_KEYS PAGE_SIZE)
+  foreach(KEY LABEL HEADER CLASS TEST_KEYS PAGE_SIZE NO_TEST)
     set_property(GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${COMP_NAME}_${KEY} "${COMP_${KEY}}")
   endforeach()
 
