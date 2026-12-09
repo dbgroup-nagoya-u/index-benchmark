@@ -256,8 +256,9 @@ axis:
 ### Figure Styles
 
 - SVG figures are styled for slides (e.g., PowerPoint), and PDF figures for papers. SVG figures use a sans-serif font, larger fonts (16 pt for labels and 14 pt for ticks and legends), and thicker lines (including edges of markers). Their texts are converted into paths, so they look the same without the fonts but cannot be edited as texts.
+- `--font-size` changes the font size of labels (default: 16 pt for SVG and 8 pt for PDF), and those of ticks and legends are scaled in the same ratio and rounded to 0.5 pt (e.g., `--font-size 9` gives 8 pt ticks and legends). Annotations by `--annotate` are also scaled.
 - The default width is 10.5 cm for SVG figures (`--width slide`) and one column of ACM two-column formats for PDF figures (`--width acm`); use `--width ieee` or a length such as `--width 80mm`.
-- The height is `--aspect` (default: `6 / 10.5` for SVG and `0.6` for PDF) times the width, or `--height`. The default size of SVG figures is thus 10.5 cm x 6 cm.
+- The height is `--aspect` (default: `6 / 10.5` for SVG and `0.5` for PDF) times the width, or `--height`. The default size of SVG figures is thus 10.5 cm x 6 cm.
 - SVG figures are output in just the size, in which labels and legends are fitted (axes shrink instead), so that they are easily aligned in slides. Units of y-axis labels are put on new lines to fit them into short axes; shorten labels (e.g., by `--ylabel` or `--labels`) or enlarge `--height` if they are still cut off.
 - PDF figures are cropped to their contents, so their sizes vary by labels and legends outside axes.
 - SVG figures have no legends by default (`--legend none`) to share a legend output by `--legend-only` among figures; `--legend top` puts a legend in the figure, and `--legend-ncol` wraps it if it is wider than the figure. PDF figures have legends above axes by default (`--legend top`).

@@ -124,7 +124,7 @@ WIDTH_PRESETS = {
 # default figure widths and aspect ratios (height / width) for each output format
 # (SVG for slides and PDF for papers)
 DEFAULT_WIDTHS = {"svg": "slide", "pdf": "acm"}
-DEFAULT_ASPECTS = {"svg": 6 / 10.5, "pdf": 0.6}  # 10.5 cm x 6 cm for SVG
+DEFAULT_ASPECTS = {"svg": 6 / 10.5, "pdf": 0.5}  # 10.5 cm x 6 cm for SVG
 
 # default legend locations for each output format (slides share a legend output separately)
 DEFAULT_LEGENDS = {"svg": "none", "pdf": "top"}
@@ -280,6 +280,17 @@ SLIDE_STYLE = {
 
 # matplotlib settings for each output format
 FORMAT_STYLES = {"svg": SLIDE_STYLE, "pdf": PAPER_STYLE}
+
+# font sizes scaled by `--font-size`, which gives `font.size` (i.e., labels), and the step to
+# round scaled sizes to (in points)
+FONT_SIZE_KEYS = [
+    "font.size",
+    "axes.labelsize",
+    "xtick.labelsize",
+    "ytick.labelsize",
+    "legend.fontsize",
+]
+FONT_SIZE_STEP = 0.5
 
 ################################################################################
 # Fonts
@@ -778,11 +789,29 @@ def new_figure(
 ) -> tuple[Any, Any]:
     """Create a figure with a single axes."""
     plt.rcdefaults()  # discard settings of the previous figure
-    plt.rcParams.update(FORMAT_STYLES[args.format])
+    style = FORMAT_STYLES[args.format]
+    plt.rcParams.update(style)
+    if args.font_size is not None:
+        plt.rcParams.update(scaled_font_sizes(style, args.font_size))
     width = parse_length(args.width or DEFAULT_WIDTHS[args.format])
     aspect = args.aspect or DEFAULT_ASPECTS[args.format]
     height = parse_length(args.height) if args.height else width * aspect
     return plt.subplots(figsize=(width, height))
+
+
+def scaled_font_sizes(
+    style: dict[str, Any],
+    size: float,
+) -> dict[str, float]:
+    """Scale font sizes of a style so that `font.size` becomes a given size.
+
+    The other sizes (e.g., ticks and legends) keep their ratios to `font.size` and are rounded
+    to `FONT_SIZE_STEP` (e.g., 9 pt labels give 8 pt ticks in the paper style).
+    """
+    scale = size / style["font.size"]
+    return {
+        key: round(style[key] * scale / FONT_SIZE_STEP) * FONT_SIZE_STEP for key in FONT_SIZE_KEYS
+    } | {"font.size": size}
 
 
 def assign_series(
@@ -1235,6 +1264,13 @@ def build_parser() -> argparse.ArgumentParser:
         f"(default: {', '.join(f'{v:.3g} for {k}' for k, v in DEFAULT_ASPECTS.items())})",
     )
     parser.add_argument(
+        "--font-size",
+        type=float,
+        metavar="PT",
+        help="a font size of labels in points, to which those of ticks and legends are scaled "
+        f"(default: {', '.join(f'{s["font.size"]:g} for {k}' for k, s in FORMAT_STYLES.items())})",
+    )
+    parser.add_argument(
         "--logx",
         action="store_true",
         help="use a log-scale x-axis (base 2 for columns, and base 10 for metrics with --along)",
@@ -1305,6 +1341,8 @@ def parse_args(
 
     if args.legend is None:
         args.legend = DEFAULT_LEGENDS[args.format]
+    if args.font_size is not None and args.font_size <= 0:
+        parser.error("--font-size must be positive")
     if args.series.lower() == "none":
         args.series = None
     if args.legend_only and args.series is None and args.kind == "line":
