@@ -2,24 +2,25 @@
 csv: out/results.csv  # a list for multiple files
 #labels: labels.yaml
 legend: none
+#format: pdf  # svg (default) or pdf
 #where: {write_ratio: 0.05}
 
 figures:
-  - output: fig/throughput_thread_write{write_ratio}_skew{skew}.pdf
+  - output: fig/throughput_thread_write{write_ratio}_skew{skew}
     y: throughput
     x: thread
     logx: false
     foreach:
       write_ratio: [0.0, 0.05, 0.5]
       skew: [0.0, 1.0]
-  - output: fig/throughput_skew_write{write_ratio}.pdf
+  - output: fig/throughput_skew_write{write_ratio}
     y: throughput
     x: skew
     logx: false
     where: {thread: 8}
     foreach:
       write_ratio: [0.0, 0.05, 0.5]
-  - output: fig/throughput_rw_thread_write{write_ratio}.pdf
+  - output: fig/throughput_rw_thread_write{write_ratio}
     x: throughput:Read
     y: throughput:Update
     along: thread
@@ -27,20 +28,20 @@ figures:
     where: {skew: 1.0}
     foreach:
       write_ratio: [0.05, 0.5]
-  - output: fig/throughput_rw_write.pdf
+  - output: fig/throughput_rw_write
     x: throughput:Read
     y: throughput:Update
     along: write_ratio
     annotate: false
     where: {thread: 8, skew: 1.0}
-  - output: fig/latency_box_op_write{write_ratio}.pdf
+  - output: fig/latency_box_op_write{write_ratio}
     kind: box
     y: latency
     x: op
     where: {thread: 8, skew: 1.0, op: [Read, Update]}
     foreach:
       write_ratio: [0.05, 0.5]
-  - output: fig/latency_percentile_write{write_ratio}_skew{skew}_{op}.pdf
+  - output: fig/latency_percentile_write{write_ratio}_skew{skew}_{op}
     y: latency:{op}
     x: percentile
     where: {thread: 8}
@@ -48,14 +49,14 @@ figures:
       write_ratio: [0.05, 0.5]
       skew: [0.0, 1.0]
       op: [Read, Update]
-  - output: fig/latency_p99_skew_write{write_ratio}_{op}.pdf
+  - output: fig/latency_p99_skew_write{write_ratio}_{op}
     y: latency:{op}:0.99
     x: skew
     where: {thread: 8}
     foreach:
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: fig/legend.pdf
+  - output: fig/legend
     y: throughput
     x: thread
     where: {write_ratio: 0.05, skew: 1.0}
