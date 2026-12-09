@@ -15,6 +15,7 @@
  */
 
 // C++ standard libraries
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <iomanip>
@@ -35,6 +36,7 @@
 // external libraries
 #include "dbgroup/benchmark/benchmarker.hpp"
 #include "dbgroup/benchmark/validator.hpp"
+#include "dbgroup/thread/id_manager.hpp"
 #include "yaml-cpp/yaml.h"
 
 // local sources
@@ -120,6 +122,30 @@ size_t _seed{};
 /*############################################################################*
  * Utility functions
  *############################################################################*/
+
+/**
+ * @brief Reserve enough thread IDs for oversubscribing threads.
+ *
+ * Indexes (e.g., their garbage collectors) assign a unique ID to each thread
+ * by `IDManager`, whose default capacity is twice the number of cores. This
+ * function extends the capacity to the number of worker threads (or cores for
+ * initialization) with spare IDs for the main and background threads.
+ *
+ * @param worker_num The number of worker threads.
+ * @throw std::out_of_range if the required capacity exceeds the limit.
+ * @note This function must be called before constructing indexes because they
+ * allocate thread-local fields according to the capacity at construction.
+ */
+void
+ReserveThreadIDs(  //
+    const size_t worker_num)
+{
+  constexpr size_t kSpareIDNum = 8;  // the main thread and seven spares
+  const auto thread_num = std::max(worker_num, kMaxCoreNum) + kSpareIDNum;
+  if (thread_num > ::dbgroup::thread::IDManager::GetMaxThreadNum()) {
+    ::dbgroup::thread::IDManager::SetMaxThreadNum(thread_num);
+  }
+}
 
 /**
  * @brief Run benchmarks of enabled competitors with an operation engine.
@@ -296,6 +322,7 @@ main(  //
                                                    : std::stoul(FLAGS_seed);
   dbgroup::index_bench::_run_any = false;
   try {
+    dbgroup::index_bench::ReserveThreadIDs(FLAGS_num_thread);
     dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));  // NOLINT
   } catch (const std::exception& e) {
     std::cerr << "ERROR: " << e.what() << "\n";
