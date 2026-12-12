@@ -21,7 +21,6 @@
 #include <chrono>
 #include <cstddef>
 #include <memory>
-#include <random>
 #include <tuple>
 #include <vector>
 
@@ -160,7 +159,7 @@ class TimestampWorkload
   auto
   GetType(  //
       const ThreadState& state,
-      std::mt19937_64& rand_eng) const  //
+      RandEngine& rand_eng) const  //
       -> OPType
   {
     return phases_[state.phase].op_selector.Select(state.thread_id, rand_eng);
@@ -175,7 +174,7 @@ class TimestampWorkload
   auto
   GetOps(  //
       const ThreadState& state,
-      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
+      [[maybe_unused]] RandEngine& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     // use raw timestamps as payloads to keep their MSB unset (see `Payload`)

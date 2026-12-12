@@ -54,7 +54,7 @@ ZipfWorkload<Key>::ZipfWorkload(  //
   const auto& vary_hot_spot = workload["vary_hot_spot"];
   const auto vary_hot = vary_hot_spot && vary_hot_spot.as<bool>();
   std::uniform_int_distribution<size_t> dist{0, rec_num_ - 1};
-  std::mt19937_64 rand{seed};
+  RandEngine rand{seed};
   const auto add_phase = [&](const YAML::Node& node) {
     phases_.emplace_back(  //
         std::chrono::seconds{node["duration"].as<size_t>()},

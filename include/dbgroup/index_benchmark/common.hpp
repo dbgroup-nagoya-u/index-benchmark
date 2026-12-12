@@ -23,6 +23,9 @@
 #include <cstdint>
 #include <string_view>
 
+// our libraries
+#include <dbgroup/random/splitmix64.hpp>
+
 namespace dbgroup::index_bench
 {
 /*############################################################################*
@@ -96,6 +99,9 @@ using StrKey = char*;
  * because some competitors (e.g., ARTs) use the MSB of inlined payloads.
  */
 using Payload = uint64_t;
+
+/// @brief A lightweight random engine for generating workloads.
+using RandEngine = ::dbgroup::random::SplitMix64;
 
 /*############################################################################*
  * Global constants

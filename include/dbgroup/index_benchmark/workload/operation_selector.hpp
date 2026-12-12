@@ -19,7 +19,6 @@
 
 // C++ standard libraries
 #include <cstddef>
-#include <random>
 #include <vector>
 
 // external libraries
@@ -83,7 +82,7 @@ class OPSelector
   auto
   Select(  //
       const size_t thread_id,
-      std::mt19937_64& rand) const  //
+      RandEngine& rand) const  //
       -> OPType
   {
     return per_thread_ ? selector_.SelectForThread(thread_id, worker_num_)  //

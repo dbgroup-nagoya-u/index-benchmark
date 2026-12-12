@@ -21,7 +21,6 @@
 #include <chrono>
 #include <cstddef>
 #include <memory>
-#include <random>
 #include <tuple>
 #include <vector>
 
@@ -166,7 +165,7 @@ class ZipfWorkload
   auto
   GetType(  //
       const ThreadState& state,
-      std::mt19937_64& rand_eng) const  //
+      RandEngine& rand_eng) const  //
       -> OPType
   {
     return phases_[state.phase].op_selector.Select(state.thread_id, rand_eng);
@@ -181,7 +180,7 @@ class ZipfWorkload
   auto
   GetOps(  //
       const ThreadState& state,
-      std::mt19937_64& rand_eng) const  //
+      RandEngine& rand_eng) const  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     const auto& phase = phases_[state.phase];

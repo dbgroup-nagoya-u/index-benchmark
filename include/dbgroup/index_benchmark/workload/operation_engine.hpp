@@ -20,7 +20,6 @@
 // C++ standard libraries
 #include <concepts>
 #include <cstddef>
-#include <random>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -161,7 +160,7 @@ class OperationEngine
      *########################################################################*/
 
     /// @brief A random engine for generating operations.
-    std::mt19937_64 rand_;
+    RandEngine rand_;
 
     /// @brief A workload for generating operations.
     const Workload* workload_{};

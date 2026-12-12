@@ -21,7 +21,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <random>
 #include <tuple>
 #include <vector>
 
@@ -144,7 +143,7 @@ class ConstructDestructWorkload
   auto
   GetType(  //
       [[maybe_unused]] const ThreadState& state,
-      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
+      [[maybe_unused]] RandEngine& rand_eng) const noexcept  //
       -> OPType
   {
     return op_type_;
@@ -159,7 +158,7 @@ class ConstructDestructWorkload
   auto
   GetOps(  //
       ThreadState& state,
-      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
+      [[maybe_unused]] RandEngine& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     const auto key_id = keys_->GetMappedPos(state.pos);
