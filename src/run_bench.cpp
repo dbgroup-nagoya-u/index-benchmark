@@ -216,16 +216,16 @@ AddOperationEngine(  //
  *
  * @tparam Key A class of keys.
  * @param dataset A dataset configuration.
+ * @param key_num The number of keys.
  * @return The created key space.
  */
 template <class Key>
 auto
-CreateKeySpace(                 //
-    const YAML::Node& dataset)  //
+CreateKeySpace(  //
+    const YAML::Node& dataset,
+    const size_t key_num)  //
     -> std::unique_ptr<KeySpace<Key>>
 {
-  const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
-
   if constexpr (std::is_same_v<Key, StrKey>) {
     const auto& src = dataset["src"];
     if (src["type"].as<std::string>() != "simulation") {
@@ -250,12 +250,19 @@ RunWithDataset(  //
     const std::string& workload_type)
 {
   const auto worker_num = FLAGS_num_thread;
-  auto keys = CreateKeySpace<Key>(workload["dataset"]);
+  const auto& dataset = workload["dataset"];
+  auto key_num = static_cast<size_t>(dataset["num"].as<double>());
   if (workload_type == "zipf") {
+    // prepare keys for inserted records in advance
+    if (const auto& max_num = dataset["max_num"]; max_num && !max_num.IsNull()) {
+      key_num = std::max(key_num, static_cast<size_t>(max_num.as<double>()));
+    }
+    auto keys = CreateKeySpace<Key>(dataset, key_num);
     using Workload = ZipfWorkload<Key>;
     OperationEngine<Workload> op_eng{Workload{workload, worker_num, glob_seed, std::move(keys)}};
     AddOperationEngine(op_eng);
   } else {
+    auto keys = CreateKeySpace<Key>(dataset, key_num);
     using Workload = ConstructDestructWorkload<Key>;
     const auto is_construct = workload_type == "construct";
     OperationEngine<Workload> op_eng{

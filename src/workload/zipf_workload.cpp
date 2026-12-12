@@ -25,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -32,26 +33,12 @@
 // external libraries
 #include <yaml-cpp/yaml.h>
 
-// our libraries
-#include <dbgroup/random/key_selector.hpp>
-
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {
-namespace
-{
-/*############################################################################*
- * Local type aliases
- *############################################################################*/
-
-using ::dbgroup::random::ScrambledZipfianKeySelector;
-using ::dbgroup::random::ZipfianKeySelector;
-
-}  // namespace
-
 /*############################################################################*
  * Constructors
  *############################################################################*/
@@ -63,39 +50,86 @@ ZipfWorkload<Key>::ZipfWorkload(  //
     const size_t seed,
     std::unique_ptr<KeySpace> keys)
     : keys_{std::move(keys)}
+    , worker_num_{worker_num}
 {
-  const auto& operations = workload["operations"];
+  const auto& dataset = workload["dataset"];
+  const auto has_locality = dataset["has_locality"].as<bool>();
   const auto& vary_hot_spot = workload["vary_hot_spot"];
   const auto vary_hot = vary_hot_spot && vary_hot_spot.as<bool>();
-  const auto has_locality = workload["dataset"]["has_locality"].as<bool>();
-  RandEngine rand{seed};
-  const auto create_selector = [&](const double skew) -> KeySelector {
-    const auto key_num = keys_->Size();
-    if (!has_locality) {
-      // scatter popular keys, which are fixed among phases unless varying hot spots
-      return ScrambledZipfianKeySelector{key_num, skew, vary_hot ? rand() : seed};
-    }
-    // place popular keys at the head of a key space unless varying hot spots
-    const auto hot_seed = vary_hot ? std::optional<uint64_t>{rand()} : std::nullopt;
-    return ZipfianKeySelector{key_num, skew, hot_seed};
-  };
-  const auto add_phase = [&](const YAML::Node& node) {
-    phases_.emplace_back(  //
-        std::chrono::seconds{node["duration"].as<size_t>()},
-        OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()},
-        node["scan_size"].IsNull() ? 0 : node["scan_size"].as<size_t>(),
-        create_selector(node["skew_parameter"].as<double>()));
-  };
+
+  // accept a single phase as a map
+  const auto& operations = workload["operations"];
+  std::vector<YAML::Node> nodes{};
   if (operations.IsMap()) {
-    add_phase(operations);  // accept a single phase as a map
+    nodes.emplace_back(operations);
   } else {
-    phases_.reserve(operations.size());
+    nodes.reserve(operations.size());
     for (const auto& node : operations) {
-      add_phase(node);
+      nodes.emplace_back(node);
     }
   }
-  if (phases_.empty()) {
+  if (nodes.empty()) {
     throw std::runtime_error{"A zipf workload requires at least one phase."};
+  }
+
+  // prepare operation types first to check whether records are inserted
+  std::vector<OPSelector> op_selectors{};
+  op_selectors.reserve(nodes.size());
+  auto has_inserts = false;
+  for (const auto& node : nodes) {
+    const auto& selector = op_selectors.emplace_back(  //
+        node["ratios"], worker_num, node["per_thread"].as<bool>());
+    has_inserts |= std::ranges::any_of(selector.GetOPTypes(), IsInsert);
+  }
+
+  // the key space holds keys of inserted records in addition to initial ones
+  init_num_ = std::min(static_cast<size_t>(dataset["num"].as<double>()), keys_->Size());
+  if (init_num_ == 0) {
+    throw std::runtime_error{"A zipf workload requires at least one initial record."};
+  }
+  max_num_ = has_inserts ? keys_->Size() : init_num_;
+  if (has_inserts && max_num_ <= init_num_) {
+    throw std::runtime_error{"Insert operations require `dataset.max_num` more than `num`."};
+  }
+
+  RandEngine rand{seed};
+  const auto create_selector = [&](const YAML::Node& node) -> KeySelector {
+    const auto skew = node["skew_parameter"].as<double>();
+    const auto& dist = node["key_distribution"];
+    if (!dist || dist.IsNull()) {
+      throw std::runtime_error{"Each phase of a zipf workload requires `key_distribution`."};
+    }
+    const auto& dist_name = dist.as<std::string>();
+    if (dist_name == "zipfian") {
+      if (has_inserts && vary_hot) {
+        // hot spots may be on records that have not been inserted
+        throw std::runtime_error{"Zipfian distributions with inserts cannot vary hot spots."};
+      }
+      // make the oldest records popular unless varying hot spots
+      const auto hot_seed = vary_hot ? std::optional<uint64_t>{rand()} : std::nullopt;
+      return ZipfianKeySelector{max_num_, skew, hot_seed};
+    }
+    if (dist_name == "scrambled_zipfian") {
+      // scatter popular records, which are fixed among phases unless varying hot spots
+      return ScrambledZipfianKeySelector{max_num_, skew, vary_hot ? rand() : seed};
+    }
+    if (dist_name == "latest") {
+      // make recently inserted records popular
+      return LatestKeySelector{max_num_, skew};
+    }
+    throw std::runtime_error{"Unknown key distribution: " + dist_name};
+  };
+  phases_.reserve(nodes.size());
+  for (size_t i = 0; i < nodes.size(); ++i) {
+    const auto& node = nodes[i];
+    phases_.emplace_back(  //
+        std::chrono::seconds{node["duration"].as<size_t>()}, std::move(op_selectors[i]),
+        ScanSizeSelector{node["scan_size"]}, create_selector(node));
+  }
+
+  // scatter records over a key space as YCSB does by hashing record IDs
+  if (!has_locality) {
+    key_perm_.emplace(0, max_num_ - 1, rand());
   }
 
   // regard leading phases as warm-up if specified
@@ -141,6 +175,11 @@ ZipfWorkload<Key>::Reset()
     durations.emplace_back(phase.duration);
   }
   schedule_ = std::make_unique<PhaseSchedule>(durations);
+
+  // restart issuing IDs because an index is rebuilt for each run
+  if (max_num_ > init_num_) {
+    counter_ = std::make_unique<AcknowledgedCounter>(init_num_, max_num_, worker_num_);
+  }
 }
 
 template <class Key>
@@ -148,7 +187,29 @@ auto
 ZipfWorkload<Key>::CreateInitData() const  //
     -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
 {
-  return {init_.GetWorkerNum(), init_.use_bulkload, keys_->CreateEntries()};
+  std::vector<std::tuple<Key, Payload, size_t>> entries{};
+  entries.reserve(init_num_);
+  const auto add_entry = [&](const size_t pos) {
+    const auto& [key, key_len] = keys_->GetKey(pos);
+    entries.emplace_back(key, pos, key_len);
+  };
+  if (!key_perm_) {
+    for (size_t pos = 0; pos < init_num_; ++pos) {
+      add_entry(pos);
+    }
+  } else {
+    // sort scattered positions because bulkloading requires sorted entries
+    std::vector<size_t> positions{};
+    positions.reserve(init_num_);
+    for (size_t id = 0; id < init_num_; ++id) {
+      positions.emplace_back((*key_perm_)(id));
+    }
+    std::ranges::sort(positions);
+    for (const auto pos : positions) {
+      add_entry(pos);
+    }
+  }
+  return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
 }
 
 /*############################################################################*

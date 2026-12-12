@@ -37,6 +37,7 @@
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/init_parameter.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/workload/scan_size_selector.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -174,12 +175,12 @@ class TimestampWorkload
   auto
   GetOps(  //
       const ThreadState& state,
-      [[maybe_unused]] RandEngine& rand_eng) const noexcept  //
+      RandEngine& rand_eng) const  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     // use raw timestamps as payloads to keep their MSB unset (see `Payload`)
     const auto ts = Now();
-    return {reverse_ ^ ts, sizeof(Key), ts, phases_[state.phase].scan_size};
+    return {reverse_ ^ ts, sizeof(Key), ts, phases_[state.phase].scan_size(rand_eng)};
   }
 
   /**
@@ -233,8 +234,8 @@ class TimestampWorkload
     /// @brief A selector of operation types.
     OPSelector op_selector;
 
-    /// @brief The number of records read by each scan.
-    size_t scan_size{};
+    /// @brief A selector of the number of records read by each scan.
+    ScanSizeSelector scan_size;
   };
 
   /*##########################################################################*

@@ -60,11 +60,10 @@ TimestampWorkload::TimestampWorkload(  //
 {
   const auto& operations = workload["operations"];
   const auto add_phase = [&](const YAML::Node& node) {
-    const auto& scan_size = node["scan_size"];
     phases_.emplace_back(  //
         std::chrono::seconds{node["duration"].as<size_t>()},
         OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()},
-        scan_size.IsNull() ? 0 : scan_size.as<size_t>());
+        ScanSizeSelector{node["scan_size"]});
   };
   if (operations.IsMap()) {
     add_phase(operations);  // accept a single phase as a map

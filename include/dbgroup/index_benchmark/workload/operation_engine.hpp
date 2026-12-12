@@ -126,18 +126,22 @@ class OperationEngine
     operator*()  //
         -> std::pair<OPType, Operation>
     {
+      // a braced initializer list evaluates `GetType` before `GetOps`
       return {workload_->GetType(state_, rand_), workload_->GetOps(state_, rand_)};
     }
 
     /**
-     * @brief Advance this iterator.
+     * @brief Advance this iterator after executing the current operation.
      *
      * @return Oneself.
      */
-    constexpr auto
-    operator++() noexcept  //
+    auto
+    operator++()  //
         -> OPIter&
     {
+      if constexpr (requires { workload_->Complete(state_); }) {
+        workload_->Complete(state_);
+      }
       return *this;
     }
 
