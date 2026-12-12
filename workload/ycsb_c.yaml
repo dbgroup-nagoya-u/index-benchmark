@@ -1,13 +1,12 @@
 workload: zipf
 
 operations:
-  - ratios: { read: 1.0 }
-    scan_size: null
-    per_thread: false
-    skew_parameter: 1.0
-    duration: 10
-
-vary_hot_spot: false
+  ratios: { read: 1.0 }
+  scan_size: null
+  per_thread: false
+  key_distribution: scrambled_zipfian
+  skew_parameter: 1.0
+  duration: 10
 
 initialization:
   use_all_cores: true
@@ -19,4 +18,4 @@ dataset:
     type: simulation
     path: null
   num: 1e8
-  has_locality: true
+  has_locality: false
