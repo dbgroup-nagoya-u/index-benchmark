@@ -3,6 +3,8 @@ enabledFileTypes:
   "*": true
   ignore: false
 useGitignore: true
+ignorePaths:
+  - cspell.yaml
 ignoreRegExpList:
   - /#include\s*[<"][^>"]*[>"]/g
   - /NOLINT(?:BEGIN|END|NEXTLINE)?(?:\([^)]*\))?/g
