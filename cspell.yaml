@@ -4,25 +4,18 @@ enabledFileTypes:
   ignore: false
 useGitignore: true
 ignoreRegExpList:
-  # include directives (e.g., `#include <cstddef>`)
-  - "/#include\\s*[<\"][^>\"]*[>\"]/g"
-  # NOLINT comments with check names (e.g., `NOLINTNEXTLINE(bugprone-*)`)
-  - "/NOLINT(?:BEGIN|END|NEXTLINE)?(?:\\([^)]*\\))?/g"
-  # compiler/CMake options (e.g., `-DCMAKE_BUILD_TYPE`, `-Wextra`, `-fsanitize`)
-  - "/(?<![\\w-])-[DWf][\\w-]*/g"
+  - /#include\s*[<"][^>"]*[>"]/g
+  - /NOLINT(?:BEGIN|END|NEXTLINE)?(?:\([^)]*\))?/g
+  - /(?<![\w-])-[DWf][\w-]*/g
 overrides:
-  # C++ code blocks and LaTeX math in Markdown documents
   - filename: "**/*.md"
     dictionaries:
       - cpp
       - cpp-legacy
       - cpp-refined
     ignoreRegExpList:
-      # LaTeX commands in math expressions
-      - "/\\\\[A-Za-z]+/g"
-  # identifiers of competitors' libraries (e.g., Masstree) in their wrappers
-  - filename: "competitors/**"
-    # cspell:disable
+      - /\\[A-Za-z]+/g
+  - filename: competitors/**
     words:
       - ARTOLC
       - Epoche
@@ -37,7 +30,6 @@ overrides:
       - mrcu
       - OMCS
       - tsurugi
-    # cspell:enable
 words:
   - basekit
   - bulkload
@@ -74,3 +66,4 @@ words:
   - yakushima
   - ycsb
   - zipf
+  - Zipfian

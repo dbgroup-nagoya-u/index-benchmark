@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <memory>
 #include <tuple>
+#include <variant>
 #include <vector>
 
 // external libraries
@@ -29,7 +30,7 @@
 
 // our libraries
 #include <dbgroup/benchmark/phase_schedule.hpp>
-#include <dbgroup/random/zipf.hpp>
+#include <dbgroup/random/key_selector.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -54,7 +55,9 @@ class ZipfWorkload
    * Type aliases
    *##########################################################################*/
 
-  using Zipf = dbgroup::random::ApproxZipfDistribution<size_t>;
+  using KeySelector = std::variant<  //
+      dbgroup::random::ZipfianKeySelector,
+      dbgroup::random::ScrambledZipfianKeySelector>;
   using KeySpace = dbgroup::index_bench::KeySpace<Key>;
   using PhaseSchedule = dbgroup::benchmark::PhaseSchedule;
   using PhaseTracker = dbgroup::benchmark::PhaseTracker;
@@ -184,11 +187,8 @@ class ZipfWorkload
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     const auto& phase = phases_[state.phase];
-    auto pos = phase.begin_pos + phase.zipf(rand_eng);
-    if (pos >= rec_num_) {
-      pos -= rec_num_;
-    }
-    const auto id = keys_->GetMappedPos(pos);
+    const auto select = [&rand_eng](const auto& selector) { return selector(rand_eng); };
+    const auto id = std::visit(select, phase.key_selector);
     const auto& [key, key_len] = keys_->GetKey(id);
     return {key, key_len, id, phase.scan_size};
   }
@@ -242,11 +242,9 @@ class ZipfWorkload
     /// @brief The number of records read by each scan.
     size_t scan_size{};
 
-    /// @brief The position of the hottest key.
-    size_t begin_pos{};
-
-    /// @brief A Zipf distribution for selecting keys.
-    Zipf zipf{};
+    /// @brief A selector of keys according to Zipf's law (scrambled if keys
+    /// do not have locality).
+    KeySelector key_selector;
   };
 
   /*##########################################################################*
@@ -267,9 +265,6 @@ class ZipfWorkload
 
   /// @brief A key space for this workload.
   std::unique_ptr<KeySpace> keys_{};
-
-  /// @brief The number of keys.
-  size_t rec_num_{};
 };
 
 }  // namespace dbgroup::index_bench

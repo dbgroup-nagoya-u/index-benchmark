@@ -23,7 +23,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <optional>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -39,17 +38,14 @@ namespace dbgroup::index_bench
 
 template <>
 KeySpace<UIntKey>::KeySpace(  //
-    const size_t key_num,
-    const std::optional<size_t>& rand_seed)
+    const size_t key_num)
     : key_num_{key_num}
 {
-  PreparePermutation(key_num, rand_seed);
 }
 
 template <>
 KeySpace<StrKey>::KeySpace(  //
-    const size_t key_num,
-    const std::optional<size_t>& rand_seed)
+    const size_t key_num)
     : key_num_{key_num}
 {
   constexpr uint32_t kRepNum = (kMaxVarLenSize - 1) / 10;
@@ -76,14 +72,11 @@ KeySpace<StrKey>::KeySpace(  //
       len -= kRepNum;
     }
   }
-
-  PreparePermutation(key_num, rand_seed);
 }
 
 template <>
 KeySpace<StrKey>::KeySpace(  //
     const size_t key_num,
-    const std::optional<size_t>& rand_seed,
     const std::filesystem::path& dataset_path)
 {
   std::ifstream ifs{dataset_path};
@@ -95,7 +88,6 @@ KeySpace<StrKey>::KeySpace(  //
   }
 
   key_num_ = keys_.size();
-  PreparePermutation(key_num_, rand_seed);
 }
 
 /*############################################################################*
@@ -114,21 +106,6 @@ KeySpace<Key>::CreateEntries() const  //
     entries.emplace_back(key, id, key_len);
   }
   return entries;
-}
-
-/*############################################################################*
- * Internal APIs
- *############################################################################*/
-
-template <class Key>
-void
-KeySpace<Key>::PreparePermutation(  //
-    const size_t key_num,
-    const std::optional<size_t>& rand_seed)
-{
-  // positions are used as key IDs if not shuffled
-  if (!rand_seed || key_num == 0) return;
-  perm_.emplace(0, key_num - 1, *rand_seed);
 }
 
 /*############################################################################*

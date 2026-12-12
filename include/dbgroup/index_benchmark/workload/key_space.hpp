@@ -20,14 +20,10 @@
 // C++ standard libraries
 #include <cstddef>
 #include <filesystem>
-#include <optional>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
-
-// our libraries
-#include <dbgroup/random/permutation.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -36,11 +32,9 @@
 namespace dbgroup::index_bench
 {
 /**
- * @brief A class for holding sorted keys and a shuffled mapping to them.
+ * @brief A class for holding sorted keys.
  *
- * Integer keys are equal to their IDs, so this class does not store them. A
- * shuffled mapping is computed by a pseudo-random permutation instead of being
- * stored, and no permutation is used for an identity mapping.
+ * Integer keys are equal to their IDs, so this class does not store them.
  *
  * @tparam Key A class of keys.
  */
@@ -58,22 +52,18 @@ class KeySpace
    * @brief Construct a key space with generated keys.
    *
    * @param key_num The number of keys.
-   * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
    */
-  KeySpace(  //
-      size_t key_num,
-      const std::optional<size_t>& rand_seed);
+  explicit KeySpace(  //
+      size_t key_num);
 
   /**
    * @brief Construct a key space with keys loaded from a dataset file.
    *
    * @param key_num The maximum number of keys.
-   * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
    * @param dataset_path The path of a dataset file (one key per line).
    */
   KeySpace(  //
       size_t key_num,
-      const std::optional<size_t>& rand_seed,
       const std::filesystem::path& dataset_path);
 
   KeySpace(KeySpace&&) = default;
@@ -102,19 +92,6 @@ class KeySpace
       -> size_t
   {
     return key_num_;
-  }
-
-  /**
-   * @param pos A position in the access order.
-   * @return The key ID mapped from the given position.
-   */
-  [[nodiscard]]
-  constexpr auto
-  GetMappedPos(                   //
-      size_t pos) const noexcept  //
-      -> size_t
-  {
-    return perm_ ? (*perm_)(pos) : pos;
   }
 
   /**
@@ -151,20 +128,6 @@ class KeySpace
 
  private:
   /*##########################################################################*
-   * Internal APIs
-   *##########################################################################*/
-
-  /**
-   * @brief Prepare a permutation from positions to key IDs if shuffled.
-   *
-   * @param key_num The number of keys.
-   * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
-   */
-  void PreparePermutation(  //
-      size_t key_num,
-      const std::optional<size_t>& rand_seed);
-
-  /*##########################################################################*
    * Static assertions
    *##########################################################################*/
 
@@ -181,9 +144,6 @@ class KeySpace
 
   /// @brief Sorted variable-length keys (empty for integer keys).
   std::vector<VarLenData> keys_{};
-
-  /// @brief A permutation from positions to key IDs (empty if not shuffled).
-  std::optional<::dbgroup::random::Permutation<size_t>> perm_{};
 };
 
 }  // namespace dbgroup::index_bench

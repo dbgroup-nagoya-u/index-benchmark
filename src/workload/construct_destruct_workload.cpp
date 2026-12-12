@@ -42,6 +42,7 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
     const YAML::Node& workload,
     const bool is_construct,
     const size_t worker_num,
+    const size_t seed,
     std::unique_ptr<KeySpace> keys)
     : rec_num_{keys->Size()}
     , partitioned_{workload["partitioned"].as<bool>()}
@@ -53,6 +54,11 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
   // reject warm-up phases because this workload has no phases
   if (const auto& warm_up = workload["warm_up_phases"]; warm_up && !warm_up.IsNull()) {
     throw std::runtime_error{"Construct/destruct workloads do not support warm-up phases."};
+  }
+
+  // process keys in a random order if they have no locality
+  if (!workload["dataset"]["has_locality"].as<bool>() && rec_num_ > 0) {
+    perm_.emplace(0, rec_num_ - 1, seed);
   }
 
   // assign remainders to threads with smaller IDs to align strided positions

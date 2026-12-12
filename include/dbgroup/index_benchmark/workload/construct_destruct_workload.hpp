@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <tuple>
 #include <vector>
 
@@ -28,7 +29,7 @@
 #include <yaml-cpp/yaml.h>
 
 // our libraries
-#include <dbgroup/random/zipf.hpp>
+#include <dbgroup/random/permutation.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -82,12 +83,14 @@ class ConstructDestructWorkload
    * @param workload A workload configuration.
    * @param is_construct A flag for constructing (true) or destructing (false).
    * @param worker_num The number of worker threads.
+   * @param seed A random seed for shuffling keys if they have no locality.
    * @param keys A key space for this workload.
    */
   ConstructDestructWorkload(  //
       const YAML::Node& workload,
       bool is_construct,
       size_t worker_num,
+      size_t seed,
       std::unique_ptr<KeySpace> keys);
 
   ConstructDestructWorkload(ConstructDestructWorkload&&) = default;
@@ -161,7 +164,7 @@ class ConstructDestructWorkload
       [[maybe_unused]] RandEngine& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    const auto key_id = keys_->GetMappedPos(state.pos);
+    const auto key_id = perm_ ? (*perm_)(state.pos) : state.pos;
     const auto& [key, key_len] = keys_->GetKey(key_id);
     state.pos += diff_;
     return {key, key_len, key_id, 0};
@@ -232,6 +235,9 @@ class ConstructDestructWorkload
 
   /// @brief A key space for this workload.
   std::unique_ptr<KeySpace> keys_{};
+
+  /// @brief A permutation from positions to key IDs (empty if not shuffled).
+  std::optional<::dbgroup::random::Permutation<size_t>> perm_{};
 };
 
 }  // namespace dbgroup::index_bench

@@ -21,8 +21,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
-#include <random>
+#include <optional>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -31,12 +32,26 @@
 // external libraries
 #include <yaml-cpp/yaml.h>
 
+// our libraries
+#include <dbgroup/random/key_selector.hpp>
+
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {
+namespace
+{
+/*############################################################################*
+ * Local type aliases
+ *############################################################################*/
+
+using ::dbgroup::random::ScrambledZipfianKeySelector;
+using ::dbgroup::random::ZipfianKeySelector;
+
+}  // namespace
+
 /*############################################################################*
  * Constructors
  *############################################################################*/
@@ -48,20 +63,28 @@ ZipfWorkload<Key>::ZipfWorkload(  //
     const size_t seed,
     std::unique_ptr<KeySpace> keys)
     : keys_{std::move(keys)}
-    , rec_num_{keys_->Size()}
 {
   const auto& operations = workload["operations"];
   const auto& vary_hot_spot = workload["vary_hot_spot"];
   const auto vary_hot = vary_hot_spot && vary_hot_spot.as<bool>();
-  std::uniform_int_distribution<size_t> dist{0, rec_num_ - 1};
+  const auto has_locality = workload["dataset"]["has_locality"].as<bool>();
   RandEngine rand{seed};
+  const auto create_selector = [&](const double skew) -> KeySelector {
+    const auto key_num = keys_->Size();
+    if (!has_locality) {
+      // scatter popular keys, which are fixed among phases unless varying hot spots
+      return ScrambledZipfianKeySelector{key_num, skew, vary_hot ? rand() : seed};
+    }
+    // place popular keys at the head of a key space unless varying hot spots
+    const auto hot_seed = vary_hot ? std::optional<uint64_t>{rand()} : std::nullopt;
+    return ZipfianKeySelector{key_num, skew, hot_seed};
+  };
   const auto add_phase = [&](const YAML::Node& node) {
     phases_.emplace_back(  //
         std::chrono::seconds{node["duration"].as<size_t>()},
         OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()},
-        node["scan_size"].IsNull() ? 0 : node["scan_size"].as<size_t>(),  //
-        vary_hot ? dist(rand) : 0,                                        //
-        Zipf{0, keys_->Size() - 1, node["skew_parameter"].as<double>()});
+        node["scan_size"].IsNull() ? 0 : node["scan_size"].as<size_t>(),
+        create_selector(node["skew_parameter"].as<double>()));
   };
   if (operations.IsMap()) {
     add_phase(operations);  // accept a single phase as a map

@@ -22,7 +22,6 @@
 #include <exception>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -226,19 +225,15 @@ CreateKeySpace(                 //
     -> std::unique_ptr<KeySpace<Key>>
 {
   const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
-  std::optional<size_t> seed{};
-  if (!dataset["has_locality"].as<bool>()) {
-    seed = glob_seed;
-  }
 
   if constexpr (std::is_same_v<Key, StrKey>) {
     const auto& src = dataset["src"];
     if (src["type"].as<std::string>() != "simulation") {
       const auto& path = src["path"].as<std::string>();
-      return std::make_unique<KeySpace<Key>>(key_num, seed, path);
+      return std::make_unique<KeySpace<Key>>(key_num, path);
     }
   }
-  return std::make_unique<KeySpace<Key>>(key_num, seed);
+  return std::make_unique<KeySpace<Key>>(key_num);
 }
 
 /**
@@ -263,7 +258,8 @@ RunWithDataset(  //
   } else {
     using Workload = ConstructDestructWorkload<Key>;
     const auto is_construct = workload_type == "construct";
-    OperationEngine<Workload> op_eng{Workload{workload, is_construct, worker_num, std::move(keys)}};
+    OperationEngine<Workload> op_eng{
+        Workload{workload, is_construct, worker_num, glob_seed, std::move(keys)}};
     AddOperationEngine(op_eng);
   }
 }
