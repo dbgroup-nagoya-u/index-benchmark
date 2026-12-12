@@ -19,13 +19,15 @@
 
 // C++ standard libraries
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+// our libraries
+#include <dbgroup/random/permutation.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -36,8 +38,9 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for holding sorted keys and a shuffled mapping to them.
  *
- * Integer keys are equal to their IDs, so this class does not store them. In
- * the same manner, this class does not store an identity mapping.
+ * Integer keys are equal to their IDs, so this class does not store them. A
+ * shuffled mapping is computed by a pseudo-random permutation instead of being
+ * stored, and no permutation is used for an identity mapping.
  *
  * @tparam Key A class of keys.
  */
@@ -111,7 +114,7 @@ class KeySpace
       size_t pos) const noexcept  //
       -> size_t
   {
-    return mapping_.empty() ? pos : mapping_[pos];
+    return perm_ ? (*perm_)(pos) : pos;
   }
 
   /**
@@ -152,12 +155,12 @@ class KeySpace
    *##########################################################################*/
 
   /**
-   * @brief Prepare a mapping from positions to key IDs if shuffled.
+   * @brief Prepare a permutation from positions to key IDs if shuffled.
    *
    * @param key_num The number of keys.
    * @param rand_seed A seed for shuffling key IDs (not shuffled if empty).
    */
-  void PrepareMapping(  //
+  void PreparePermutation(  //
       size_t key_num,
       const std::optional<size_t>& rand_seed);
 
@@ -179,8 +182,8 @@ class KeySpace
   /// @brief Sorted variable-length keys (empty for integer keys).
   std::vector<VarLenData> keys_{};
 
-  /// @brief Mapping IDs for referencing actual keys (empty if not shuffled).
-  std::vector<uint32_t> mapping_{};
+  /// @brief A permutation from positions to key IDs (empty if not shuffled).
+  std::optional<::dbgroup::random::Permutation<size_t>> perm_{};
 };
 
 }  // namespace dbgroup::index_bench

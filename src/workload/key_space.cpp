@@ -18,15 +18,12 @@
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 
 // C++ standard libraries
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <numeric>
 #include <optional>
-#include <random>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -46,7 +43,7 @@ KeySpace<UIntKey>::KeySpace(  //
     const std::optional<size_t>& rand_seed)
     : key_num_{key_num}
 {
-  PrepareMapping(key_num, rand_seed);
+  PreparePermutation(key_num, rand_seed);
 }
 
 template <>
@@ -80,7 +77,7 @@ KeySpace<StrKey>::KeySpace(  //
     }
   }
 
-  PrepareMapping(key_num, rand_seed);
+  PreparePermutation(key_num, rand_seed);
 }
 
 template <>
@@ -98,7 +95,7 @@ KeySpace<StrKey>::KeySpace(  //
   }
 
   key_num_ = keys_.size();
-  PrepareMapping(key_num_, rand_seed);
+  PreparePermutation(key_num_, rand_seed);
 }
 
 /*############################################################################*
@@ -125,17 +122,13 @@ KeySpace<Key>::CreateEntries() const  //
 
 template <class Key>
 void
-KeySpace<Key>::PrepareMapping(  //
+KeySpace<Key>::PreparePermutation(  //
     const size_t key_num,
     const std::optional<size_t>& rand_seed)
 {
   // positions are used as key IDs if not shuffled
-  if (!rand_seed) return;
-
-  mapping_.resize(key_num);
-  std::iota(mapping_.begin(), mapping_.end(), 0U);
-  std::mt19937_64 rand_eng{*rand_seed};
-  std::shuffle(mapping_.begin(), mapping_.end(), rand_eng);
+  if (!rand_seed || key_num == 0) return;
+  perm_.emplace(0, key_num - 1, *rand_seed);
 }
 
 /*############################################################################*
