@@ -17,24 +17,24 @@
 // C++ standard libraries
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
-#include <iomanip>
 #include <iostream>
-#include <locale>
 #include <memory>
 #include <optional>
 #include <random>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 // external system libraries
 #include <gflags/gflags.h>
 
 // external libraries
 #include "dbgroup/benchmark/benchmarker.hpp"
+#include "dbgroup/benchmark/utility.hpp"
 #include "dbgroup/benchmark/validator.hpp"
 #include "dbgroup/thread/id_manager.hpp"
 #include "yaml-cpp/yaml.h"
@@ -85,7 +85,7 @@ DEFINE_bool(  //
 DEFINE_bool(  //
     mem_usage,
     false,
-    "true: output memory usage instead of throughput/latency");
+    "true: output memory usage after throughput/latency");
 
 namespace dbgroup
 {
@@ -184,29 +184,22 @@ AddOperationEngine(  //
     if (FLAGS_csv) {
       builder.OutputAsCSV();
     }
+    if (FLAGS_mem_usage) {
+      if (Index_t::CanReportMemoryUsage()) {
+        builder.AddMetric("Memory", "byte", [&index] {
+          const auto& [used, allocated] = index.MemoryUsage();
+          return std::vector<benchmark::Measurement>{
+              {"Used", "Total", static_cast<uint64_t>(used)},
+              {"Allocated", "Total", static_cast<uint64_t>(allocated)},
+          };
+        });
+      } else {
+        std::cerr << "WARNING: " << target_name << " does not report memory usage.\n";
+      }
+    }
     auto&& bench = builder.Build();
 
     bench->Run();
-
-    if (!FLAGS_mem_usage) return;
-    if (!Index_t::CanReportMemoryUsage()) {
-      std::cerr << "WARNING: " << target_name << " does not report memory usage.\n";
-      return;
-    }
-
-    constexpr size_t kDigits = 17;
-    const auto& [used, allocated] = index.MemoryUsage();
-    if (FLAGS_csv) {
-      std::cout << "Memory,Used,Total," << used << "\n"
-                << "Memory,Allocated,Total," << allocated << "\n";
-    } else {
-      std::ostringstream oss;
-      oss.imbue(std::locale(""));
-      oss << std::right << "Memory Usage [byte]:\n"
-          << "  Used size: " << std::setw(kDigits) << used << "\n"
-          << "  Allocated: " << std::setw(kDigits) << allocated << "\n\n";
-      std::cout << oss.str();
-    }
   });
 }
 
