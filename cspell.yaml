@@ -1,0 +1,76 @@
+version: "0.2"
+enabledFileTypes:
+  "*": true
+  ignore: false
+useGitignore: true
+ignoreRegExpList:
+  # include directives (e.g., `#include <cstddef>`)
+  - "/#include\\s*[<\"][^>\"]*[>\"]/g"
+  # NOLINT comments with check names (e.g., `NOLINTNEXTLINE(bugprone-*)`)
+  - "/NOLINT(?:BEGIN|END|NEXTLINE)?(?:\\([^)]*\\))?/g"
+  # compiler/CMake options (e.g., `-DCMAKE_BUILD_TYPE`, `-Wextra`, `-fsanitize`)
+  - "/(?<![\\w-])-[DWf][\\w-]*/g"
+overrides:
+  # C++ code blocks and LaTeX math in Markdown documents
+  - filename: "**/*.md"
+    dictionaries:
+      - cpp
+      - cpp-legacy
+      - cpp-refined
+    ignoreRegExpList:
+      # LaTeX commands in math expressions
+      - "/\\\\[A-Za-z]+/g"
+  # identifiers of competitors' libraries (e.g., Masstree) in their wrappers
+  - filename: "competitors/**"
+    # cspell:disable
+    words:
+      - ARTOLC
+      - Epoche
+      - globalepoch
+      - iksuf
+      - kohler
+      - ksuf
+      - kvepoch
+      - kvtimestamp
+      - lcdf
+      - microbench
+      - mrcu
+      - OMCS
+      - tsurugi
+    # cspell:enable
+words:
+  - basekit
+  - bulkload
+  - bulkloading
+  - chrono
+  - clocksource
+  - constexpr
+  - cpuid
+  - ctest
+  - dbgroup
+  - endforeach
+  - endfunction
+  - endmacro
+  - enwiki
+  - gflags
+  - glog
+  - helpshort
+  - inplace
+  - libgflags
+  - libglog
+  - libgoogle
+  - logx
+  - masstree
+  - mimalloc
+  - numactl
+  - oneapi
+  - pipenv
+  - Pipfile
+  - pypi
+  - rdtscp
+  - STREQUAL
+  - TOUPPER
+  - VARLEN
+  - yakushima
+  - ycsb
+  - zipf

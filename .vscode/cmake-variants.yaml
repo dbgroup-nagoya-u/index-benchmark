@@ -10,13 +10,13 @@ buildType:
         INDEX_BENCH_OVERRIDE_MIMALLOC: OFF
     relWithDebInfo:
       short: RelWithDebInfo
-      long: Perform optimizations and include debugging informatin
+      long: Perform optimizations and include debugging information
       buildType: RelWithDebInfo
       settings:
         INDEX_BENCH_OVERRIDE_MIMALLOC: OFF
     release:
       short: Release
-      long: Perform optimizations and omit debugging informatin
+      long: Perform optimizations and omit debugging information
       buildType: Release
       settings:
         INDEX_BENCH_OVERRIDE_MIMALLOC: ON
