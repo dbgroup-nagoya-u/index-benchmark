@@ -87,17 +87,17 @@ ConstructDestructWorkload<Key>::GetBeginPosition() const noexcept  //
 {
   size_t pos{};
   if (partitioned_) {
-    for (size_t i = 0; i < tls_id; ++i) {
+    for (size_t i = 0; i < tls_id_; ++i) {
       pos += exec_nums_[i];
     }
     if (reversed_) {
-      pos += exec_nums_[tls_id] - 1;
+      pos += exec_nums_[tls_id_] - 1;
     }
   } else {
-    pos = tls_id;
-    if (reversed_ && exec_nums_[tls_id] > 0) {
+    pos = tls_id_;
+    if (reversed_ && exec_nums_[tls_id_] > 0) {
       // start from the last position of this thread's stride
-      pos += exec_nums_.size() * (exec_nums_[tls_id] - 1);
+      pos += exec_nums_.size() * (exec_nums_[tls_id_] - 1);
     }
   }
   return pos;

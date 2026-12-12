@@ -16,10 +16,12 @@
 
 // C++ standard libraries
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 auto
@@ -48,17 +50,22 @@ main(  //
     return 1;
   }
   std::sort(lengths.begin(), lengths.end());
-  // NOLINTBEGIN
+  // percentiles of lengths output between the minimum and the maximum
+  constexpr std::array<std::pair<const char*, double>, 6> kPercentiles{{
+      {"p25", 0.25},
+      {"p50", 0.50},
+      {"p75", 0.75},
+      {"p90", 0.90},
+      {"p95", 0.95},
+      {"p99", 0.99},
+  }};
   std::cout << "# of rows: " << n << "\n"
             << "length: " << "\n"
-            << "  min: " << lengths[0] << "\n"
-            << "  p25: " << lengths[n * 0.25] << "\n"
-            << "  p50: " << lengths[n * 0.50] << "\n"
-            << "  p75: " << lengths[n * 0.75] << "\n"
-            << "  p90: " << lengths[n * 0.90] << "\n"
-            << "  p95: " << lengths[n * 0.95] << "\n"
-            << "  p99: " << lengths[n * 0.99] << "\n"
-            << "  max: " << lengths[n - 1] << "\n";
-  // NOLINTEND
+            << "  min: " << lengths.front() << "\n";
+  for (const auto& [label, quantile] : kPercentiles) {
+    const auto pos = static_cast<size_t>(static_cast<double>(n) * quantile);
+    std::cout << "  " << label << ": " << lengths[pos] << "\n";
+  }
+  std::cout << "  max: " << lengths.back() << "\n";
   return 0;
 }

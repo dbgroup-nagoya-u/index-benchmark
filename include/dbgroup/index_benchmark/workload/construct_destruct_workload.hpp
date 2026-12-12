@@ -107,7 +107,7 @@ class ConstructDestructWorkload
       -> bool
   {
     thread_local size_t cnt{};
-    tls_id = thread_id;
+    tls_id_ = thread_id;
     return cnt++ < exec_nums_[thread_id];
   }
 
@@ -184,7 +184,7 @@ class ConstructDestructWorkload
    *##########################################################################*/
 
   /// @brief The ID of each worker thread.
-  static inline thread_local size_t tls_id{};  // NOLINT
+  static inline thread_local size_t tls_id_{};
 
   /*##########################################################################*
    * Internal member variables

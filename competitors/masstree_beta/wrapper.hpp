@@ -57,7 +57,6 @@
 /*############################################################################*
  * Global variables for Masstree
  *############################################################################*/
-// NOLINTBEGIN
 
 /// @brief A global epoch, regularly updated by the main thread.
 relaxed_atomic<mrcu_epoch_type> globalepoch = timestamp() >> 16;
@@ -74,7 +73,6 @@ kvepoch_t global_log_epoch = 0;
 /// @brief The initial timestamp only used in debugging.
 kvtimestamp_t initial_timestamp = 0;
 
-// NOLINTEND
 namespace dbgroup::index_bench
 {
 namespace masstree_beta
@@ -84,10 +82,10 @@ namespace masstree_beta
  *############################################################################*/
 
 /// @brief A mutex for creating thread information and advancing epochs.
-inline std::mutex mtx{};  // NOLINT
+inline std::mutex mtx{};
 
 /// @brief Thread information for each thread ID.
-inline std::array<threadinfo*, kMaxThreadCapacity> thread_infos{};  // NOLINT
+inline std::array<threadinfo*, kMaxThreadCapacity> thread_infos{};
 
 /*############################################################################*
  * Global utilities for thread management
@@ -662,7 +660,7 @@ class MasstreeBetaWrapper
      */
     template <typename SS, typename K>
     void
-    visit_leaf(  // NOLINT
+    visit_leaf(  //
         [[maybe_unused]] const SS& ss,
         [[maybe_unused]] const K& k,
         [[maybe_unused]] const threadinfo& th) noexcept
@@ -680,7 +678,7 @@ class MasstreeBetaWrapper
      * @retval false otherwise.
      */
     auto
-    visit_value(  // NOLINT
+    visit_value(  //
         Str str,
         row_type* value,
         [[maybe_unused]] threadinfo& th)  //

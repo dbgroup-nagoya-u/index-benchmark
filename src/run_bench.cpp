@@ -16,6 +16,7 @@
 
 // C++ standard libraries
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -108,17 +109,24 @@ IsVarLenData<dbgroup::index_bench::StrKey>() noexcept  //
 namespace index_bench
 {
 /*############################################################################*
+ * Global constants
+ *############################################################################*/
+
+/// @brief Quantiles of latency to be output.
+constexpr std::array kTargetLatency{0.0001, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 0.999, 0.9999};
+
+/*############################################################################*
  * Global variables
  *############################################################################*/
-// NOLINTBEGIN
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 
 /// @brief A flag for indicating any benchmark has been run.
-bool _run_any{};
+bool glob_run_any{};
 
 /// @brief A random seed for benchmarks, set after parsing CLI flags.
-size_t _seed{};
+size_t glob_seed{};
 
-// NOLINTEND
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 /*############################################################################*
  * Utility functions
  *############################################################################*/
@@ -170,17 +178,16 @@ AddOperationEngine(  //
                 << kOPNames[type].key << " operations.\n";
       return;
     }
-    _run_any = true;
+    glob_run_any = true;
 
     Index_t index{FLAGS_page_size};
     index.Construct(op_engine);
 
     Builder builder{index, target_name, op_engine};
     builder.SetThreadNum(FLAGS_num_thread);
-    builder.SetTargetLatency(                                          //
-        {0.0001, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 0.999, 0.9999});  // NOLINT
+    builder.SetTargetLatency({kTargetLatency.begin(), kTargetLatency.end()});
     builder.SetTimeOut(FLAGS_timeout);
-    builder.SetRandomSeed(_seed);
+    builder.SetRandomSeed(glob_seed);
     if (FLAGS_csv) {
       builder.OutputAsCSV();
     }
@@ -219,7 +226,7 @@ CreateKeySpace(                 //
   const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
   std::optional<size_t> seed{};
   if (!dataset["has_locality"].as<bool>()) {
-    seed = _seed;
+    seed = glob_seed;
   }
 
   if constexpr (std::is_same_v<Key, StrKey>) {
@@ -249,7 +256,7 @@ RunWithDataset(  //
   auto keys = CreateKeySpace<Key>(workload["dataset"]);
   if (workload_type == "zipf") {
     using Workload = ZipfWorkload<Key>;
-    OperationEngine<Workload> op_eng{Workload{workload, worker_num, _seed, std::move(keys)}};
+    OperationEngine<Workload> op_eng{Workload{workload, worker_num, glob_seed, std::move(keys)}};
     AddOperationEngine(op_eng);
   } else {
     using Workload = ConstructDestructWorkload<Key>;
@@ -303,7 +310,7 @@ main(  //
 {
   // parse command line options
   constexpr auto kRemoveFlags = true;
-  const auto usage = std::string{"Usage: "} + argv[0] + " [options] <workload_yaml>";  // NOLINT
+  const auto usage = std::string{"Usage: "} + argv[0] + " [options] <workload_yaml>";
   gflags::SetUsageMessage("Measure throughput/latency of thread-safe indexes.\n" + usage);
   gflags::ParseCommandLineFlags(&argc, &argv, kRemoveFlags);
   if (argc != 2) {
@@ -311,17 +318,17 @@ main(  //
     return 1;
   }
 
-  dbgroup::index_bench::_seed = FLAGS_seed.empty() ? std::random_device{}()  //
-                                                   : std::stoul(FLAGS_seed);
-  dbgroup::index_bench::_run_any = false;
+  dbgroup::index_bench::glob_seed = FLAGS_seed.empty() ? std::random_device{}()  //
+                                                       : std::stoul(FLAGS_seed);
+  dbgroup::index_bench::glob_run_any = false;
   try {
     dbgroup::index_bench::ReserveThreadIDs(FLAGS_num_thread);
-    dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));  // NOLINT
+    dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));
   } catch (const std::exception& e) {
     std::cerr << "ERROR: " << e.what() << "\n";
     return 1;
   }
-  if (!dbgroup::index_bench::_run_any) {
+  if (!dbgroup::index_bench::glob_run_any) {
     std::cerr << "WARNING: no benchmark targets were run.\n";
   }
 

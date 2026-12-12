@@ -111,9 +111,9 @@ class ZipfWorkload
     using Clock = std::chrono::high_resolution_clock;
 
     const auto now = Clock::now();
-    thread_local Clock::time_point end_time{now + phases_[phase_id].duration};
-    for (; now > end_time; end_time += phases_[phase_id].duration) [[unlikely]] {
-      if (++phase_id >= phases_.size()) return false;
+    thread_local Clock::time_point end_time{now + phases_[phase_id_].duration};
+    for (; now > end_time; end_time += phases_[phase_id_].duration) [[unlikely]] {
+      if (++phase_id_ >= phases_.size()) return false;
     }
     return true;
   }
@@ -130,7 +130,7 @@ class ZipfWorkload
       std::mt19937_64& rand_eng) const  //
       -> OPType
   {
-    return phases_[phase_id].op_selector.Select(thread_id, rand_eng);
+    return phases_[phase_id_].op_selector.Select(thread_id, rand_eng);
   }
 
   /**
@@ -143,7 +143,7 @@ class ZipfWorkload
       std::mt19937_64& rand_eng) const  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    const auto& phase = phases_[phase_id];
+    const auto& phase = phases_[phase_id_];
     auto pos = phase.begin_pos + phase.zipf(rand_eng);
     if (pos >= rec_num_) {
       pos -= rec_num_;
@@ -197,7 +197,7 @@ class ZipfWorkload
    *##########################################################################*/
 
   /// @brief The current phase of each worker thread.
-  static inline thread_local size_t phase_id{};  // NOLINT
+  static inline thread_local size_t phase_id_{};
 
   /*##########################################################################*
    * Internal member variables
