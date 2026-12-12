@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <memory>
 #include <random>
+#include <stdexcept>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -62,6 +63,14 @@ ZipfWorkload<Key>::ZipfWorkload(  //
         node["scan_size"].IsNull() ? 0 : node["scan_size"].as<size_t>(),  //
         vary_hot ? dist(rand) : 0,                                        //
         Zipf{0, keys_->Size() - 1, node["skew_parameter"].as<double>()});
+  }
+
+  // regard leading phases as warm-up if specified
+  if (const auto& warm_up = workload["warm_up_phases"]; warm_up && !warm_up.IsNull()) {
+    warm_up_phase_num_ = warm_up.as<size_t>();
+    if (warm_up_phase_num_ >= phases_.size()) {
+      throw std::runtime_error{"Warm-up phases must be fewer than all the phases."};
+    }
   }
 
   init_ = InitParameter::Load(workload);

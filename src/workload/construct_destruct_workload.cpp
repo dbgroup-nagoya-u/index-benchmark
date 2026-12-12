@@ -20,6 +20,7 @@
 // C++ standard libraries
 #include <cstddef>
 #include <memory>
+#include <stdexcept>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -49,6 +50,11 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
     , op_type_{is_construct ? kInsertRelevant : kDelete}
     , keys_{std::move(keys)}
 {
+  // reject warm-up phases because this workload has no phases
+  if (const auto& warm_up = workload["warm_up_phases"]; warm_up && !warm_up.IsNull()) {
+    throw std::runtime_error{"Construct/destruct workloads do not support warm-up phases."};
+  }
+
   // assign remainders to threads with smaller IDs to align strided positions
   exec_nums_.reserve(worker_num);
   for (size_t thread_id = 0; thread_id < worker_num; ++thread_id) {

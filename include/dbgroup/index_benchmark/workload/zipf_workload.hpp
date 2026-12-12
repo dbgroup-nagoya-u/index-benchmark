@@ -198,6 +198,17 @@ class ZipfWorkload
   void Reset();
 
   /**
+   * @return The number of warm-up phases excluded from overall results.
+   */
+  [[nodiscard]]
+  constexpr auto
+  GetWarmUpPhaseNum() const noexcept  //
+      -> size_t
+  {
+    return warm_up_phase_num_;
+  }
+
+  /**
    * @return The operation types used in this workload.
    */
   [[nodiscard]]
@@ -245,6 +256,9 @@ class ZipfWorkload
 
   /// @brief A schedule of the phases shared among worker threads.
   std::unique_ptr<PhaseSchedule> schedule_{};
+
+  /// @brief The number of warm-up phases excluded from overall results.
+  size_t warm_up_phase_num_{};
 
   /// @brief Parameters for initializing an index.
   InitParameter init_{};

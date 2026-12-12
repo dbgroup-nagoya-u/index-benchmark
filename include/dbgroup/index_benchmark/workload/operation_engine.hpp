@@ -252,6 +252,22 @@ class OperationEngine
   }
 
   /**
+   * @return The number of warm-up phases excluded from overall results (zero
+   * for workloads without phases).
+   */
+  [[nodiscard]]
+  constexpr auto
+  GetWarmUpPhaseNum() const noexcept  //
+      -> size_t
+  {
+    if constexpr (requires(const Workload& w) { w.GetWarmUpPhaseNum(); }) {
+      return workload_.GetWarmUpPhaseNum();
+    } else {
+      return 0;
+    }
+  }
+
+  /**
    * @retval 1st: The number of threads for initialization.
    * @retval 2nd: A flag for using bulkloading if possible.
    * @retval 3rd: Initial entries (key, payload, and key length).

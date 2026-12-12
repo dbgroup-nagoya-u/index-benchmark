@@ -188,6 +188,7 @@ AddOperationEngine(  //
     builder.SetTargetLatency({kTargetLatency.begin(), kTargetLatency.end()});
     builder.SetTimeOut(FLAGS_timeout);
     builder.SetRandomSeed(glob_seed);
+    builder.SetWarmUpPhaseNum(op_engine.GetWarmUpPhaseNum());
     if (FLAGS_csv) {
       builder.OutputAsCSV();
     }
