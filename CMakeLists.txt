@@ -52,7 +52,7 @@ find_package(gflags REQUIRED)
 FetchContent_Declare(
   cpp-utility
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-utility"
-  GIT_TAG "cd12eadfcbc1e2efa6514ee12d4b95c510d1d6bc" # v0.22.0
+  GIT_TAG "eabd37ef927ba76c158bea00911bb7f36a93458a" # v0.23.0
 )
 FetchContent_MakeAvailable(cpp-utility)
 
@@ -60,7 +60,7 @@ FetchContent_MakeAvailable(cpp-utility)
 FetchContent_Declare(
   cpp-benchmark
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-benchmark"
-  GIT_TAG "4408591e57ff24289c9c48aaa5bfcc6db7951ea2" # v2.4.1
+  GIT_TAG "d57206911ff8bbfea152b425d8ec6ee4c6bf5622" # v2.5.0
 )
 FetchContent_MakeAvailable(cpp-benchmark)
 
