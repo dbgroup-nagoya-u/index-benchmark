@@ -24,12 +24,11 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <tuple>
 #include <utility>
-#include <vector>
 
 // our libraries
+#include <dbgroup/benchmark/parallel.hpp>
 #include <dbgroup/index/concepts.hpp>
 #include <dbgroup/index/utility.hpp>
 
@@ -325,6 +324,9 @@ class Index
    * @brief Construct the target index with the initial data of a workload.
    *
    * @param op_engine An operation engine that provides initial data.
+   * @throw std::runtime_error if the target cannot insert initial data.
+   * @throw Any exception thrown by worker threads (rethrown after all of them
+   * have finished).
    */
   void
   Construct(  //
@@ -339,30 +341,17 @@ class Index
     }
     if (entries.empty()) return;
     if (!IsSupported(kInsertRelevant)) {
-      // check here because exceptions in worker threads terminate the process
+      // check here to report the reason instead of an unsupported operation
       throw std::runtime_error{"The target index cannot insert initial data."};
     }
 
-    std::vector<std::thread> threads{};
-    threads.reserve(worker_num);
-    for (size_t id = 0, begin_pos = 0; id < worker_num; ++id) {
-      const auto n = (entries.size() + id) / worker_num;
-      threads.emplace_back(
-          [&](const size_t pos, const size_t num) {
-            // lambda function to insert key-value pairs in a certain thread
-            SetUpForWorker();
-            for (size_t i = 0; i < num; ++i) {
-              const auto& [key, payload, key_len] = entries[pos + i];
-              const Operation op{key, key_len, payload, 0};
-              Execute(kInsertRelevant, op);
-            }
-            TearDownForWorker();
-          },
-          begin_pos, n);
-      begin_pos += n;
-    }
-    for (auto&& t : threads) {
-      t.join();
+    const auto gen = [&entries](const size_t i) {
+      const auto& [key, payload, key_len] = entries[i];
+      return std::pair{kInsertRelevant, Operation{key, key_len, payload, 0}};
+    };
+    const auto cnt = benchmark::ExecuteInParallel(*this, entries.size(), worker_num, gen);
+    if (cnt != entries.size()) {
+      throw std::runtime_error{"Failed to insert some of the initial data."};
     }
   }
 
