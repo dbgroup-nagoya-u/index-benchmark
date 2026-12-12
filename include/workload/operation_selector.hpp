@@ -24,7 +24,7 @@
 #include <vector>
 
 // external libraries
-#include "yaml-cpp/yaml.h"
+#include <yaml-cpp/yaml.h>
 
 // local sources
 #include "common.hpp"

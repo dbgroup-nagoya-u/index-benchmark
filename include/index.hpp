@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/index/concepts.hpp>
 #include <dbgroup/index/utility.hpp>
 

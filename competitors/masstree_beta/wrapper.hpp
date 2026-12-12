@@ -34,10 +34,7 @@
 #include <utility>
 #include <vector>
 
-// external C++ libraries
-#include <dbgroup/constants.hpp>
-#include <dbgroup/index/utility.hpp>
-#include <dbgroup/thread/id_manager.hpp>
+// external libraries
 #include <json.hh>
 #include <kvrow.hh>
 #include <kvthread.hh>
@@ -47,6 +44,11 @@
 #include <masstree_tcursor.hh>
 #include <query_masstree.hh>
 #include <timestamp.hh>
+
+// our libraries
+#include <dbgroup/constants.hpp>
+#include <dbgroup/index/utility.hpp>
+#include <dbgroup/thread/id_manager.hpp>
 
 // local sources
 #include "common.hpp"  // IWYU pragma: keep

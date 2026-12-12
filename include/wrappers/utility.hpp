@@ -20,7 +20,7 @@
 // C++ standard libraries
 #include <cstring>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/index/utility.hpp>
 
 namespace dbgroup::index_bench

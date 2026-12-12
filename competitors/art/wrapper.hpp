@@ -21,7 +21,7 @@
 #include <cstdint>
 #include <functional>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/index/art/art.hpp>
 #include <dbgroup/index/art/utility.hpp>
 

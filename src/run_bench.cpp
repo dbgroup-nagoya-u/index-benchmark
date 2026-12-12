@@ -29,15 +29,15 @@
 #include <utility>
 #include <vector>
 
-// external system libraries
-#include <gflags/gflags.h>
-
 // external libraries
-#include "dbgroup/benchmark/benchmarker.hpp"
-#include "dbgroup/benchmark/utility.hpp"
-#include "dbgroup/benchmark/validator.hpp"
-#include "dbgroup/thread/id_manager.hpp"
-#include "yaml-cpp/yaml.h"
+#include <gflags/gflags.h>
+#include <yaml-cpp/yaml.h>
+
+// our libraries
+#include <dbgroup/benchmark/benchmarker.hpp>
+#include <dbgroup/benchmark/utility.hpp>
+#include <dbgroup/benchmark/validator.hpp>
+#include <dbgroup/thread/id_manager.hpp>
 
 // local sources
 #include "common.hpp"

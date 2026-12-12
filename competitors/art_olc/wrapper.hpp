@@ -30,7 +30,7 @@
 #include <Key.h>
 #include <Tree.h>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/index/utility.hpp>
 
 // local sources

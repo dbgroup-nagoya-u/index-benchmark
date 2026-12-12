@@ -27,7 +27,7 @@
 #include <string_view>
 #include <utility>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/constants.hpp>
 
 namespace dbgroup::index_bench

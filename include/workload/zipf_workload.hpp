@@ -28,7 +28,7 @@
 // external libraries
 #include <yaml-cpp/yaml.h>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/random/zipf.hpp>
 
 // local sources

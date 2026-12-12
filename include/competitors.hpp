@@ -17,7 +17,7 @@
 #ifndef INDEX_BENCHMARK_COMPETITORS_HPP_
 #define INDEX_BENCHMARK_COMPETITORS_HPP_
 
-// external system libraries
+// external libraries
 #include <gflags/gflags.h>
 
 // local sources

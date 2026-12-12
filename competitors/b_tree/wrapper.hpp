@@ -20,7 +20,7 @@
 // C++ standard libraries
 #include <functional>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/index/b_tree/b_tree.hpp>
 #include <dbgroup/lock/omcs_lock.hpp>
 #include <dbgroup/lock/optimistic_lock.hpp>

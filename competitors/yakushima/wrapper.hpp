@@ -32,7 +32,7 @@
 // external libraries
 #include <kvs.h>
 
-// external C++ libraries
+// our libraries
 #include <dbgroup/index/utility.hpp>
 
 // local sources
