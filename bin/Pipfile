@@ -4,10 +4,8 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-matplotlib = "*"
-numpy = "*"
-pandas = "*"
-pyyaml = "*"
+# v2.5.0
+cpp-benchmark-plot = {git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", ref = "d57206911ff8bbfea152b425d8ec6ee4c6bf5622", subdirectory = "tools/plot"}
 
 [dev-packages]
 ruff = "*"
