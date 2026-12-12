@@ -15,7 +15,7 @@
  */
 
 // the corresponding header
-#include "workload/zipf_workload.hpp"
+#include "dbgroup/index_benchmark/workload/zipf_workload.hpp"
 
 // C++ standard libraries
 #include <algorithm>
@@ -31,8 +31,8 @@
 #include <yaml-cpp/yaml.h>
 
 // local sources
-#include "common.hpp"
-#include "workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {

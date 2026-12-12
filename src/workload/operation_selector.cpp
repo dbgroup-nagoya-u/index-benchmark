@@ -15,7 +15,7 @@
  */
 
 // the corresponding header
-#include "workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 // C++ standard libraries
 #include <algorithm>
@@ -29,7 +29,7 @@
 #include <yaml-cpp/yaml.h>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench
 {

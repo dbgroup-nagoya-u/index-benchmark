@@ -15,7 +15,7 @@
  */
 
 // the corresponding header
-#include "workload/var_len_data.hpp"
+#include "dbgroup/index_benchmark/workload/var_len_data.hpp"
 
 // C++ standard libraries
 #include <algorithm>
@@ -30,7 +30,7 @@
 #include <gtest/gtest.h>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench::test
 {

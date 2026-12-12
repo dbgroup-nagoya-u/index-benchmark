@@ -36,8 +36,8 @@
 #include <dbgroup/index/utility.hpp>
 
 // local sources
-#include "common.hpp"  // IWYU pragma: keep
-#include "wrappers/utility.hpp"
+#include "dbgroup/index_benchmark/common.hpp"  // IWYU pragma: keep
+#include "dbgroup/index_benchmark/wrappers/utility.hpp"
 
 namespace dbgroup::index_bench
 {

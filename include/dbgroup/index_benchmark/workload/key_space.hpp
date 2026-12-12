@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_KEY_SPACE_HPP_
-#define INDEX_BENCHMARK_WORKLOAD_KEY_SPACE_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_KEY_SPACE_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_KEY_SPACE_HPP_
 
 // C++ standard libraries
 #include <cstddef>
@@ -28,8 +28,8 @@
 #include <vector>
 
 // local sources
-#include "common.hpp"
-#include "workload/var_len_data.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/var_len_data.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -185,4 +185,4 @@ class KeySpace
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_KEY_SPACE_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_KEY_SPACE_HPP_

@@ -15,7 +15,7 @@
  */
 
 // the corresponding header
-#include "workload/key_space.hpp"
+#include "dbgroup/index_benchmark/workload/key_space.hpp"
 
 // C++ standard libraries
 #include <algorithm>
@@ -32,7 +32,7 @@
 #include <vector>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench
 {

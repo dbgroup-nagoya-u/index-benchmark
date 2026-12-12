@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WRAPPERS_UTILITY_HPP_
-#define INDEX_BENCHMARK_WRAPPERS_UTILITY_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WRAPPERS_UTILITY_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WRAPPERS_UTILITY_HPP_
 
 // C++ standard libraries
 #include <cstring>
@@ -78,4 +78,4 @@ CopyDummyToPayloadBuf(  //
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WRAPPERS_UTILITY_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WRAPPERS_UTILITY_HPP_

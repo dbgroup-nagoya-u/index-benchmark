@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Database Group, Nagoya University
+ * Copyright 2021 Database Group, Nagoya University
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_CONSTRUCT_DESTRUCT_WORKLOAD_HPP_
-#define INDEX_BENCHMARK_WORKLOAD_CONSTRUCT_DESTRUCT_WORKLOAD_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_ZIPF_WORKLOAD_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_ZIPF_WORKLOAD_HPP_
 
 // C++ standard libraries
+#include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <random>
 #include <tuple>
@@ -32,24 +32,26 @@
 #include <dbgroup/random/zipf.hpp>
 
 // local sources
-#include "common.hpp"
-#include "workload/init_parameter.hpp"
-#include "workload/key_space.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
+#include "dbgroup/index_benchmark/workload/key_space.hpp"
+#include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {
 /**
- * @brief A class for generating operations to construct/destruct an index.
+ * @brief A class for generating operations with Zipf-distributed keys.
  *
  * @tparam Key A class of keys.
  */
 template <class Key>
-class ConstructDestructWorkload
+class ZipfWorkload
 {
   /*##########################################################################*
    * Type aliases
    *##########################################################################*/
 
+  using Zipf = dbgroup::random::ApproxZipfDistribution<size_t>;
   using KeySpace = dbgroup::index_bench::KeySpace<Key>;
 
  public:
@@ -64,32 +66,32 @@ class ConstructDestructWorkload
    * Public constructors and assignment operators
    *##########################################################################*/
 
-  ConstructDestructWorkload() = default;
+  ZipfWorkload() = default;
 
   /**
    * @param workload A workload configuration.
-   * @param is_construct A flag for constructing (true) or destructing (false).
    * @param worker_num The number of worker threads.
+   * @param seed A random seed for selecting hot spots.
    * @param keys A key space for this workload.
    */
-  ConstructDestructWorkload(  //
+  ZipfWorkload(  //
       const YAML::Node& workload,
-      bool is_construct,
       size_t worker_num,
+      size_t seed,
       std::unique_ptr<KeySpace> keys);
 
-  ConstructDestructWorkload(ConstructDestructWorkload&&) = default;
-  auto operator=(ConstructDestructWorkload&&) -> ConstructDestructWorkload& = default;
+  ZipfWorkload(ZipfWorkload&&) = default;
+  auto operator=(ZipfWorkload&&) -> ZipfWorkload& = default;
 
   // disable copying
-  ConstructDestructWorkload(const ConstructDestructWorkload&) = delete;
-  auto operator=(const ConstructDestructWorkload&) -> ConstructDestructWorkload& = delete;
+  ZipfWorkload(const ZipfWorkload&) = delete;
+  auto operator=(const ZipfWorkload&) -> ZipfWorkload& = delete;
 
   /*##########################################################################*
    * Public destructor
    *##########################################################################*/
 
-  ~ConstructDestructWorkload() = default;
+  ~ZipfWorkload() = default;
 
   /*##########################################################################*
    * Public APIs
@@ -102,13 +104,18 @@ class ConstructDestructWorkload
    */
   [[nodiscard]]
   auto
-  HasNext(                                    //
-      const size_t thread_id) const noexcept  //
+  HasNext(                                                     //
+      [[maybe_unused]] const size_t thread_id) const noexcept  //
       -> bool
   {
-    thread_local size_t cnt{};
-    tls_id = thread_id;
-    return cnt++ < exec_nums_[thread_id];
+    using Clock = std::chrono::high_resolution_clock;
+
+    const auto now = Clock::now();
+    thread_local Clock::time_point end_time{now + phases_[phase_id].duration};
+    for (; now > end_time; end_time += phases_[phase_id].duration) [[unlikely]] {
+      if (++phase_id >= phases_.size()) return false;
+    }
+    return true;
   }
 
   /**
@@ -119,11 +126,11 @@ class ConstructDestructWorkload
   [[nodiscard]]
   auto
   GetType(  //
-      [[maybe_unused]] const size_t thread_id,
-      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
+      const size_t thread_id,
+      std::mt19937_64& rand_eng) const  //
       -> OPType
   {
-    return op_type_;
+    return phases_[phase_id].op_selector.Select(thread_id, rand_eng);
   }
 
   /**
@@ -132,27 +139,26 @@ class ConstructDestructWorkload
    */
   [[nodiscard]]
   auto
-  GetOps(                                                         //
-      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
+  GetOps(                               //
+      std::mt19937_64& rand_eng) const  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    thread_local size_t id = GetBeginPosition();
-    const auto key_id = keys_->GetMappedPos(id);
-    const auto& [key, key_len] = keys_->GetKey(key_id);
-    id += diff_;
-    return {key, key_len, key_id, 0};
+    const auto& phase = phases_[phase_id];
+    auto pos = phase.begin_pos + phase.zipf(rand_eng);
+    if (pos >= rec_num_) {
+      pos -= rec_num_;
+    }
+    const auto id = keys_->GetMappedPos(pos);
+    const auto& [key, key_len] = keys_->GetKey(id);
+    return {key, key_len, id, phase.scan_size};
   }
 
   /**
    * @return The operation types used in this workload.
    */
   [[nodiscard]]
-  auto
-  GetOPTypes() const  //
-      -> std::vector<OPType>
-  {
-    return {op_type_};
-  }
+  auto GetOPTypes() const  //
+      -> std::vector<OPType>;
 
   /**
    * @retval 1st: The number of threads for initialization.
@@ -168,53 +174,48 @@ class ConstructDestructWorkload
    * Internal types
    *##########################################################################*/
 
-  /*##########################################################################*
-   * Internal utilities
-   *##########################################################################*/
+  /// @brief Parameters for each phase of a workload.
+  struct Phase {
+    /// @brief The duration of this phase.
+    std::chrono::seconds duration{};
 
-  /**
-   * @return The first position of keys for the current worker thread.
-   */
-  [[nodiscard]]
-  auto GetBeginPosition() const noexcept  //
-      -> size_t;
+    /// @brief A selector of operation types.
+    OPSelector op_selector{};
+
+    /// @brief The number of records read by each scan.
+    size_t scan_size{};
+
+    /// @brief The position of the hottest key.
+    size_t begin_pos{};
+
+    /// @brief A Zipf distribution for selecting keys.
+    Zipf zipf{};
+  };
 
   /*##########################################################################*
    * Internal static variables
    *##########################################################################*/
 
-  /// @brief The ID of each worker thread.
-  static inline thread_local size_t tls_id{};  // NOLINT
+  /// @brief The current phase of each worker thread.
+  static inline thread_local size_t phase_id{};  // NOLINT
 
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief The number of keys.
-  size_t rec_num_{};
-
-  /// @brief A flag for assigning a contiguous key range to each thread.
-  bool partitioned_{};
-
-  /// @brief A flag for processing keys in descending order.
-  bool reversed_{};
-
-  /// @brief The difference between consecutive positions.
-  int32_t diff_{};
-
-  /// @brief The type of operations.
-  OPType op_type_{};
-
-  /// @brief The number of operations for each worker thread.
-  std::vector<size_t> exec_nums_{};
+  /// @brief The phases of this workload.
+  std::vector<Phase> phases_{};
 
   /// @brief Parameters for initializing an index.
   InitParameter init_{};
 
   /// @brief A key space for this workload.
   std::unique_ptr<KeySpace> keys_{};
+
+  /// @brief The number of keys.
+  size_t rec_num_{};
 };
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_CONSTRUCT_DESTRUCT_WORKLOAD_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_ZIPF_WORKLOAD_HPP_

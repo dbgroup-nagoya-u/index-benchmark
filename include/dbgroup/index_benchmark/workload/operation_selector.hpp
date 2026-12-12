@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_OPS_SELECTOR_HPP_
-#define INDEX_BENCHMARK_WORKLOAD_OPS_SELECTOR_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_SELECTOR_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_SELECTOR_HPP_
 
 // C++ standard libraries
 #include <cstddef>
@@ -27,7 +27,7 @@
 #include <yaml-cpp/yaml.h>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -122,4 +122,4 @@ class OPSelector
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_OPS_SELECTOR_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_SELECTOR_HPP_

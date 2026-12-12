@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_COMMON_HPP_
-#define INDEX_BENCHMARK_COMMON_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_COMMON_HPP_
+#define DBGROUP_INDEX_BENCHMARK_COMMON_HPP_
 
 // C++ standard libraries
 #include <array>
@@ -127,4 +127,4 @@ constexpr std::array<OPName, kTotalNum> kOPNames = {{
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_COMMON_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_COMMON_HPP_

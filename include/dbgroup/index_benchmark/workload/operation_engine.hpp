@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP
-#define INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP_
 
 // C++ standard libraries
 #include <cstddef>
@@ -26,7 +26,7 @@
 #include <vector>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -243,4 +243,4 @@ class OperationEngine
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP_

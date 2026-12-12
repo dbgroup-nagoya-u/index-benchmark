@@ -40,14 +40,14 @@
 #include <dbgroup/thread/id_manager.hpp>
 
 // local sources
-#include "common.hpp"
-#include "competitors.hpp"
-#include "index.hpp"
-#include "workload/construct_destruct_workload.hpp"
-#include "workload/key_space.hpp"
-#include "workload/operation_engine.hpp"
-#include "workload/timestamp_workload.hpp"
-#include "workload/zipf_workload.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/competitors.hpp"
+#include "dbgroup/index_benchmark/index.hpp"
+#include "dbgroup/index_benchmark/workload/construct_destruct_workload.hpp"
+#include "dbgroup/index_benchmark/workload/key_space.hpp"
+#include "dbgroup/index_benchmark/workload/operation_engine.hpp"
+#include "dbgroup/index_benchmark/workload/timestamp_workload.hpp"
+#include "dbgroup/index_benchmark/workload/zipf_workload.hpp"
 
 /*############################################################################*
  * Command line arguments

@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_INIT_PARAMETER_HPP_
-#define INDEX_BENCHMARK_WORKLOAD_INIT_PARAMETER_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_INIT_PARAMETER_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_INIT_PARAMETER_HPP_
 
 // C++ standard libraries
 #include <cstddef>
@@ -24,7 +24,7 @@
 #include <yaml-cpp/yaml.h>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -75,4 +75,4 @@ struct InitParameter {
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_INIT_PARAMETER_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_INIT_PARAMETER_HPP_

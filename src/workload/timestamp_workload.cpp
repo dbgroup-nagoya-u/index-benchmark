@@ -15,7 +15,7 @@
  */
 
 // the corresponding header
-#include "workload/timestamp_workload.hpp"
+#include "dbgroup/index_benchmark/workload/timestamp_workload.hpp"
 
 // C++ standard libraries
 #include <algorithm>
@@ -31,9 +31,9 @@
 #include <yaml-cpp/yaml.h>
 
 // local sources
-#include "common.hpp"
-#include "workload/init_parameter.hpp"
-#include "workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
+#include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {

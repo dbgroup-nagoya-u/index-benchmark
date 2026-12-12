@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_INDEX_HPP_
-#define INDEX_BENCHMARK_INDEX_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_INDEX_HPP_
+#define DBGROUP_INDEX_BENCHMARK_INDEX_HPP_
 
 // C++ standard libraries
 #include <cstddef>
@@ -34,7 +34,7 @@
 #include <dbgroup/index/utility.hpp>
 
 // local sources
-#include "common.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -479,4 +479,4 @@ class Index
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_INDEX_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_INDEX_HPP_

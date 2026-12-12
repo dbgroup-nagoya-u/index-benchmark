@@ -14,45 +14,41 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_ZIPF_WORKLOAD_HPP_
-#define INDEX_BENCHMARK_WORKLOAD_ZIPF_WORKLOAD_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_TIMESTAMP_WORKLOAD_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_TIMESTAMP_WORKLOAD_HPP_
 
 // C++ standard libraries
 #include <chrono>
 #include <cstddef>
-#include <memory>
 #include <random>
 #include <tuple>
 #include <vector>
 
 // external libraries
 #include <yaml-cpp/yaml.h>
-
-// our libraries
-#include <dbgroup/random/zipf.hpp>
+#ifdef INDEX_BENCH_USE_RDTSCP
+#include <x86intrin.h>
+#endif
 
 // local sources
-#include "common.hpp"
-#include "workload/init_parameter.hpp"
-#include "workload/key_space.hpp"
-#include "workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
+#include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
 {
 /**
- * @brief A class for generating operations with Zipf-distributed keys.
+ * @brief A class for generating operations with timestamps as keys.
  *
- * @tparam Key A class of keys.
  */
-template <class Key>
-class ZipfWorkload
+class TimestampWorkload
 {
   /*##########################################################################*
    * Type aliases
    *##########################################################################*/
 
-  using Zipf = dbgroup::random::ApproxZipfDistribution<size_t>;
-  using KeySpace = dbgroup::index_bench::KeySpace<Key>;
+  using Key = UIntKey;
+  using Clock = std::chrono::high_resolution_clock;
 
  public:
   /*##########################################################################*
@@ -66,32 +62,27 @@ class ZipfWorkload
    * Public constructors and assignment operators
    *##########################################################################*/
 
-  ZipfWorkload() = default;
+  TimestampWorkload() = default;
 
   /**
    * @param workload A workload configuration.
    * @param worker_num The number of worker threads.
-   * @param seed A random seed for selecting hot spots.
-   * @param keys A key space for this workload.
    */
-  ZipfWorkload(  //
+  TimestampWorkload(  //
       const YAML::Node& workload,
-      size_t worker_num,
-      size_t seed,
-      std::unique_ptr<KeySpace> keys);
+      size_t worker_num);
 
-  ZipfWorkload(ZipfWorkload&&) = default;
-  auto operator=(ZipfWorkload&&) -> ZipfWorkload& = default;
+  TimestampWorkload(const TimestampWorkload&) = default;
+  TimestampWorkload(TimestampWorkload&&) = default;
 
-  // disable copying
-  ZipfWorkload(const ZipfWorkload&) = delete;
-  auto operator=(const ZipfWorkload&) -> ZipfWorkload& = delete;
+  auto operator=(const TimestampWorkload&) -> TimestampWorkload& = default;
+  auto operator=(TimestampWorkload&&) -> TimestampWorkload& = default;
 
   /*##########################################################################*
    * Public destructor
    *##########################################################################*/
 
-  ~ZipfWorkload() = default;
+  ~TimestampWorkload() = default;
 
   /*##########################################################################*
    * Public APIs
@@ -108,14 +99,8 @@ class ZipfWorkload
       [[maybe_unused]] const size_t thread_id) const noexcept  //
       -> bool
   {
-    using Clock = std::chrono::high_resolution_clock;
-
-    const auto now = Clock::now();
-    thread_local Clock::time_point end_time{now + phases_[phase_id].duration};
-    for (; now > end_time; end_time += phases_[phase_id].duration) [[unlikely]] {
-      if (++phase_id >= phases_.size()) return false;
-    }
-    return true;
+    thread_local const Clock::time_point end_time = Clock::now() + duration_;
+    return Clock::now() < end_time;
   }
 
   /**
@@ -130,7 +115,7 @@ class ZipfWorkload
       std::mt19937_64& rand_eng) const  //
       -> OPType
   {
-    return phases_[phase_id].op_selector.Select(thread_id, rand_eng);
+    return op_selector_.Select(thread_id, rand_eng);
   }
 
   /**
@@ -139,31 +124,35 @@ class ZipfWorkload
    */
   [[nodiscard]]
   auto
-  GetOps(                               //
-      std::mt19937_64& rand_eng) const  //
+  GetOps(                                                         //
+      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    const auto& phase = phases_[phase_id];
-    auto pos = phase.begin_pos + phase.zipf(rand_eng);
-    if (pos >= rec_num_) {
-      pos -= rec_num_;
-    }
-    const auto id = keys_->GetMappedPos(pos);
-    const auto& [key, key_len] = keys_->GetKey(id);
-    return {key, key_len, id, phase.scan_size};
+    // use raw timestamps as payloads to keep their MSB unset (see `Payload`)
+    const auto ts = Now();
+    return {reverse_ ^ ts, sizeof(Key), ts, scan_size_};
   }
 
   /**
    * @return The operation types used in this workload.
    */
   [[nodiscard]]
-  auto GetOPTypes() const  //
-      -> std::vector<OPType>;
+  auto
+  GetOPTypes() const  //
+      -> std::vector<OPType>
+  {
+    return op_selector_.GetOPTypes();
+  }
 
   /**
+   * @brief Create initial entries with past timestamps at regular intervals.
+   *
+   * The last entry has the timestamp of one interval before the current one, so
+   * that the initial entries precede the ones inserted during measurement.
+   *
    * @retval 1st: The number of threads for initialization.
    * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length).
+   * @retval 3rd: Initial entries (key, payload, and key length) sorted by keys.
    */
   [[nodiscard]]
   auto CreateInitData() const  //
@@ -171,51 +160,51 @@ class ZipfWorkload
 
  private:
   /*##########################################################################*
-   * Internal types
+   * Internal utilities
    *##########################################################################*/
 
-  /// @brief Parameters for each phase of a workload.
-  struct Phase {
-    /// @brief The duration of this phase.
-    std::chrono::seconds duration{};
-
-    /// @brief A selector of operation types.
-    OPSelector op_selector{};
-
-    /// @brief The number of records read by each scan.
-    size_t scan_size{};
-
-    /// @brief The position of the hottest key.
-    size_t begin_pos{};
-
-    /// @brief A Zipf distribution for selecting keys.
-    Zipf zipf{};
-  };
-
-  /*##########################################################################*
-   * Internal static variables
-   *##########################################################################*/
-
-  /// @brief The current phase of each worker thread.
-  static inline thread_local size_t phase_id{};  // NOLINT
+  /**
+   * @return The current timestamp (TSC cycles if RDTSCP is used).
+   */
+  [[nodiscard]]
+  static auto
+  Now() noexcept  //
+      -> Key
+  {
+#ifdef INDEX_BENCH_USE_RDTSCP
+    unsigned int aux{};
+    return static_cast<Key>(__rdtscp(&aux));
+#else
+    return static_cast<Key>(Clock::now().time_since_epoch().count());
+#endif
+  }
 
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief The phases of this workload.
-  std::vector<Phase> phases_{};
+  /// @brief The duration for executing operations.
+  std::chrono::seconds duration_{};
+
+  /// @brief A selector of operation types.
+  OPSelector op_selector_{};
+
+  /// @brief A mask for reversing the order of timestamps.
+  Key reverse_{};
+
+  /// @brief The number of records read by each scan.
+  size_t scan_size_{};
 
   /// @brief Parameters for initializing an index.
   InitParameter init_{};
 
-  /// @brief A key space for this workload.
-  std::unique_ptr<KeySpace> keys_{};
+  /// @brief The number of initial entries.
+  size_t init_num_{};
 
-  /// @brief The number of keys.
-  size_t rec_num_{};
+  /// @brief The interval between the timestamps of initial entries.
+  Key interval_{1};
 };
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_ZIPF_WORKLOAD_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_TIMESTAMP_WORKLOAD_HPP_

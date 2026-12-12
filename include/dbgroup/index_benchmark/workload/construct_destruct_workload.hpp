@@ -1,5 +1,5 @@
 /*
- * Copyright 2021 Database Group, Nagoya University
+ * Copyright 2026 Database Group, Nagoya University
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,41 +14,43 @@
  * limitations under the License.
  */
 
-#ifndef INDEX_BENCHMARK_WORKLOAD_TIMESTAMP_WORKLOAD_HPP_
-#define INDEX_BENCHMARK_WORKLOAD_TIMESTAMP_WORKLOAD_HPP_
+#ifndef DBGROUP_INDEX_BENCHMARK_WORKLOAD_CONSTRUCT_DESTRUCT_WORKLOAD_HPP_
+#define DBGROUP_INDEX_BENCHMARK_WORKLOAD_CONSTRUCT_DESTRUCT_WORKLOAD_HPP_
 
 // C++ standard libraries
-#include <chrono>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <random>
 #include <tuple>
 #include <vector>
 
 // external libraries
 #include <yaml-cpp/yaml.h>
-#ifdef INDEX_BENCH_USE_RDTSCP
-#include <x86intrin.h>
-#endif
+
+// our libraries
+#include <dbgroup/random/zipf.hpp>
 
 // local sources
-#include "common.hpp"
-#include "workload/init_parameter.hpp"
-#include "workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
+#include "dbgroup/index_benchmark/workload/key_space.hpp"
 
 namespace dbgroup::index_bench
 {
 /**
- * @brief A class for generating operations with timestamps as keys.
+ * @brief A class for generating operations to construct/destruct an index.
  *
+ * @tparam Key A class of keys.
  */
-class TimestampWorkload
+template <class Key>
+class ConstructDestructWorkload
 {
   /*##########################################################################*
    * Type aliases
    *##########################################################################*/
 
-  using Key = UIntKey;
-  using Clock = std::chrono::high_resolution_clock;
+  using KeySpace = dbgroup::index_bench::KeySpace<Key>;
 
  public:
   /*##########################################################################*
@@ -62,27 +64,32 @@ class TimestampWorkload
    * Public constructors and assignment operators
    *##########################################################################*/
 
-  TimestampWorkload() = default;
+  ConstructDestructWorkload() = default;
 
   /**
    * @param workload A workload configuration.
+   * @param is_construct A flag for constructing (true) or destructing (false).
    * @param worker_num The number of worker threads.
+   * @param keys A key space for this workload.
    */
-  TimestampWorkload(  //
+  ConstructDestructWorkload(  //
       const YAML::Node& workload,
-      size_t worker_num);
+      bool is_construct,
+      size_t worker_num,
+      std::unique_ptr<KeySpace> keys);
 
-  TimestampWorkload(const TimestampWorkload&) = default;
-  TimestampWorkload(TimestampWorkload&&) = default;
+  ConstructDestructWorkload(ConstructDestructWorkload&&) = default;
+  auto operator=(ConstructDestructWorkload&&) -> ConstructDestructWorkload& = default;
 
-  auto operator=(const TimestampWorkload&) -> TimestampWorkload& = default;
-  auto operator=(TimestampWorkload&&) -> TimestampWorkload& = default;
+  // disable copying
+  ConstructDestructWorkload(const ConstructDestructWorkload&) = delete;
+  auto operator=(const ConstructDestructWorkload&) -> ConstructDestructWorkload& = delete;
 
   /*##########################################################################*
    * Public destructor
    *##########################################################################*/
 
-  ~TimestampWorkload() = default;
+  ~ConstructDestructWorkload() = default;
 
   /*##########################################################################*
    * Public APIs
@@ -95,12 +102,13 @@ class TimestampWorkload
    */
   [[nodiscard]]
   auto
-  HasNext(                                                     //
-      [[maybe_unused]] const size_t thread_id) const noexcept  //
+  HasNext(                                    //
+      const size_t thread_id) const noexcept  //
       -> bool
   {
-    thread_local const Clock::time_point end_time = Clock::now() + duration_;
-    return Clock::now() < end_time;
+    thread_local size_t cnt{};
+    tls_id = thread_id;
+    return cnt++ < exec_nums_[thread_id];
   }
 
   /**
@@ -111,11 +119,11 @@ class TimestampWorkload
   [[nodiscard]]
   auto
   GetType(  //
-      const size_t thread_id,
-      std::mt19937_64& rand_eng) const  //
+      [[maybe_unused]] const size_t thread_id,
+      [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> OPType
   {
-    return op_selector_.Select(thread_id, rand_eng);
+    return op_type_;
   }
 
   /**
@@ -128,9 +136,11 @@ class TimestampWorkload
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    // use raw timestamps as payloads to keep their MSB unset (see `Payload`)
-    const auto ts = Now();
-    return {reverse_ ^ ts, sizeof(Key), ts, scan_size_};
+    thread_local size_t id = GetBeginPosition();
+    const auto key_id = keys_->GetMappedPos(id);
+    const auto& [key, key_len] = keys_->GetKey(key_id);
+    id += diff_;
+    return {key, key_len, key_id, 0};
   }
 
   /**
@@ -141,18 +151,13 @@ class TimestampWorkload
   GetOPTypes() const  //
       -> std::vector<OPType>
   {
-    return op_selector_.GetOPTypes();
+    return {op_type_};
   }
 
   /**
-   * @brief Create initial entries with past timestamps at regular intervals.
-   *
-   * The last entry has the timestamp of one interval before the current one, so
-   * that the initial entries precede the ones inserted during measurement.
-   *
    * @retval 1st: The number of threads for initialization.
    * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length) sorted by keys.
+   * @retval 3rd: Initial entries (key, payload, and key length).
    */
   [[nodiscard]]
   auto CreateInitData() const  //
@@ -160,51 +165,56 @@ class TimestampWorkload
 
  private:
   /*##########################################################################*
+   * Internal types
+   *##########################################################################*/
+
+  /*##########################################################################*
    * Internal utilities
    *##########################################################################*/
 
   /**
-   * @return The current timestamp (TSC cycles if RDTSCP is used).
+   * @return The first position of keys for the current worker thread.
    */
   [[nodiscard]]
-  static auto
-  Now() noexcept  //
-      -> Key
-  {
-#ifdef INDEX_BENCH_USE_RDTSCP
-    unsigned int aux{};
-    return static_cast<Key>(__rdtscp(&aux));
-#else
-    return static_cast<Key>(Clock::now().time_since_epoch().count());
-#endif
-  }
+  auto GetBeginPosition() const noexcept  //
+      -> size_t;
+
+  /*##########################################################################*
+   * Internal static variables
+   *##########################################################################*/
+
+  /// @brief The ID of each worker thread.
+  static inline thread_local size_t tls_id{};  // NOLINT
 
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief The duration for executing operations.
-  std::chrono::seconds duration_{};
+  /// @brief The number of keys.
+  size_t rec_num_{};
 
-  /// @brief A selector of operation types.
-  OPSelector op_selector_{};
+  /// @brief A flag for assigning a contiguous key range to each thread.
+  bool partitioned_{};
 
-  /// @brief A mask for reversing the order of timestamps.
-  Key reverse_{};
+  /// @brief A flag for processing keys in descending order.
+  bool reversed_{};
 
-  /// @brief The number of records read by each scan.
-  size_t scan_size_{};
+  /// @brief The difference between consecutive positions.
+  int32_t diff_{};
+
+  /// @brief The type of operations.
+  OPType op_type_{};
+
+  /// @brief The number of operations for each worker thread.
+  std::vector<size_t> exec_nums_{};
 
   /// @brief Parameters for initializing an index.
   InitParameter init_{};
 
-  /// @brief The number of initial entries.
-  size_t init_num_{};
-
-  /// @brief The interval between the timestamps of initial entries.
-  Key interval_{1};
+  /// @brief A key space for this workload.
+  std::unique_ptr<KeySpace> keys_{};
 };
 
 }  // namespace dbgroup::index_bench
 
-#endif  // INDEX_BENCHMARK_WORKLOAD_TIMESTAMP_WORKLOAD_HPP_
+#endif  // DBGROUP_INDEX_BENCHMARK_WORKLOAD_CONSTRUCT_DESTRUCT_WORKLOAD_HPP_

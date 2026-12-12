@@ -51,8 +51,8 @@
 #include <dbgroup/thread/id_manager.hpp>
 
 // local sources
-#include "common.hpp"  // IWYU pragma: keep
-#include "wrappers/utility.hpp"
+#include "dbgroup/index_benchmark/common.hpp"  // IWYU pragma: keep
+#include "dbgroup/index_benchmark/wrappers/utility.hpp"
 
 /*############################################################################*
  * Global variables for Masstree
