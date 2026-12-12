@@ -18,6 +18,7 @@
 #define DBGROUP_INDEX_BENCHMARK_WORKLOAD_OPERATION_ENGINE_HPP_
 
 // C++ standard libraries
+#include <concepts>
 #include <cstddef>
 #include <random>
 #include <stdexcept>
@@ -30,6 +31,16 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @brief A concept for representing workloads with phases.
+ *
+ * @tparam Workload A class of workloads.
+ */
+template <class Workload>
+concept PhasedWorkload = requires(const Workload& w, const typename Workload::ThreadState& state) {
+  { w.GetPhase(state) } -> std::convertible_to<size_t>;
+};
+
 /**
  * @brief A class for generating index operations for benchmarking.
  *
@@ -64,8 +75,6 @@ class OperationEngine
      * Public constructors and assignment operators
      *########################################################################*/
 
-    OPIter() = default;
-
     /**
      * @param thread_id The ID of a worker thread.
      * @param rand_seed A random seed for generating operations.
@@ -75,9 +84,9 @@ class OperationEngine
         const size_t thread_id,
         const size_t rand_seed,
         const Workload* workload)
-        : thread_id_{thread_id}
-        , rand_{rand_seed}
+        : rand_{rand_seed}
         , workload_{workload}
+        , state_{workload->CreateThreadState(thread_id)}
     {
     }
 
@@ -104,9 +113,9 @@ class OperationEngine
      */
     [[nodiscard]]
     explicit
-    operator bool() const
+    operator bool()
     {
-      return workload_->HasNext(thread_id_);
+      return workload_->HasNext(state_);
     }
 
     /**
@@ -118,7 +127,7 @@ class OperationEngine
     operator*()  //
         -> std::pair<OPType, Operation>
     {
-      return {workload_->GetType(thread_id_, rand_), workload_->GetOps(rand_)};
+      return {workload_->GetType(state_, rand_), workload_->GetOps(state_, rand_)};
     }
 
     /**
@@ -133,26 +142,37 @@ class OperationEngine
       return *this;
     }
 
+    /**
+     * @return The phase of the next operation, which is cached by `operator
+     * bool` (only for workloads with phases).
+     */
+    [[nodiscard]]
+    auto
+    GetPhase() const noexcept  //
+        -> size_t
+      requires PhasedWorkload<Workload>
+    {
+      return workload_->GetPhase(state_);
+    }
+
    private:
     /*########################################################################*
      * Internal member variables
      *########################################################################*/
 
-    /// @brief The ID of a worker thread.
-    size_t thread_id_{};
-
     /// @brief A random engine for generating operations.
-    std::mt19937_64 rand_{std::random_device{}()};
+    std::mt19937_64 rand_;
 
     /// @brief A workload for generating operations.
     const Workload* workload_{};
+
+    /// @brief The state of a worker thread in the workload.
+    typename Workload::ThreadState state_;
   };
 
   /*##########################################################################*
    * Public constructors and assignment operators
    *##########################################################################*/
-
-  OperationEngine() = default;
 
   /**
    * @param workload A workload for generating operations.
@@ -220,6 +240,18 @@ class OperationEngine
   }
 
   /**
+   * @brief Prepare the workload for a new benchmark run (e.g., restart its
+   * phases), which must be called before each run.
+   */
+  void
+  Reset()
+  {
+    if constexpr (requires(Workload& w) { w.Reset(); }) {
+      workload_.Reset();
+    }
+  }
+
+  /**
    * @retval 1st: The number of threads for initialization.
    * @retval 2nd: A flag for using bulkloading if possible.
    * @retval 3rd: Initial entries (key, payload, and key length).
@@ -238,7 +270,7 @@ class OperationEngine
    *##########################################################################*/
 
   /// @brief A workload for generating operations.
-  Workload workload_{};
+  Workload workload_;
 };
 
 }  // namespace dbgroup::index_bench

@@ -60,11 +60,24 @@ class ConstructDestructWorkload
   /// @brief A class of keys.
   using Key_t = Key;
 
+  /**
+   * @brief The state of each worker thread in this workload.
+   *
+   */
+  struct ThreadState {
+    /// @brief The ID of a worker thread.
+    size_t thread_id{};
+
+    /// @brief The number of operations generated so far.
+    size_t cnt{};
+
+    /// @brief The position of the next key.
+    size_t pos{};
+  };
+
   /*##########################################################################*
    * Public constructors and assignment operators
    *##########################################################################*/
-
-  ConstructDestructWorkload() = default;
 
   /**
    * @param workload A workload configuration.
@@ -97,29 +110,40 @@ class ConstructDestructWorkload
 
   /**
    * @param thread_id The ID of a worker thread.
+   * @return The initial state of the worker thread.
+   */
+  [[nodiscard]]
+  auto
+  CreateThreadState(                          //
+      const size_t thread_id) const noexcept  //
+      -> ThreadState
+  {
+    return {thread_id, 0, GetBeginPosition(thread_id)};
+  }
+
+  /**
+   * @param state The state of a worker thread.
    * @retval true if the worker thread has the next operation.
    * @retval false otherwise.
    */
   [[nodiscard]]
   auto
-  HasNext(                                    //
-      const size_t thread_id) const noexcept  //
+  HasNext(                                //
+      ThreadState& state) const noexcept  //
       -> bool
   {
-    thread_local size_t cnt{};
-    tls_id_ = thread_id;
-    return cnt++ < exec_nums_[thread_id];
+    return state.cnt++ < exec_nums_[state.thread_id];
   }
 
   /**
-   * @param thread_id The ID of a worker thread.
+   * @param state The state of a worker thread.
    * @param rand_eng A random engine.
    * @return The type of the next operation.
    */
   [[nodiscard]]
   auto
   GetType(  //
-      [[maybe_unused]] const size_t thread_id,
+      [[maybe_unused]] const ThreadState& state,
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> OPType
   {
@@ -127,19 +151,20 @@ class ConstructDestructWorkload
   }
 
   /**
+   * @param state The state of a worker thread.
    * @param rand_eng A random engine.
    * @return The arguments of the next operation.
    */
   [[nodiscard]]
   auto
-  GetOps(                                                         //
+  GetOps(  //
+      ThreadState& state,
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    thread_local size_t id = GetBeginPosition();
-    const auto key_id = keys_->GetMappedPos(id);
+    const auto key_id = keys_->GetMappedPos(state.pos);
     const auto& [key, key_len] = keys_->GetKey(key_id);
-    id += diff_;
+    state.pos += diff_;
     return {key, key_len, key_id, 0};
   }
 
@@ -173,18 +198,13 @@ class ConstructDestructWorkload
    *##########################################################################*/
 
   /**
-   * @return The first position of keys for the current worker thread.
+   * @param thread_id The ID of a worker thread.
+   * @return The first position of keys for the worker thread.
    */
   [[nodiscard]]
-  auto GetBeginPosition() const noexcept  //
+  auto GetBeginPosition(                //
+      size_t thread_id) const noexcept  //
       -> size_t;
-
-  /*##########################################################################*
-   * Internal static variables
-   *##########################################################################*/
-
-  /// @brief The ID of each worker thread.
-  static inline thread_local size_t tls_id_{};
 
   /*##########################################################################*
    * Internal member variables

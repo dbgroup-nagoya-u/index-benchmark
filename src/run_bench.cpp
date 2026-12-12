@@ -206,6 +206,7 @@ AddOperationEngine(  //
     }
     auto&& bench = builder.Build();
 
+    op_engine.Reset();  // restart phases because the engine is shared among competitors
     bench->Run();
   });
 }

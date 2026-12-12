@@ -20,11 +20,13 @@
 // C++ standard libraries
 #include <cstddef>
 #include <random>
-#include <utility>
 #include <vector>
 
 // external libraries
 #include <yaml-cpp/yaml.h>
+
+// our libraries
+#include <dbgroup/random/ratio_selector.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -34,6 +36,8 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for selecting operation types according to given ratios.
  *
+ * Ratios do not need to be normalized (e.g., `{read: 50, update: 50}`), and
+ * operation types with zero ratios are never selected.
  */
 class OPSelector
 {
@@ -42,14 +46,14 @@ class OPSelector
    * Public constructors and assignment operators
    *##########################################################################*/
 
-  OPSelector() = default;
-
   /**
    * @param ratios The ratios of operation types.
    * @param worker_num The number of worker threads.
    * @param per_thread A flag for assigning operation types per thread.
+   * @throw std::runtime_error if `ratios` has unknown operations or invalid
+   * ratios, or no operations have positive ratios.
    */
-  explicit OPSelector(  //
+  OPSelector(  //
       const YAML::Node& ratios,
       size_t worker_num,
       bool per_thread);
@@ -82,39 +86,31 @@ class OPSelector
       std::mt19937_64& rand) const  //
       -> OPType
   {
-    std::uniform_real_distribution<double> ratio_dist{0.0, 1.0};
-
-    const auto v = per_thread_ ? static_cast<double>(thread_id) / worker_num_  //
-                               : ratio_dist(rand);
-    const auto n = cum_dist_.size() - 1;
-    auto type = cum_dist_.back().first;
-    for (size_t i = 0; i < n; ++i) {
-      const auto& pair = cum_dist_[i];
-      if (v < pair.second) {
-        type = pair.first;
-        break;
-      }
-    }
-    return type;
+    return per_thread_ ? selector_.SelectForThread(thread_id, worker_num_)  //
+                       : selector_(rand);
   }
 
   /**
    * @return The operation types that may be selected.
    */
   [[nodiscard]]
-  auto GetOPTypes() const  //
-      -> std::vector<OPType>;
+  auto
+  GetOPTypes() const  //
+      -> std::vector<OPType>
+  {
+    return selector_.GetCandidates();
+  }
 
  private:
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief The cumulative distribution of operation types.
-  std::vector<std::pair<OPType, double>> cum_dist_{};
+  /// @brief A selector of operation types according to their ratios.
+  ::dbgroup::random::RatioSelector<OPType> selector_;
 
   /// @brief The number of worker threads.
-  double worker_num_{};
+  size_t worker_num_{};
 
   /// @brief A flag for assigning operation types per thread.
   bool per_thread_{};

@@ -82,22 +82,23 @@ ConstructDestructWorkload<Key>::CreateInitData() const  //
 
 template <class Key>
 auto
-ConstructDestructWorkload<Key>::GetBeginPosition() const noexcept  //
+ConstructDestructWorkload<Key>::GetBeginPosition(  //
+    const size_t thread_id) const noexcept         //
     -> size_t
 {
   size_t pos{};
   if (partitioned_) {
-    for (size_t i = 0; i < tls_id_; ++i) {
+    for (size_t i = 0; i < thread_id; ++i) {
       pos += exec_nums_[i];
     }
     if (reversed_) {
-      pos += exec_nums_[tls_id_] - 1;
+      pos += exec_nums_[thread_id] - 1;
     }
   } else {
-    pos = tls_id_;
-    if (reversed_ && exec_nums_[tls_id_] > 0) {
+    pos = thread_id;
+    if (reversed_ && exec_nums_[thread_id] > 0) {
       // start from the last position of this thread's stride
-      pos += exec_nums_.size() * (exec_nums_[tls_id_] - 1);
+      pos += exec_nums_.size() * (exec_nums_[thread_id] - 1);
     }
   }
   return pos;

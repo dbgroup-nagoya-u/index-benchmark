@@ -29,6 +29,7 @@
 #include <yaml-cpp/yaml.h>
 
 // our libraries
+#include <dbgroup/benchmark/phase_schedule.hpp>
 #include <dbgroup/random/zipf.hpp>
 
 // local sources
@@ -53,6 +54,8 @@ class ZipfWorkload
 
   using Zipf = dbgroup::random::ApproxZipfDistribution<size_t>;
   using KeySpace = dbgroup::index_bench::KeySpace<Key>;
+  using PhaseSchedule = dbgroup::benchmark::PhaseSchedule;
+  using PhaseTracker = dbgroup::benchmark::PhaseTracker;
 
  public:
   /*##########################################################################*
@@ -62,11 +65,24 @@ class ZipfWorkload
   /// @brief A class of keys.
   using Key_t = Key;
 
+  /**
+   * @brief The state of each worker thread in this workload.
+   *
+   */
+  struct ThreadState {
+    /// @brief The ID of a worker thread.
+    size_t thread_id{};
+
+    /// @brief A tracker of the current phase shared among worker threads.
+    PhaseTracker tracker;
+
+    /// @brief The phase of the next operation.
+    size_t phase{};
+  };
+
   /*##########################################################################*
    * Public constructors and assignment operators
    *##########################################################################*/
-
-  ZipfWorkload() = default;
 
   /**
    * @param workload A workload configuration.
@@ -99,51 +115,73 @@ class ZipfWorkload
 
   /**
    * @param thread_id The ID of a worker thread.
+   * @return The initial state of the worker thread.
+   */
+  [[nodiscard]]
+  auto
+  CreateThreadState(                 //
+      const size_t thread_id) const  //
+      -> ThreadState
+  {
+    return {thread_id, PhaseTracker{*schedule_}};
+  }
+
+  /**
+   * @param state The state of a worker thread.
    * @retval true if the worker thread has the next operation.
    * @retval false otherwise.
    */
   [[nodiscard]]
   auto
-  HasNext(                                                     //
-      [[maybe_unused]] const size_t thread_id) const noexcept  //
+  HasNext(                       //
+      ThreadState& state) const  //
       -> bool
   {
-    using Clock = std::chrono::high_resolution_clock;
-
-    const auto now = Clock::now();
-    thread_local Clock::time_point end_time{now + phases_[phase_id_].duration};
-    for (; now > end_time; end_time += phases_[phase_id_].duration) [[unlikely]] {
-      if (++phase_id_ >= phases_.size()) return false;
-    }
-    return true;
+    state.phase = state.tracker.GetPhase();
+    return state.phase < phases_.size();
   }
 
   /**
-   * @param thread_id The ID of a worker thread.
+   * @param state The state of a worker thread.
+   * @return The phase of the next operation.
+   */
+  [[nodiscard]]
+  static auto
+  GetPhase(                               //
+      const ThreadState& state) noexcept  //
+      -> size_t
+  {
+    return state.phase;
+  }
+
+  /**
+   * @param state The state of a worker thread.
    * @param rand_eng A random engine.
    * @return The type of the next operation.
    */
   [[nodiscard]]
   auto
   GetType(  //
-      const size_t thread_id,
+      const ThreadState& state,
       std::mt19937_64& rand_eng) const  //
       -> OPType
   {
-    return phases_[phase_id_].op_selector.Select(thread_id, rand_eng);
+    return phases_[state.phase].op_selector.Select(state.thread_id, rand_eng);
   }
 
   /**
+   * @param state The state of a worker thread.
    * @param rand_eng A random engine.
    * @return The arguments of the next operation.
    */
   [[nodiscard]]
   auto
-  GetOps(                               //
+  GetOps(  //
+      const ThreadState& state,
       std::mt19937_64& rand_eng) const  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    const auto& phase = phases_[phase_id_];
+    const auto& phase = phases_[state.phase];
     auto pos = phase.begin_pos + phase.zipf(rand_eng);
     if (pos >= rec_num_) {
       pos -= rec_num_;
@@ -152,6 +190,12 @@ class ZipfWorkload
     const auto& [key, key_len] = keys_->GetKey(id);
     return {key, key_len, id, phase.scan_size};
   }
+
+  /**
+   * @brief Restart the phases of this workload for a new benchmark run.
+   *
+   */
+  void Reset();
 
   /**
    * @return The operation types used in this workload.
@@ -177,10 +221,10 @@ class ZipfWorkload
   /// @brief Parameters for each phase of a workload.
   struct Phase {
     /// @brief The duration of this phase.
-    std::chrono::seconds duration{};
+    std::chrono::nanoseconds duration{};
 
     /// @brief A selector of operation types.
-    OPSelector op_selector{};
+    OPSelector op_selector;
 
     /// @brief The number of records read by each scan.
     size_t scan_size{};
@@ -193,18 +237,14 @@ class ZipfWorkload
   };
 
   /*##########################################################################*
-   * Internal static variables
-   *##########################################################################*/
-
-  /// @brief The current phase of each worker thread.
-  static inline thread_local size_t phase_id_{};
-
-  /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
 
   /// @brief The phases of this workload.
   std::vector<Phase> phases_{};
+
+  /// @brief A schedule of the phases shared among worker threads.
+  std::unique_ptr<PhaseSchedule> schedule_{};
 
   /// @brief Parameters for initializing an index.
   InitParameter init_{};

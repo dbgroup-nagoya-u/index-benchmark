@@ -22,6 +22,7 @@
 #include <chrono>
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -56,10 +57,16 @@ TimestampWorkload::TimestampWorkload(  //
     const YAML::Node& workload,
     const size_t worker_num)
     : reverse_{workload["reversed"].as<bool>() ? kReverseMask : 0}
+    , duration_{std::chrono::seconds{workload["operations"]["duration"].as<size_t>()}}
+    , op_selector_{
+          workload["operations"]["ratios"],
+          worker_num,
+          workload["operations"]["per_thread"].as<bool>(),
+      }
 {
+  Reset();
+
   const auto& node = workload["operations"];
-  duration_ = std::chrono::seconds{node["duration"].as<size_t>()};
-  op_selector_ = OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()};
   if (const auto& scan_size = node["scan_size"]; !scan_size.IsNull()) {
     scan_size_ = scan_size.as<size_t>();
   }
@@ -80,6 +87,13 @@ TimestampWorkload::TimestampWorkload(  //
 /*############################################################################*
  * Public APIs
  *############################################################################*/
+
+void
+TimestampWorkload::Reset()
+{
+  // a schedule starts when any worker thread checks the time first
+  schedule_ = std::make_unique<PhaseSchedule>(std::vector{duration_});
+}
 
 auto
 TimestampWorkload::CreateInitData() const  //

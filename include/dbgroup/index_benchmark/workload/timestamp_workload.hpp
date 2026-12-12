@@ -20,6 +20,7 @@
 // C++ standard libraries
 #include <chrono>
 #include <cstddef>
+#include <memory>
 #include <random>
 #include <tuple>
 #include <vector>
@@ -29,6 +30,9 @@
 #ifdef INDEX_BENCH_USE_RDTSCP
 #include <x86intrin.h>
 #endif
+
+// our libraries
+#include <dbgroup/benchmark/phase_schedule.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -49,6 +53,8 @@ class TimestampWorkload
 
   using Key = UIntKey;
   using Clock = std::chrono::high_resolution_clock;
+  using PhaseSchedule = dbgroup::benchmark::PhaseSchedule;
+  using PhaseTracker = dbgroup::benchmark::PhaseTracker;
 
  public:
   /*##########################################################################*
@@ -58,11 +64,21 @@ class TimestampWorkload
   /// @brief A class of keys.
   using Key_t = Key;
 
+  /**
+   * @brief The state of each worker thread in this workload.
+   *
+   */
+  struct ThreadState {
+    /// @brief The ID of a worker thread.
+    size_t thread_id{};
+
+    /// @brief A tracker of the duration shared among worker threads.
+    PhaseTracker tracker;
+  };
+
   /*##########################################################################*
    * Public constructors and assignment operators
    *##########################################################################*/
-
-  TimestampWorkload() = default;
 
   /**
    * @param workload A workload configuration.
@@ -72,11 +88,12 @@ class TimestampWorkload
       const YAML::Node& workload,
       size_t worker_num);
 
-  TimestampWorkload(const TimestampWorkload&) = default;
   TimestampWorkload(TimestampWorkload&&) = default;
-
-  auto operator=(const TimestampWorkload&) -> TimestampWorkload& = default;
   auto operator=(TimestampWorkload&&) -> TimestampWorkload& = default;
+
+  // disable copying
+  TimestampWorkload(const TimestampWorkload&) = delete;
+  auto operator=(const TimestampWorkload&) -> TimestampWorkload& = delete;
 
   /*##########################################################################*
    * Public destructor
@@ -90,41 +107,55 @@ class TimestampWorkload
 
   /**
    * @param thread_id The ID of a worker thread.
+   * @return The initial state of the worker thread.
+   */
+  [[nodiscard]]
+  auto
+  CreateThreadState(                 //
+      const size_t thread_id) const  //
+      -> ThreadState
+  {
+    return {thread_id, PhaseTracker{*schedule_}};
+  }
+
+  /**
+   * @param state The state of a worker thread.
    * @retval true if the worker thread has the next operation.
    * @retval false otherwise.
    */
   [[nodiscard]]
-  auto
-  HasNext(                                                     //
-      [[maybe_unused]] const size_t thread_id) const noexcept  //
+  static auto
+  HasNext(                 //
+      ThreadState& state)  //
       -> bool
   {
-    thread_local const Clock::time_point end_time = Clock::now() + duration_;
-    return Clock::now() < end_time;
+    return !state.tracker.IsFinished();
   }
 
   /**
-   * @param thread_id The ID of a worker thread.
+   * @param state The state of a worker thread.
    * @param rand_eng A random engine.
    * @return The type of the next operation.
    */
   [[nodiscard]]
   auto
   GetType(  //
-      const size_t thread_id,
+      const ThreadState& state,
       std::mt19937_64& rand_eng) const  //
       -> OPType
   {
-    return op_selector_.Select(thread_id, rand_eng);
+    return op_selector_.Select(state.thread_id, rand_eng);
   }
 
   /**
+   * @param state The state of a worker thread.
    * @param rand_eng A random engine.
    * @return The arguments of the next operation.
    */
   [[nodiscard]]
   auto
-  GetOps(                                                         //
+  GetOps(  //
+      [[maybe_unused]] const ThreadState& state,
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
@@ -132,6 +163,12 @@ class TimestampWorkload
     const auto ts = Now();
     return {reverse_ ^ ts, sizeof(Key), ts, scan_size_};
   }
+
+  /**
+   * @brief Restart the duration of this workload for a new benchmark run.
+   *
+   */
+  void Reset();
 
   /**
    * @return The operation types used in this workload.
@@ -183,14 +220,17 @@ class TimestampWorkload
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief The duration for executing operations.
-  std::chrono::seconds duration_{};
-
-  /// @brief A selector of operation types.
-  OPSelector op_selector_{};
-
   /// @brief A mask for reversing the order of timestamps.
   Key reverse_{};
+
+  /// @brief The duration for executing operations.
+  std::chrono::nanoseconds duration_{};
+
+  /// @brief A schedule of the duration shared among worker threads.
+  std::unique_ptr<PhaseSchedule> schedule_{};
+
+  /// @brief A selector of operation types.
+  OPSelector op_selector_;
 
   /// @brief The number of records read by each scan.
   size_t scan_size_{};

@@ -65,6 +65,7 @@ ZipfWorkload<Key>::ZipfWorkload(  //
   }
 
   init_ = InitParameter::Load(workload);
+  Reset();
 }
 
 /*############################################################################*
@@ -85,6 +86,19 @@ ZipfWorkload<Key>::GetOPTypes() const  //
   const auto& [last, end] = std::ranges::unique(types);
   types.erase(last, end);
   return types;
+}
+
+template <class Key>
+void
+ZipfWorkload<Key>::Reset()
+{
+  // a schedule starts when any worker thread checks its phase first
+  std::vector<std::chrono::nanoseconds> durations{};
+  durations.reserve(phases_.size());
+  for (const auto& phase : phases_) {
+    durations.emplace_back(phase.duration);
+  }
+  schedule_ = std::make_unique<PhaseSchedule>(durations);
 }
 
 template <class Key>
