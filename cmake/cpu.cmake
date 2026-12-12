@@ -14,9 +14,11 @@ include(ProcessorCount)
 
 ProcessorCount(INDEX_BENCH_MAX_CORE_NUM)
 if(NOT INDEX_BENCH_MAX_CORE_NUM EQUAL 0)
+  # compute the default value to define a plain integer as a macro
+  math(EXPR INDEX_BENCH_DEFAULT_WORKER_NUM "2 * ${INDEX_BENCH_MAX_CORE_NUM}")
   set(
     INDEX_BENCH_MAX_WORKER_NUM
-    "2 * ${INDEX_BENCH_MAX_CORE_NUM}" CACHE STRING
+    "${INDEX_BENCH_DEFAULT_WORKER_NUM}" CACHE STRING
     "The maximums number of workers."
   )
   message(STATUS
