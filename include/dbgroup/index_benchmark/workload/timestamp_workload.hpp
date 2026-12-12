@@ -44,6 +44,8 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for generating operations with timestamps as keys.
  *
+ * A workload consists of a list of phases in `operations`, but a single phase
+ * may be given as a map.
  */
 class TimestampWorkload
 {
@@ -72,8 +74,11 @@ class TimestampWorkload
     /// @brief The ID of a worker thread.
     size_t thread_id{};
 
-    /// @brief A tracker of the duration shared among worker threads.
+    /// @brief A tracker of the current phase shared among worker threads.
     PhaseTracker tracker;
+
+    /// @brief The phase of the next operation.
+    size_t phase{};
   };
 
   /*##########################################################################*
@@ -124,12 +129,26 @@ class TimestampWorkload
    * @retval false otherwise.
    */
   [[nodiscard]]
-  static auto
-  HasNext(                 //
-      ThreadState& state)  //
+  auto
+  HasNext(                       //
+      ThreadState& state) const  //
       -> bool
   {
-    return !state.tracker.IsFinished();
+    state.phase = state.tracker.GetPhase();
+    return state.phase < phases_.size();
+  }
+
+  /**
+   * @param state The state of a worker thread.
+   * @return The phase of the next operation.
+   */
+  [[nodiscard]]
+  static constexpr auto
+  GetPhase(                               //
+      const ThreadState& state) noexcept  //
+      -> size_t
+  {
+    return state.phase;
   }
 
   /**
@@ -144,7 +163,7 @@ class TimestampWorkload
       std::mt19937_64& rand_eng) const  //
       -> OPType
   {
-    return op_selector_.Select(state.thread_id, rand_eng);
+    return phases_[state.phase].op_selector.Select(state.thread_id, rand_eng);
   }
 
   /**
@@ -155,31 +174,38 @@ class TimestampWorkload
   [[nodiscard]]
   auto
   GetOps(  //
-      [[maybe_unused]] const ThreadState& state,
+      const ThreadState& state,
       [[maybe_unused]] std::mt19937_64& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
     // use raw timestamps as payloads to keep their MSB unset (see `Payload`)
     const auto ts = Now();
-    return {reverse_ ^ ts, sizeof(Key), ts, scan_size_};
+    return {reverse_ ^ ts, sizeof(Key), ts, phases_[state.phase].scan_size};
   }
 
   /**
-   * @brief Restart the duration of this workload for a new benchmark run.
+   * @brief Restart the phases of this workload for a new benchmark run.
    *
    */
   void Reset();
 
   /**
+   * @return The number of warm-up phases excluded from overall results.
+   */
+  [[nodiscard]]
+  constexpr auto
+  GetWarmUpPhaseNum() const noexcept  //
+      -> size_t
+  {
+    return warm_up_phase_num_;
+  }
+
+  /**
    * @return The operation types used in this workload.
    */
   [[nodiscard]]
-  auto
-  GetOPTypes() const  //
-      -> std::vector<OPType>
-  {
-    return op_selector_.GetOPTypes();
-  }
+  auto GetOPTypes() const  //
+      -> std::vector<OPType>;
 
   /**
    * @brief Create initial entries with past timestamps at regular intervals.
@@ -196,6 +222,22 @@ class TimestampWorkload
       -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
 
  private:
+  /*##########################################################################*
+   * Internal types
+   *##########################################################################*/
+
+  /// @brief Parameters for each phase of a workload.
+  struct Phase {
+    /// @brief The duration of this phase.
+    std::chrono::nanoseconds duration{};
+
+    /// @brief A selector of operation types.
+    OPSelector op_selector;
+
+    /// @brief The number of records read by each scan.
+    size_t scan_size{};
+  };
+
   /*##########################################################################*
    * Internal utilities
    *##########################################################################*/
@@ -223,17 +265,14 @@ class TimestampWorkload
   /// @brief A mask for reversing the order of timestamps.
   Key reverse_{};
 
-  /// @brief The duration for executing operations.
-  std::chrono::nanoseconds duration_{};
+  /// @brief The phases of this workload.
+  std::vector<Phase> phases_{};
 
-  /// @brief A schedule of the duration shared among worker threads.
+  /// @brief A schedule of the phases shared among worker threads.
   std::unique_ptr<PhaseSchedule> schedule_{};
 
-  /// @brief A selector of operation types.
-  OPSelector op_selector_;
-
-  /// @brief The number of records read by each scan.
-  size_t scan_size_{};
+  /// @brief The number of warm-up phases excluded from overall results.
+  size_t warm_up_phase_num_{};
 
   /// @brief Parameters for initializing an index.
   InitParameter init_{};

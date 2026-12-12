@@ -43,6 +43,9 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for generating operations with Zipf-distributed keys.
  *
+ * A workload consists of a list of phases in `operations`, but a single phase
+ * may be given as a map.
+ *
  * @tparam Key A class of keys.
  */
 template <class Key>

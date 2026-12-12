@@ -57,19 +57,35 @@ TimestampWorkload::TimestampWorkload(  //
     const YAML::Node& workload,
     const size_t worker_num)
     : reverse_{workload["reversed"].as<bool>() ? kReverseMask : 0}
-    , duration_{std::chrono::seconds{workload["operations"]["duration"].as<size_t>()}}
-    , op_selector_{
-          workload["operations"]["ratios"],
-          worker_num,
-          workload["operations"]["per_thread"].as<bool>(),
-      }
 {
-  Reset();
-
-  const auto& node = workload["operations"];
-  if (const auto& scan_size = node["scan_size"]; !scan_size.IsNull()) {
-    scan_size_ = scan_size.as<size_t>();
+  const auto& operations = workload["operations"];
+  const auto add_phase = [&](const YAML::Node& node) {
+    const auto& scan_size = node["scan_size"];
+    phases_.emplace_back(  //
+        std::chrono::seconds{node["duration"].as<size_t>()},
+        OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()},
+        scan_size.IsNull() ? 0 : scan_size.as<size_t>());
+  };
+  if (operations.IsMap()) {
+    add_phase(operations);  // accept a single phase as a map
+  } else {
+    phases_.reserve(operations.size());
+    for (const auto& node : operations) {
+      add_phase(node);
+    }
   }
+  if (phases_.empty()) {
+    throw std::runtime_error{"A timestamp workload requires at least one phase."};
+  }
+
+  // regard leading phases as warm-up if specified
+  if (const auto& warm_up = workload["warm_up_phases"]; warm_up && !warm_up.IsNull()) {
+    warm_up_phase_num_ = warm_up.as<size_t>();
+    if (warm_up_phase_num_ >= phases_.size()) {
+      throw std::runtime_error{"Warm-up phases must be fewer than all the phases."};
+    }
+  }
+  Reset();
 
   // an index is empty at the beginning without initialization
   const auto& init = workload["initialization"];
@@ -91,8 +107,28 @@ TimestampWorkload::TimestampWorkload(  //
 void
 TimestampWorkload::Reset()
 {
-  // a schedule starts when any worker thread checks the time first
-  schedule_ = std::make_unique<PhaseSchedule>(std::vector{duration_});
+  // a schedule starts when any worker thread checks its phase first
+  std::vector<std::chrono::nanoseconds> durations{};
+  durations.reserve(phases_.size());
+  for (const auto& phase : phases_) {
+    durations.emplace_back(phase.duration);
+  }
+  schedule_ = std::make_unique<PhaseSchedule>(durations);
+}
+
+auto
+TimestampWorkload::GetOPTypes() const  //
+    -> std::vector<OPType>
+{
+  std::vector<OPType> types{};
+  for (const auto& phase : phases_) {
+    const auto& phase_types = phase.op_selector.GetOPTypes();
+    types.insert(types.end(), phase_types.begin(), phase_types.end());
+  }
+  std::ranges::sort(types);
+  const auto& [last, end] = std::ranges::unique(types);
+  types.erase(last, end);
+  return types;
 }
 
 auto

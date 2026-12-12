@@ -55,14 +55,24 @@ ZipfWorkload<Key>::ZipfWorkload(  //
   const auto vary_hot = vary_hot_spot && vary_hot_spot.as<bool>();
   std::uniform_int_distribution<size_t> dist{0, rec_num_ - 1};
   std::mt19937_64 rand{seed};
-  phases_.reserve(operations.size());
-  for (const auto& node : operations) {
+  const auto add_phase = [&](const YAML::Node& node) {
     phases_.emplace_back(  //
         std::chrono::seconds{node["duration"].as<size_t>()},
         OPSelector{node["ratios"], worker_num, node["per_thread"].as<bool>()},
         node["scan_size"].IsNull() ? 0 : node["scan_size"].as<size_t>(),  //
         vary_hot ? dist(rand) : 0,                                        //
         Zipf{0, keys_->Size() - 1, node["skew_parameter"].as<double>()});
+  };
+  if (operations.IsMap()) {
+    add_phase(operations);  // accept a single phase as a map
+  } else {
+    phases_.reserve(operations.size());
+    for (const auto& node : operations) {
+      add_phase(node);
+    }
+  }
+  if (phases_.empty()) {
+    throw std::runtime_error{"A zipf workload requires at least one phase."};
   }
 
   // regard leading phases as warm-up if specified
