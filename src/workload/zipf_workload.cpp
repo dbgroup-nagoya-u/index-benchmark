@@ -19,9 +19,11 @@
 
 // C++ standard libraries
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -193,20 +195,23 @@ ZipfWorkload<Key>::CreateInitData() const  //
     const auto& [key, key_len] = keys_->GetKey(pos);
     entries.emplace_back(key, pos, key_len);
   };
-  if (!key_perm_) {
+  if (!key_perm_ || init_num_ == max_num_) {
+    // a permutation without insertions maps IDs to all the positions
     for (size_t pos = 0; pos < init_num_; ++pos) {
       add_entry(pos);
     }
   } else {
-    // sort scattered positions because bulkloading requires sorted entries
-    std::vector<size_t> positions{};
-    positions.reserve(init_num_);
+    // mark scattered positions to list them in ascending order for bulkloading
+    constexpr size_t kWordBits = std::numeric_limits<uint64_t>::digits;
+    std::vector<uint64_t> bitmap((max_num_ + kWordBits - 1) / kWordBits);
     for (size_t id = 0; id < init_num_; ++id) {
-      positions.emplace_back((*key_perm_)(id));
+      const auto pos = (*key_perm_)(id);
+      bitmap[pos / kWordBits] |= uint64_t{1} << (pos % kWordBits);
     }
-    std::ranges::sort(positions);
-    for (const auto pos : positions) {
-      add_entry(pos);
+    for (size_t i = 0; i < bitmap.size(); ++i) {
+      for (auto word = bitmap[i]; word != 0; word &= word - 1) {
+        add_entry(i * kWordBits + static_cast<size_t>(std::countr_zero(word)));
+      }
     }
   }
   return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
