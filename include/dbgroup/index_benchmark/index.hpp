@@ -29,6 +29,7 @@
 
 // our libraries
 #include <dbgroup/benchmark/parallel.hpp>
+#include <dbgroup/benchmark/utility.hpp>
 #include <dbgroup/index/concepts.hpp>
 #include <dbgroup/index/utility.hpp>
 
@@ -198,6 +199,7 @@ class Index
         if constexpr (kHasRead) {
           typename Target::PayloadBuf buf{};
           index_->Read(key, key_len, &buf);
+          benchmark::DoNotOptimize(buf);
         } else {
           ThrowUnsupported(type);
         }
@@ -208,7 +210,7 @@ class Index
           for (auto&& iter = Scan(std::make_tuple(key, key_len, kClosed), scan_size);  //
                iter && count < scan_size;                                              //
                ++iter, ++count) {
-            // do nothing
+            benchmark::DoNotOptimize(*iter);
           }
         } else {
           ThrowUnsupported(type);
@@ -219,7 +221,7 @@ class Index
           count = 0;
           for (auto&& iter = Scan(std::nullopt, scan_size); iter && count < scan_size;
                ++iter, ++count) {
-            // do nothing
+            benchmark::DoNotOptimize(*iter);
           }
         } else {
           ThrowUnsupported(type);
