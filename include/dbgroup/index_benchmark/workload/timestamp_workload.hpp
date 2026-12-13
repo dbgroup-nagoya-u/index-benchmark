@@ -212,10 +212,12 @@ class TimestampWorkload
    * The last entry has the timestamp of one interval before the current one, so
    * that the initial entries precede the ones inserted during measurement.
    *
+   * @param thread_num The number of threads for creating entries (unused).
    * @return Initial entries (key, payload, and key length) sorted by keys.
    */
   [[nodiscard]]
-  auto CreateInitData() const  //
+  auto CreateInitData(          //
+      size_t thread_num) const  //
       -> std::vector<std::tuple<Key, Payload, size_t>>;
 
  private:

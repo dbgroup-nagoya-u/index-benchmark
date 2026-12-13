@@ -128,7 +128,8 @@ TimestampWorkload::GetOPTypes() const  //
 }
 
 auto
-TimestampWorkload::CreateInitData() const  //
+TimestampWorkload::CreateInitData(                   //
+    [[maybe_unused]] const size_t thread_num) const  //
     -> std::vector<std::tuple<Key, Payload, size_t>>
 {
   std::vector<std::tuple<Key, Payload, size_t>> entries{};

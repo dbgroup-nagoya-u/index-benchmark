@@ -90,10 +90,11 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
 
 template <class Key>
 auto
-ConstructDestructWorkload<Key>::CreateInitData() const  //
+ConstructDestructWorkload<Key>::CreateInitData(  //
+    const size_t thread_num) const               //
     -> std::vector<std::tuple<Key, Payload, size_t>>
 {
-  return CreateInitEntries(*keys_, init_num_, rec_num_, perm_);
+  return CreateInitEntries(*keys_, init_num_, perm_, thread_num);
 }
 
 /*############################################################################*

@@ -338,7 +338,7 @@ class Index
       const size_t thread_num,
       const bool use_bulkload)
   {
-    const auto& entries = op_engine.CreateInitData();
+    const auto& entries = op_engine.CreateInitData(thread_num);
     if (entries.empty()) return;
 
     if constexpr (index::HasBulkload<Target, Key, Payload>()) {

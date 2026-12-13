@@ -18,10 +18,7 @@
 #define DBGROUP_INDEX_BENCHMARK_WORKLOAD_INIT_ENTRIES_HPP_
 
 // C++ standard libraries
-#include <bit>
 #include <cstddef>
-#include <cstdint>
-#include <limits>
 #include <optional>
 #include <tuple>
 #include <vector>
@@ -44,8 +41,8 @@ namespace dbgroup::index_bench
  * @tparam Key A class of keys.
  * @param keys A key space.
  * @param rec_num The number of initial records.
- * @param pos_num The number of positions that the permutation covers.
  * @param perm A permutation from record IDs to key positions (if any).
+ * @param thread_num The number of threads for listing positions.
  * @return Initial entries (key, payload, and key length), where each payload
  * is the key position.
  */
@@ -54,8 +51,8 @@ auto
 CreateInitEntries(  //
     const KeySpace<Key>& keys,
     const size_t rec_num,
-    const size_t pos_num,
-    const std::optional<::dbgroup::random::Permutation<size_t>>& perm)  //
+    const std::optional<::dbgroup::random::Permutation<size_t>>& perm,
+    const size_t thread_num)  //
     -> std::vector<std::tuple<Key, Payload, size_t>>
 {
   std::vector<std::tuple<Key, Payload, size_t>> entries{};
@@ -64,23 +61,15 @@ CreateInitEntries(  //
     const auto& [key, key_len] = keys.GetKey(pos);
     entries.emplace_back(key, pos, key_len);
   };
-  if (!perm || rec_num == pos_num) {
-    // a permutation over all the records maps their IDs to all the positions
-    for (size_t pos = 0; pos < rec_num; ++pos) {
+
+  if (perm) {
+    // list permuted positions in ascending order
+    for (const auto pos : perm->SortedImages(rec_num, thread_num)) {
       add_entry(pos);
     }
   } else {
-    // mark scattered positions to list them in ascending order
-    constexpr size_t kWordBits = std::numeric_limits<uint64_t>::digits;
-    std::vector<uint64_t> bitmap((pos_num + kWordBits - 1) / kWordBits);
-    for (size_t id = 0; id < rec_num; ++id) {
-      const auto pos = (*perm)(id);
-      bitmap[pos / kWordBits] |= uint64_t{1} << (pos % kWordBits);
-    }
-    for (size_t i = 0; i < bitmap.size(); ++i) {
-      for (auto word = bitmap[i]; word != 0; word &= word - 1) {
-        add_entry(i * kWordBits + static_cast<size_t>(std::countr_zero(word)));
-      }
+    for (size_t pos = 0; pos < rec_num; ++pos) {
+      add_entry(pos);
     }
   }
   return entries;

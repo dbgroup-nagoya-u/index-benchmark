@@ -186,10 +186,12 @@ class ConstructDestructWorkload
   }
 
   /**
+   * @param thread_num The number of threads for creating entries.
    * @return Initial entries (key, payload, and key length).
    */
   [[nodiscard]]
-  auto CreateInitData() const  //
+  auto CreateInitData(          //
+      size_t thread_num) const  //
       -> std::vector<std::tuple<Key, Payload, size_t>>;
 
  private:

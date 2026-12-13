@@ -192,10 +192,11 @@ ZipfWorkload<Key>::Reset()
 
 template <class Key>
 auto
-ZipfWorkload<Key>::CreateInitData() const  //
+ZipfWorkload<Key>::CreateInitData(  //
+    const size_t thread_num) const  //
     -> std::vector<std::tuple<Key, Payload, size_t>>
 {
-  return CreateInitEntries(*keys_, init_num_, max_num_, key_perm_);
+  return CreateInitEntries(*keys_, init_num_, key_perm_, thread_num);
 }
 
 /*############################################################################*
