@@ -50,9 +50,9 @@ words:
   - glog
   - helpshort
   - inplace
-  - libgflags
   - libglog
   - libgoogle
+  - logtostderr
   - logx
   - masstree
   - mimalloc
