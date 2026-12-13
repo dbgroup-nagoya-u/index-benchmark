@@ -30,6 +30,7 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/init_entries.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -56,19 +57,30 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
     throw std::runtime_error{"Construct/destruct workloads do not support warm-up phases."};
   }
 
+  // insert the remaining records or delete the initial ones
+  if (const auto& init = workload["initialization"]; init) {
+    init_num_ = static_cast<size_t>(init["num"].as<double>());
+  }
+  if (init_num_ > rec_num_) {
+    throw std::runtime_error{"`initialization.num` must not exceed `dataset.num`."};
+  }
+  const auto op_num = is_construct ? rec_num_ - init_num_ : init_num_;
+  if (op_num == 0) {
+    throw std::runtime_error{is_construct
+                                 ? "Construct workloads require records other than initial ones."
+                                 : "Destruct workloads require `initialization.num`."};
+  }
+  id_offset_ = is_construct ? init_num_ : 0;
+
   // process keys in a random order if they have no locality
-  if (!workload["dataset"]["has_locality"].as<bool>() && rec_num_ > 0) {
+  if (!workload["dataset"]["has_locality"].as<bool>()) {
     perm_.emplace(0, rec_num_ - 1, seed);
   }
 
   // assign remainders to threads with smaller IDs to align strided positions
   exec_nums_.reserve(worker_num);
   for (size_t thread_id = 0; thread_id < worker_num; ++thread_id) {
-    exec_nums_.emplace_back((rec_num_ + worker_num - 1 - thread_id) / worker_num);
-  }
-
-  if (!is_construct) {
-    init_ = InitParameter::Load(workload);
+    exec_nums_.emplace_back((op_num + worker_num - 1 - thread_id) / worker_num);
   }
 }
 
@@ -79,13 +91,9 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
 template <class Key>
 auto
 ConstructDestructWorkload<Key>::CreateInitData() const  //
-    -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
+    -> std::vector<std::tuple<Key, Payload, size_t>>
 {
-  std::vector<std::tuple<Key, Payload, size_t>> entries{};
-  if (op_type_ == kDelete) {
-    entries = keys_->CreateEntries();
-  }
-  return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
+  return CreateInitEntries(*keys_, init_num_, rec_num_, perm_);
 }
 
 /*############################################################################*

@@ -271,14 +271,12 @@ class OperationEngine
   }
 
   /**
-   * @retval 1st: The number of threads for initialization.
-   * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length).
+   * @return Initial entries (key, payload, and key length).
    */
   [[nodiscard]]
   auto
   CreateInitData() const  //
-      -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
+      -> std::vector<std::tuple<Key, Payload, size_t>>
   {
     return workload_.CreateInitData();
   }

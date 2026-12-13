@@ -19,11 +19,9 @@
 
 // C++ standard libraries
 #include <algorithm>
-#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -37,6 +35,7 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/init_entries.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
@@ -78,20 +77,28 @@ ZipfWorkload<Key>::ZipfWorkload(  //
   std::vector<OPSelector> op_selectors{};
   op_selectors.reserve(nodes.size());
   auto has_inserts = false;
+  auto only_inserts = true;
   for (const auto& node : nodes) {
     const auto& selector = op_selectors.emplace_back(  //
         node["ratios"], worker_num, node["per_thread"].as<bool>());
-    has_inserts |= std::ranges::any_of(selector.GetOPTypes(), IsInsert);
+    const auto& types = selector.GetOPTypes();
+    has_inserts |= std::ranges::any_of(types, IsInsert);
+    only_inserts &= std::ranges::all_of(types, IsInsert);
   }
 
-  // the key space holds keys of inserted records in addition to initial ones
-  init_num_ = std::min(static_cast<size_t>(dataset["num"].as<double>()), keys_->Size());
-  if (init_num_ == 0) {
-    throw std::runtime_error{"A zipf workload requires at least one initial record."};
+  // the key space holds all the records, and some of them are initially inserted
+  if (const auto& init = workload["initialization"]; init) {
+    init_num_ = static_cast<size_t>(init["num"].as<double>());
+  }
+  if (init_num_ > keys_->Size()) {
+    throw std::runtime_error{"`initialization.num` must not exceed `dataset.num`."};
+  }
+  if (init_num_ == 0 && !only_inserts) {
+    throw std::runtime_error{"Operations other than inserts require `initialization.num`."};
   }
   max_num_ = has_inserts ? keys_->Size() : init_num_;
   if (has_inserts && max_num_ <= init_num_) {
-    throw std::runtime_error{"Insert operations require `dataset.max_num` more than `num`."};
+    throw std::runtime_error{"Insert operations require `dataset.num` more than initial records."};
   }
 
   RandEngine rand{seed};
@@ -142,7 +149,6 @@ ZipfWorkload<Key>::ZipfWorkload(  //
     }
   }
 
-  init_ = InitParameter::Load(workload);
   Reset();
 }
 
@@ -187,34 +193,9 @@ ZipfWorkload<Key>::Reset()
 template <class Key>
 auto
 ZipfWorkload<Key>::CreateInitData() const  //
-    -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
+    -> std::vector<std::tuple<Key, Payload, size_t>>
 {
-  std::vector<std::tuple<Key, Payload, size_t>> entries{};
-  entries.reserve(init_num_);
-  const auto add_entry = [&](const size_t pos) {
-    const auto& [key, key_len] = keys_->GetKey(pos);
-    entries.emplace_back(key, pos, key_len);
-  };
-  if (!key_perm_ || init_num_ == max_num_) {
-    // a permutation without insertions maps IDs to all the positions
-    for (size_t pos = 0; pos < init_num_; ++pos) {
-      add_entry(pos);
-    }
-  } else {
-    // mark scattered positions to list them in ascending order for bulkloading
-    constexpr size_t kWordBits = std::numeric_limits<uint64_t>::digits;
-    std::vector<uint64_t> bitmap((max_num_ + kWordBits - 1) / kWordBits);
-    for (size_t id = 0; id < init_num_; ++id) {
-      const auto pos = (*key_perm_)(id);
-      bitmap[pos / kWordBits] |= uint64_t{1} << (pos % kWordBits);
-    }
-    for (size_t i = 0; i < bitmap.size(); ++i) {
-      for (auto word = bitmap[i]; word != 0; word &= word - 1) {
-        add_entry(i * kWordBits + static_cast<size_t>(std::countr_zero(word)));
-      }
-    }
-  }
-  return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
+  return CreateInitEntries(*keys_, init_num_, max_num_, key_perm_);
 }
 
 /*############################################################################*

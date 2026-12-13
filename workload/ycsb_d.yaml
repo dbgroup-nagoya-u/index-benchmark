@@ -8,15 +8,13 @@ operations:
   skew_parameter: 1.0
   duration: 10
 
-initialization:
-  use_all_cores: true
-  use_bulkload: true
-
 dataset:
   type: integer
   src:
     type: simulation
     path: null
-  num: 1e8
-  max_num: 2e8
+  num: 2e8
   has_locality: false
+
+initialization:
+  num: 1e8

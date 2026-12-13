@@ -35,7 +35,6 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
-#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 #include "dbgroup/index_benchmark/workload/scan_size_selector.hpp"
 
@@ -213,13 +212,11 @@ class TimestampWorkload
    * The last entry has the timestamp of one interval before the current one, so
    * that the initial entries precede the ones inserted during measurement.
    *
-   * @retval 1st: The number of threads for initialization.
-   * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length) sorted by keys.
+   * @return Initial entries (key, payload, and key length) sorted by keys.
    */
   [[nodiscard]]
   auto CreateInitData() const  //
-      -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
+      -> std::vector<std::tuple<Key, Payload, size_t>>;
 
  private:
   /*##########################################################################*
@@ -273,9 +270,6 @@ class TimestampWorkload
 
   /// @brief The number of warm-up phases excluded from overall results.
   size_t warm_up_phase_num_{};
-
-  /// @brief Parameters for initializing an index.
-  InitParameter init_{};
 
   /// @brief The number of initial entries.
   size_t init_num_{};

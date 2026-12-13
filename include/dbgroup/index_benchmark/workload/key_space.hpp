@@ -20,7 +20,6 @@
 // C++ standard libraries
 #include <cstddef>
 #include <filesystem>
-#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -113,18 +112,6 @@ class KeySpace
       return {const_cast<char*>(data), len};  // NOLINT(cppcoreguidelines-pro-type-const-cast)
     }
   }
-
-  /*##########################################################################*
-   * Public APIs
-   *##########################################################################*/
-
-  /**
-   * @return Entries of all the keys (key, payload, and key length), where each
-   * payload is its key ID.
-   */
-  [[nodiscard]]
-  auto CreateEntries() const  //
-      -> std::vector<std::tuple<Key, Payload, size_t>>;
 
  private:
   /*##########################################################################*

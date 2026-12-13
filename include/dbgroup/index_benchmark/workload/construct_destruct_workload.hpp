@@ -33,13 +33,16 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
-#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 
 namespace dbgroup::index_bench
 {
 /**
  * @brief A class for generating operations to construct/destruct an index.
+ *
+ * Records in a dataset have IDs in [0, `dataset.num`), and those in [0,
+ * `initialization.num`) are inserted initially. Construct workloads insert the
+ * remaining records, and destruct workloads delete the initial ones.
  *
  * @tparam Key A class of keys.
  */
@@ -164,7 +167,8 @@ class ConstructDestructWorkload
       [[maybe_unused]] RandEngine& rand_eng) const noexcept  //
       -> std::tuple<Key, size_t, Payload, size_t>
   {
-    const auto key_id = perm_ ? (*perm_)(state.pos) : state.pos;
+    const auto rec_id = id_offset_ + state.pos;
+    const auto key_id = perm_ ? (*perm_)(rec_id) : rec_id;
     const auto& [key, key_len] = keys_->GetKey(key_id);
     state.pos += diff_;
     return {key, key_len, key_id, 0};
@@ -182,13 +186,11 @@ class ConstructDestructWorkload
   }
 
   /**
-   * @retval 1st: The number of threads for initialization.
-   * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length).
+   * @return Initial entries (key, payload, and key length).
    */
   [[nodiscard]]
   auto CreateInitData() const  //
-      -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
+      -> std::vector<std::tuple<Key, Payload, size_t>>;
 
  private:
   /*##########################################################################*
@@ -212,8 +214,14 @@ class ConstructDestructWorkload
    * Internal member variables
    *##########################################################################*/
 
-  /// @brief The number of keys.
+  /// @brief The number of all the records.
   size_t rec_num_{};
+
+  /// @brief The number of initial records.
+  size_t init_num_{};
+
+  /// @brief The first record ID processed by worker threads.
+  size_t id_offset_{};
 
   /// @brief A flag for assigning a contiguous key range to each thread.
   bool partitioned_{};
@@ -230,13 +238,10 @@ class ConstructDestructWorkload
   /// @brief The number of operations for each worker thread.
   std::vector<size_t> exec_nums_{};
 
-  /// @brief Parameters for initializing an index.
-  InitParameter init_{};
-
   /// @brief A key space for this workload.
   std::unique_ptr<KeySpace> keys_{};
 
-  /// @brief A permutation from positions to key IDs (empty if not shuffled).
+  /// @brief A permutation from record IDs to key IDs (empty if not shuffled).
   std::optional<::dbgroup::random::Permutation<size_t>> perm_{};
 };
 

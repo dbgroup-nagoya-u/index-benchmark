@@ -25,7 +25,6 @@
 #include <memory>
 #include <stdexcept>
 #include <tuple>
-#include <utility>
 #include <vector>
 
 // external libraries
@@ -33,7 +32,6 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
-#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 
 namespace dbgroup::index_bench
@@ -89,7 +87,6 @@ TimestampWorkload::TimestampWorkload(  //
   // an index is empty at the beginning without initialization
   const auto& init = workload["initialization"];
   if (!init) return;
-  init_ = InitParameter::Load(workload);
   init_num_ = static_cast<size_t>(init["num"].as<double>());
   if (const auto& interval = init["interval"]; interval) {
     interval_ = static_cast<Key>(interval.as<double>());  // accept a format like `1e3`
@@ -132,10 +129,10 @@ TimestampWorkload::GetOPTypes() const  //
 
 auto
 TimestampWorkload::CreateInitData() const  //
-    -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>
+    -> std::vector<std::tuple<Key, Payload, size_t>>
 {
   std::vector<std::tuple<Key, Payload, size_t>> entries{};
-  if (init_num_ == 0) return {1, false, std::move(entries)};
+  if (init_num_ == 0) return entries;
 
   const auto now = Now();
   if (now / interval_ < init_num_) {
@@ -150,7 +147,7 @@ TimestampWorkload::CreateInitData() const  //
   if (reverse_ != 0) {
     std::ranges::reverse(entries);  // reversed timestamps are in descending order
   }
-  return {init_.GetWorkerNum(), init_.use_bulkload, std::move(entries)};
+  return entries;
 }
 
 }  // namespace dbgroup::index_bench

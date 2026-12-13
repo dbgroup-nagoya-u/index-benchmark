@@ -326,32 +326,37 @@ class Index
    * @brief Construct the target index with the initial data of a workload.
    *
    * @param op_engine An operation engine that provides initial data.
+   * @param thread_num The number of threads for initialization.
+   * @param use_bulkload A flag for using bulkloading if possible.
    * @throw std::runtime_error if the target cannot insert initial data.
    * @throw Any exception thrown by worker threads (rethrown after all of them
    * have finished).
    */
   void
   Construct(  //
-      const OPEngine& op_engine)
+      const OPEngine& op_engine,
+      const size_t thread_num,
+      const bool use_bulkload)
   {
-    const auto& [worker_num, use_bulkload, entries] = op_engine.CreateInitData();
+    const auto& entries = op_engine.CreateInitData();
+    if (entries.empty()) return;
+
     if constexpr (index::HasBulkload<Target, Key, Payload>()) {
       if (use_bulkload) {
-        index_->Bulkload(entries, worker_num);
+        index_->Bulkload(entries, thread_num);
         return;
       }
     }
-    if (entries.empty()) return;
+
     if (!IsSupported(kInsertRelevant)) {
       // check here to report the reason instead of an unsupported operation
       throw std::runtime_error{"The target index cannot insert initial data."};
     }
-
     const auto gen = [&entries](const size_t i) {
       const auto& [key, payload, key_len] = entries[i];
       return std::pair{kInsertRelevant, Operation{key, key_len, payload, 0}};
     };
-    const auto cnt = benchmark::ExecuteInParallel(*this, entries.size(), worker_num, gen);
+    const auto cnt = benchmark::ExecuteInParallel(*this, entries.size(), thread_num, gen);
     if (cnt != entries.size()) {
       throw std::runtime_error{"Failed to insert some of the initial data."};
     }

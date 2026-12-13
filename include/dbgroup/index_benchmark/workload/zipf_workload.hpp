@@ -40,7 +40,6 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
-#include "dbgroup/index_benchmark/workload/init_parameter.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
 #include "dbgroup/index_benchmark/workload/scan_size_selector.hpp"
@@ -51,12 +50,12 @@ namespace dbgroup::index_bench
  * @brief A class for generating operations with Zipf-distributed keys.
  *
  * A workload consists of a list of phases in `operations`, but a single phase
- * may be given as a map. Insert operations (i.e., `insert` and
- * `insert_relevant`) add new records with sequential IDs up to
- * `dataset.max_num`, and the other operations choose existing records by
- * `key_distribution` of each phase, as YCSB-D/E do. Record IDs are mapped to
- * the positions of sorted keys as is if `dataset.has_locality` is true, or
- * scattered by a permutation otherwise.
+ * may be given as a map. Records in [0, `initialization.num`) are inserted
+ * initially, and insert operations (i.e., `insert` and `insert_relevant`) add
+ * new records with sequential IDs up to `dataset.num`. The other operations
+ * choose existing records by `key_distribution` of each phase, as YCSB-D/E do.
+ * Record IDs are mapped to the positions of sorted keys as is if
+ * `dataset.has_locality` is true, or scattered by a permutation otherwise.
  *
  * @tparam Key A class of keys.
  */
@@ -202,7 +201,7 @@ class ZipfWorkload
     if (IsInsert(type)) {
       state.new_id = counter_->Issue(state.thread_id);
       if (!state.new_id.has_value()) [[unlikely]] {
-        throw std::runtime_error{"No keys remain for insertion; increase `dataset.max_num`."};
+        throw std::runtime_error{"No keys remain for insertion; increase `dataset.num`."};
       }
     }
     return type;
@@ -267,13 +266,11 @@ class ZipfWorkload
       -> std::vector<OPType>;
 
   /**
-   * @retval 1st: The number of threads for initialization.
-   * @retval 2nd: A flag for using bulkloading if possible.
-   * @retval 3rd: Initial entries (key, payload, and key length).
+   * @return Initial entries (key, payload, and key length).
    */
   [[nodiscard]]
   auto CreateInitData() const  //
-      -> std::tuple<size_t, bool, std::vector<std::tuple<Key, Payload, size_t>>>;
+      -> std::vector<std::tuple<Key, Payload, size_t>>;
 
  private:
   /*##########################################################################*
@@ -354,9 +351,6 @@ class ZipfWorkload
 
   /// @brief The number of warm-up phases excluded from overall results.
   size_t warm_up_phase_num_{};
-
-  /// @brief Parameters for initializing an index.
-  InitParameter init_{};
 
   /// @brief A key space for this workload.
   std::unique_ptr<KeySpace> keys_{};

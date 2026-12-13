@@ -25,6 +25,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -76,6 +77,17 @@ DEFINE_uint64(  //
     ::dbgroup::index_bench::kDefaultPageSize,
     "A page size for competitors that receive one");
 DEFINE_validator(page_size, &::dbgroup::benchmark::ValidatePositiveValue);
+
+DEFINE_uint64(  //
+    num_init_thread,
+    std::max<uint64_t>(std::thread::hardware_concurrency() / 2, 1),
+    "The number of threads for initialization (default: half of logical cores)");
+DEFINE_validator(num_init_thread, &::dbgroup::benchmark::ValidatePositiveValue);
+
+DEFINE_bool(  //
+    use_bulkload,
+    false,
+    "Use bulkloading for initialization if possible");
 
 DEFINE_bool(  //
     csv,
@@ -135,20 +147,22 @@ size_t glob_seed{};
  *
  * Indexes (e.g., their garbage collectors) assign a unique ID to each thread
  * by `IDManager`, whose default capacity is twice the number of cores. This
- * function extends the capacity to the number of worker threads (or cores for
- * initialization) with spare IDs for the main and background threads.
+ * function extends the capacity to the number of worker threads (or threads
+ * for initialization) with spare IDs for the main and background threads.
  *
  * @param worker_num The number of worker threads.
+ * @param init_thread_num The number of threads for initialization.
  * @throw std::out_of_range if the required capacity exceeds the limit.
  * @note This function must be called before constructing indexes because they
  * allocate thread-local fields according to the capacity at construction.
  */
 void
 ReserveThreadIDs(  //
-    const size_t worker_num)
+    const size_t worker_num,
+    const size_t init_thread_num)
 {
   constexpr size_t kSpareIDNum = 8;  // the main thread and seven spares
-  const auto thread_num = std::max(worker_num, kMaxCoreNum) + kSpareIDNum;
+  const auto thread_num = std::max(worker_num, init_thread_num) + kSpareIDNum;
   if (thread_num > ::dbgroup::thread::IDManager::GetMaxThreadNum()) {
     ::dbgroup::thread::IDManager::SetMaxThreadNum(thread_num);
   }
@@ -180,7 +194,7 @@ AddOperationEngine(  //
     glob_run_any = true;
 
     Index_t index{FLAGS_page_size};
-    index.Construct(op_engine);
+    index.Construct(op_engine, FLAGS_num_init_thread, FLAGS_use_bulkload);
 
     Builder builder{index, target_name, op_engine};
     builder.SetThreadNum(FLAGS_num_thread);
@@ -251,12 +265,8 @@ RunWithDataset(  //
 {
   const auto worker_num = FLAGS_num_thread;
   const auto& dataset = workload["dataset"];
-  auto key_num = static_cast<size_t>(dataset["num"].as<double>());
+  const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
   if (workload_type == "zipf") {
-    // prepare keys for inserted records in advance
-    if (const auto& max_num = dataset["max_num"]; max_num && !max_num.IsNull()) {
-      key_num = std::max(key_num, static_cast<size_t>(max_num.as<double>()));
-    }
     auto keys = CreateKeySpace<Key>(dataset, key_num);
     using Workload = ZipfWorkload<Key>;
     OperationEngine<Workload> op_eng{Workload{workload, worker_num, glob_seed, std::move(keys)}};
@@ -327,7 +337,7 @@ main(  //
                                                        : std::stoul(FLAGS_seed);
   dbgroup::index_bench::glob_run_any = false;
   try {
-    dbgroup::index_bench::ReserveThreadIDs(FLAGS_num_thread);
+    dbgroup::index_bench::ReserveThreadIDs(FLAGS_num_thread, FLAGS_num_init_thread);
     dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));
   } catch (const std::exception& e) {
     std::cerr << "ERROR: " << e.what() << "\n";
