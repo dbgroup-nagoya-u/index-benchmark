@@ -45,9 +45,6 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/cpu.cmake")
 # Configurations
 #------------------------------------------------------------------------------#
 
-# use gflags to manage CLI options
-find_package(gflags REQUIRED)
-
 # use our utility
 FetchContent_Declare(
   cpp-utility
@@ -56,7 +53,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(cpp-utility)
 
-# use our benchmark utility
+# use our benchmark utility with its command line options defined by Abseil Flags
+set(CPP_BENCH_BUILD_ABSL_FLAGS ON)
 FetchContent_Declare(
   cpp-benchmark
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-benchmark"
@@ -130,7 +128,6 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 target_link_libraries(${PROJECT_NAME} PUBLIC
   dbgroup::cpp_utility
   dbgroup::cpp_bench
-  gflags
   yaml-cpp::yaml-cpp
   $<$<BOOL:${INDEX_BENCH_OVERRIDE_MIMALLOC}>:mimalloc-static>
 )
@@ -175,6 +172,9 @@ endfunction()
 
 # add executables
 ADD_BENCHMARK("run_bench")
+target_link_libraries(run_bench PRIVATE
+  dbgroup::cpp_bench_absl
+)
 ADD_BENCHMARK("get_dataset_stat")
 
 #------------------------------------------------------------------------------#

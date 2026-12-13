@@ -16,29 +16,28 @@
 
 // C++ standard libraries
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
-#include <random>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 // external libraries
-#include <gflags/gflags.h>
+#include <absl/flags/flag.h>
+#include <absl/flags/parse.h>
+#include <absl/flags/usage.h>
 #include <yaml-cpp/yaml.h>
 
 // our libraries
+#include <dbgroup/benchmark/absl_flags.hpp>
 #include <dbgroup/benchmark/benchmarker.hpp>
 #include <dbgroup/benchmark/utility.hpp>
 #include <dbgroup/benchmark/validator.hpp>
-#include <dbgroup/thread/id_manager.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -54,50 +53,38 @@
  * Command line arguments
  *############################################################################*/
 
-DEFINE_uint64(  //
-    num_thread,
-    1,
-    "The number of worker threads");
-DEFINE_validator(num_thread, &::dbgroup::benchmark::ValidatePositiveValue);
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 
-DEFINE_uint64(  //
-    timeout,
-    600,
-    "Seconds to timeout");
-DEFINE_validator(timeout, &::dbgroup::benchmark::ValidatePositiveValue);
+// --num_thread, --timeout, --seed, --affinity, --timeline_interval,
+// --target_latency, and --csv are defined by cpp-benchmark
 
-DEFINE_string(  //
-    seed,
-    "",
-    "A random seed to control reproducibility");
-DEFINE_validator(seed, &::dbgroup::benchmark::ValidateStr2UInt);
-
-DEFINE_uint64(  //
+ABSL_FLAG(  //
+    size_t,
     page_size,
     ::dbgroup::index_bench::kDefaultPageSize,
-    "A page size for competitors that receive one");
-DEFINE_validator(page_size, &::dbgroup::benchmark::ValidatePositiveValue);
+    "A page size for competitors that receive one.");
 
-DEFINE_uint64(  //
+ABSL_FLAG(  //
+    ::dbgroup::benchmark::flags::ThreadNum,
     num_init_thread,
-    std::max<uint64_t>(std::thread::hardware_concurrency() / 2, 1),
-    "The number of threads for initialization (default: half of logical cores)");
-DEFINE_validator(num_init_thread, &::dbgroup::benchmark::ValidatePositiveValue);
+    {},
+    "The number of threads for initialization (default: half of logical cores).");
 
-DEFINE_bool(  //
+ABSL_FLAG(  //
+    bool,
     use_bulkload,
     false,
-    "Use bulkloading for initialization if possible");
+    "Use bulkloading for initialization if possible.");
 
-DEFINE_bool(  //
-    csv,
-    false,
-    "Output benchmark results as CSV format");
-
-DEFINE_bool(  //
+ABSL_FLAG(  //
+    bool,
     mem_usage,
     false,
-    "true: output memory usage after throughput/latency");
+    "Output memory usage after throughput/latency.");
+
+INDEX_BENCH_DEFINE_COMPETITOR_FLAGS
+
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 namespace dbgroup
 {
@@ -120,13 +107,6 @@ IsVarLenData<dbgroup::index_bench::StrKey>() noexcept  //
 namespace index_bench
 {
 /*############################################################################*
- * Global constants
- *############################################################################*/
-
-/// @brief Quantiles of latency to be output.
-constexpr std::array kTargetLatency{0.0001, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 0.999, 0.9999};
-
-/*############################################################################*
  * Global variables
  *############################################################################*/
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
@@ -137,36 +117,16 @@ bool glob_run_any{};
 /// @brief A random seed for benchmarks, set after parsing CLI flags.
 size_t glob_seed{};
 
+/// @brief The number of worker threads, set after parsing CLI flags.
+size_t glob_thread_num{};
+
+/// @brief The number of threads for initialization, set after parsing CLI flags.
+size_t glob_init_thread_num{};
+
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 /*############################################################################*
  * Utility functions
  *############################################################################*/
-
-/**
- * @brief Reserve enough thread IDs for oversubscribing threads.
- *
- * Indexes (e.g., their garbage collectors) assign a unique ID to each thread
- * by `IDManager`, whose default capacity is twice the number of cores. This
- * function extends the capacity to the number of worker threads (or threads
- * for initialization) with spare IDs for the main and background threads.
- *
- * @param worker_num The number of worker threads.
- * @param init_thread_num The number of threads for initialization.
- * @throw std::out_of_range if the required capacity exceeds the limit.
- * @note This function must be called before constructing indexes because they
- * allocate thread-local fields according to the capacity at construction.
- */
-void
-ReserveThreadIDs(  //
-    const size_t worker_num,
-    const size_t init_thread_num)
-{
-  constexpr size_t kSpareIDNum = 8;  // the main thread and seven spares
-  const auto thread_num = std::max(worker_num, init_thread_num) + kSpareIDNum;
-  if (thread_num > ::dbgroup::thread::IDManager::GetMaxThreadNum()) {
-    ::dbgroup::thread::IDManager::SetMaxThreadNum(thread_num);
-  }
-}
 
 /**
  * @brief Run benchmarks of enabled competitors with an operation engine.
@@ -193,19 +153,13 @@ AddOperationEngine(  //
     }
     glob_run_any = true;
 
-    Index_t index{FLAGS_page_size};
-    index.Construct(op_engine, FLAGS_num_init_thread, FLAGS_use_bulkload);
+    Index_t index{absl::GetFlag(FLAGS_page_size)};
+    index.Construct(op_engine, glob_init_thread_num, absl::GetFlag(FLAGS_use_bulkload));
 
     Builder builder{index, target_name, op_engine};
-    builder.SetThreadNum(FLAGS_num_thread);
-    builder.SetTargetLatency({kTargetLatency.begin(), kTargetLatency.end()});
-    builder.SetTimeOut(FLAGS_timeout);
-    builder.SetRandomSeed(glob_seed);
+    benchmark::flags::ApplyFlags(builder);
     builder.SetWarmUpPhaseNum(op_engine.GetWarmUpPhaseNum());
-    if (FLAGS_csv) {
-      builder.OutputAsCSV();
-    }
-    if (FLAGS_mem_usage) {
+    if (absl::GetFlag(FLAGS_mem_usage)) {
       if (Index_t::CanReportMemoryUsage()) {
         builder.AddMetric("Memory", "byte", [&index] {
           const auto& [used, allocated] = index.MemoryUsage();
@@ -263,7 +217,7 @@ RunWithDataset(  //
     const YAML::Node& workload,
     const std::string& workload_type)
 {
-  const auto worker_num = FLAGS_num_thread;
+  const auto worker_num = glob_thread_num;
   const auto& dataset = workload["dataset"];
   const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
   if (workload_type == "zipf") {
@@ -292,7 +246,7 @@ Run(  //
 {
   const auto& workload_type = workload["workload"].as<std::string>();
   if (workload_type == "timestamp") {
-    OperationEngine<TimestampWorkload> op_eng{TimestampWorkload{workload, FLAGS_num_thread}};
+    OperationEngine<TimestampWorkload> op_eng{TimestampWorkload{workload, glob_thread_num}};
     AddOperationEngine(op_eng);
     return;
   }
@@ -324,21 +278,29 @@ main(  //
     -> int
 {
   // parse command line options
-  constexpr auto kRemoveFlags = true;
   const auto usage = std::string{"Usage: "} + argv[0] + " [options] <workload_yaml>";
-  gflags::SetUsageMessage("Measure throughput/latency of thread-safe indexes.\n" + usage);
-  gflags::ParseCommandLineFlags(&argc, &argv, kRemoveFlags);
-  if (argc != 2) {
+  absl::SetProgramUsageMessage("Measure throughput/latency of thread-safe indexes.\n" + usage);
+  dbgroup::benchmark::flags::AddFlagsToHelp();
+  const auto& args = absl::ParseCommandLine(argc, argv);
+  if (args.size() != 2) {
     std::cerr << "ERROR: specify exactly one workload YAML file.\n" << usage << "\n";
     return 1;
   }
+  if (absl::GetFlag(FLAGS_page_size) == 0) {
+    std::cerr << "ERROR: A page size must be positive.\n";
+    return 1;
+  }
 
-  dbgroup::index_bench::glob_seed = FLAGS_seed.empty() ? std::random_device{}()  //
-                                                       : std::stoul(FLAGS_seed);
   dbgroup::index_bench::glob_run_any = false;
   try {
-    dbgroup::index_bench::ReserveThreadIDs(FLAGS_num_thread, FLAGS_num_init_thread);
-    dbgroup::index_bench::Run(YAML::LoadFile(argv[1]));
+    // reserve thread IDs before constructing indexes
+    dbgroup::index_bench::glob_seed = dbgroup::benchmark::flags::GetRandomSeed();
+    dbgroup::index_bench::glob_thread_num = dbgroup::benchmark::flags::GetThreadNum();
+    dbgroup::index_bench::glob_init_thread_num = absl::GetFlag(FLAGS_num_init_thread).value;
+    if (!dbgroup::benchmark::ReserveThreadIDs(dbgroup::index_bench::glob_init_thread_num)) {
+      throw std::out_of_range{"Thread IDs cannot be reserved for initialization."};
+    }
+    dbgroup::index_bench::Run(YAML::LoadFile(args[1]));
   } catch (const std::exception& e) {
     std::cerr << "ERROR: " << e.what() << "\n";
     return 1;

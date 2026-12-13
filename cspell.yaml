@@ -33,6 +33,7 @@ overrides:
       - OMCS
       - tsurugi
 words:
+  - absl
   - basekit
   - bulkload
   - bulkloading
@@ -46,7 +47,6 @@ words:
   - endfunction
   - endmacro
   - enwiki
-  - gflags
   - glog
   - helpshort
   - inplace
