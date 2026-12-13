@@ -154,7 +154,8 @@ AddOperationEngine(  //
     glob_run_any = true;
 
     Index_t index{absl::GetFlag(FLAGS_page_size)};
-    index.Construct(op_engine, glob_init_thread_num, absl::GetFlag(FLAGS_use_bulkload));
+    index.Construct(op_engine, glob_init_thread_num, absl::GetFlag(FLAGS_use_bulkload),
+                    benchmark::flags::GetAffinityPolicy());
 
     Builder builder{index, target_name, op_engine};
     benchmark::flags::ApplyFlags(builder);

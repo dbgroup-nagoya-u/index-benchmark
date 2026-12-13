@@ -32,6 +32,7 @@
 #include <dbgroup/benchmark/utility.hpp>
 #include <dbgroup/index/concepts.hpp>
 #include <dbgroup/index/utility.hpp>
+#include <dbgroup/thread/affinity.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -328,6 +329,8 @@ class Index
    * @param op_engine An operation engine that provides initial data.
    * @param thread_num The number of threads for initialization.
    * @param use_bulkload A flag for using bulkloading if possible.
+   * @param policy A policy to pin threads inserting initial data (bulkloading
+   * threads are managed by the target itself).
    * @throw std::runtime_error if the target cannot insert initial data.
    * @throw Any exception thrown by worker threads (rethrown after all of them
    * have finished).
@@ -336,7 +339,8 @@ class Index
   Construct(  //
       const OPEngine& op_engine,
       const size_t thread_num,
-      const bool use_bulkload)
+      const bool use_bulkload,
+      const thread::AffinityPolicy policy)
   {
     const auto& entries = op_engine.CreateInitData(thread_num);
     if (entries.empty()) return;
@@ -356,7 +360,7 @@ class Index
       const auto& [key, payload, key_len] = entries[i];
       return std::pair{kInsertRelevant, Operation{key, key_len, payload, 0}};
     };
-    const auto cnt = benchmark::ExecuteInParallel(*this, entries.size(), thread_num, gen);
+    const auto cnt = benchmark::ExecuteInParallel(*this, entries.size(), thread_num, gen, policy);
     if (cnt != entries.size()) {
       throw std::runtime_error{"Failed to insert some of the initial data."};
     }

@@ -125,6 +125,7 @@ For example, if you want to measure Bw-tree's throughput in the YCSB-C workload 
 We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags), which is fetched with [cpp-benchmark](https://github.com/dbgroup-nagoya-u/cpp-benchmark) during the build. The common options of benchmarks (`--num_thread`, `--timeout`, `--seed`, `--affinity`, `--timeline_interval`, `--target_latency`, and `--csv`) are those of cpp-benchmark. Note the following points:
 
 - `--num_thread` and `--num_init_thread` use half of logical cores by default.
+- `--affinity` pins both worker threads and threads inserting initial data (threads of bulkloading are managed by each index).
 - `--timeout` and `--timeline_interval` require units (e.g., `600s`, `10m`, or `1h`); `--timeout` is one hour by default.
 
 We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `bin/bench.env` (see [`bin/README.md`](bin/README.md)).
