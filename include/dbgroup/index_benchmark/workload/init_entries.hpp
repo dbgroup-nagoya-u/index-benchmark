@@ -23,6 +23,9 @@
 #include <tuple>
 #include <vector>
 
+// external libraries
+#include <yaml-cpp/yaml.h>
+
 // our libraries
 #include <dbgroup/random/permutation.hpp>
 
@@ -32,6 +35,26 @@
 
 namespace dbgroup::index_bench
 {
+/**
+ * @param workload A workload configuration.
+ * @param key_num The number of keys in a key space.
+ * @return `initialization.num` (`key_num` for `all`), or zero if the workload
+ * has no `initialization` section.
+ * @throw YAML::Exception if `initialization.num` is neither a number nor `all`.
+ */
+inline auto
+ParseInitNum(  //
+    const YAML::Node& workload,
+    const size_t key_num)  //
+    -> size_t
+{
+  const auto& init = workload["initialization"];
+  if (!init) return 0;
+  const auto& num = init["num"];
+  if (num.IsScalar() && num.Scalar() == "all") return key_num;
+  return static_cast<size_t>(num.as<double>());
+}
+
 /**
  * @brief Create initial entries of records whose IDs are in [0, `rec_num`).
  *

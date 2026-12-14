@@ -169,7 +169,7 @@ dataset:
   num: 1e8 # all the keys if omitted
 ```
 
-Duplicate keys are removed with a warning, and unsorted keys are rejected. If a dataset has more keys than `dataset.num`, `--seed` selects them randomly (keeping their distribution), and `--num_init_thread` threads load the dataset.
+Duplicate keys are removed with a warning, and unsorted keys are rejected. If a dataset has more keys than `dataset.num`, `--seed` selects them randomly (keeping their distribution), and `--num_init_thread` threads load the dataset. `initialization.num: all` inserts all the keys of a dataset initially, which is useful for workloads without inserts over an entire dataset (zipf workloads without inserts and destruct workloads).
 
 `save_dataset` saves integer keys of a workload YAML file (generated keys or keys loaded from another dataset) as an SOSD dataset, which is compressed by Blosc2 with shuffle, bytedelta, and ZSTD if the output path ends with `.b2frame` or `.b2f`. Saving generated keys skips their generation in later benchmarks, and the same `--seed` reproduces the keys that `run_bench` generates.
 

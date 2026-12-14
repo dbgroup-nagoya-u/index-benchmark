@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -57,20 +58,21 @@ constexpr size_t kWorkerNum = 4;
 /**
  * @param ratios Ratios of operations in a flow style of YAML.
  * @param has_locality Whether keys have locality.
+ * @param init_num The number of initial records in YAML.
  * @return The initial keys of a zipf workload over sequential keys.
  */
 auto
 GetInitKeys(  //
     const std::string& ratios,
-    const bool has_locality)  //
+    const bool has_locality,
+    const std::string& init_num = std::to_string(kInitNum))  //
     -> std::vector<UIntKey>
 {
   const auto& workload = YAML::Load(
       "{workload: zipf, operations: {ratios: " + ratios
       + ", scan_size: null, per_thread: false, key_distribution: scrambled_zipfian, "
         "skew_parameter: 1.0, duration: 1}, dataset: {has_locality: "
-      + (has_locality ? "true" : "false") + "}, initialization: {num: "
-      + std::to_string(kInitNum) + "}}");
+      + (has_locality ? "true" : "false") + "}, initialization: {num: " + init_num + "}}");
   const ZipfWorkload<UIntKey> zipf{workload, kWorkerNum, kRandomSeed,
                                    std::make_unique<KeySpace<UIntKey>>(kKeyNum)};
   std::vector<UIntKey> keys{};
@@ -108,6 +110,25 @@ TEST(  //
   for (size_t i = 0; i < kInitNum; ++i) {
     ASSERT_EQ(keys[i], i);
   }
+}
+
+TEST(  //
+    ZipfWorkloadTest,
+    InitNumOfAllInsertsAllKeys)
+{
+  for (const auto has_locality : {false, true}) {
+    const auto& keys = GetInitKeys("{read: 1.0}", has_locality, "all");
+    ASSERT_EQ(keys.size(), kKeyNum);
+    for (size_t i = 0; i < kKeyNum; ++i) {
+      ASSERT_EQ(keys[i], i);
+    }
+  }
+
+  // no keys remain for inserts
+  EXPECT_THROW(static_cast<void>(GetInitKeys("{read: 0.95, insert_relevant: 0.05}", false, "all")),
+               std::runtime_error);
+  // other strings are not numbers
+  EXPECT_THROW(static_cast<void>(GetInitKeys("{read: 1.0}", false, "full")), YAML::Exception);
 }
 
 }  // namespace dbgroup::index_bench::test

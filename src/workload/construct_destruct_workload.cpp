@@ -58,9 +58,7 @@ ConstructDestructWorkload<Key>::ConstructDestructWorkload(  //
   }
 
   // insert the remaining records or delete the initial ones
-  if (const auto& init = workload["initialization"]; init) {
-    init_num_ = static_cast<size_t>(init["num"].as<double>());
-  }
+  init_num_ = ParseInitNum(workload, rec_num_);
   if (init_num_ > rec_num_) {
     throw std::runtime_error{"`initialization.num` must not exceed `dataset.num`."};
   }

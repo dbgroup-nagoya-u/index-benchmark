@@ -13,4 +13,4 @@ dataset:
   has_locality: true
 
 initialization:
-  num: 1e8
+  num: all

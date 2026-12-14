@@ -88,9 +88,7 @@ ZipfWorkload<Key>::ZipfWorkload(  //
   }
 
   // the key space holds all the records, and some of them are initially inserted
-  if (const auto& init = workload["initialization"]; init) {
-    init_num_ = static_cast<size_t>(init["num"].as<double>());
-  }
+  init_num_ = ParseInitNum(workload, keys_->Size());
   if (init_num_ > keys_->Size()) {
     throw std::runtime_error{"`initialization.num` must not exceed `dataset.num`."};
   }
@@ -99,7 +97,9 @@ ZipfWorkload<Key>::ZipfWorkload(  //
   }
   max_num_ = has_inserts ? keys_->Size() : init_num_;
   if (has_inserts && max_num_ <= init_num_) {
-    throw std::runtime_error{"Insert operations require `dataset.num` more than initial records."};
+    throw std::runtime_error{
+        "Insert operations require `dataset.num` more than initial records (`initialization.num: "
+        "all` leaves no keys to insert)."};
   }
 
   RandEngine rand{seed};

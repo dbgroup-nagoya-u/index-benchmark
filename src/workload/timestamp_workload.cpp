@@ -88,6 +88,9 @@ TimestampWorkload::TimestampWorkload(  //
   // an index is empty at the beginning without initialization
   const auto& init = workload["initialization"];
   if (!init) return;
+  if (const auto& num = init["num"]; num.IsScalar() && num.Scalar() == "all") {
+    throw std::runtime_error{"Timestamp workloads do not support `initialization.num: all`."};
+  }
   init_num_ = static_cast<size_t>(init["num"].as<double>());
   if (const auto& interval = init["interval"]; interval) {
     interval_ = static_cast<Key>(interval.as<double>());  // accept a format like `1e3`
