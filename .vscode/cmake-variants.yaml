@@ -32,7 +32,6 @@ competitor:
         INDEX_BENCH_BUILD_B_TREE: ON
         INDEX_BENCH_BUILD_MASSTREE_BETA: OFF
         INDEX_BENCH_BUILD_YAKUSHIMA: OFF
-        INDEX_BENCH_BUILD_ART_OLC: OFF
     sota:
       short: SOTA
       long: Build the state-of-the-art index implementations
@@ -40,7 +39,6 @@ competitor:
         INDEX_BENCH_BUILD_B_TREE: ON
         INDEX_BENCH_BUILD_MASSTREE_BETA: ON
         INDEX_BENCH_BUILD_YAKUSHIMA: ON
-        INDEX_BENCH_BUILD_ART_OLC: ON
     varlen:
       short: VarLen
       long: Build index implementations that can manage variable length data
@@ -48,7 +46,6 @@ competitor:
         INDEX_BENCH_BUILD_B_TREE: ON
         INDEX_BENCH_BUILD_MASSTREE_BETA: ON
         INDEX_BENCH_BUILD_YAKUSHIMA: ON
-        INDEX_BENCH_BUILD_ART_OLC: ON
 
 unitTest:
   default: w_test

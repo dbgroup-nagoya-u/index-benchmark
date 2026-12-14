@@ -19,8 +19,6 @@ overrides:
       - /\\[A-Za-z]+/g
   - filename: competitors/**
     words:
-      - ARTOLC
-      - Epoche
       - globalepoch
       - iksuf
       - kohler
@@ -28,7 +26,6 @@ overrides:
       - kvepoch
       - kvtimestamp
       - lcdf
-      - microbench
       - mrcu
       - OMCS
       - tsurugi

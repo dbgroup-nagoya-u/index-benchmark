@@ -73,7 +73,6 @@
       "--b-tree",
       // "--masstree-beta",
       // "--yakushima",
-      // "--art-olc",
       "--num-thread=1",
       "${workspaceRoot}/workload/ycsb_a.yaml",
     ],
