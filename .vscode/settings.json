@@ -70,10 +70,10 @@
   "cmake.options.statusBarVisibility": "compact",
   "cmake.debugConfig": {
     "args": [
-      "--b-tree",
-      // "--masstree-beta",
+      "--b_tree",
+      // "--masstree_beta",
       // "--yakushima",
-      "--num-thread=1",
+      "--num_thread=1",
       "${workspaceRoot}/workload/ycsb_a.yaml",
     ],
     "MIMode": "gdb",
