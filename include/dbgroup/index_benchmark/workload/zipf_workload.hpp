@@ -55,7 +55,9 @@ namespace dbgroup::index_bench
  * new records with sequential IDs up to `dataset.num`. The other operations
  * choose existing records by `key_distribution` of each phase, as YCSB-D/E do.
  * Record IDs are mapped to the positions of sorted keys as is if
- * `dataset.has_locality` is true, or scattered by a permutation otherwise.
+ * `dataset.has_locality` is true, or scattered over all the keys by a
+ * permutation otherwise (i.e., initial records are selected randomly from the
+ * entire key space even if no records are inserted).
  *
  * @tparam Key A class of keys.
  */

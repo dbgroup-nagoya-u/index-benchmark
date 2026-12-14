@@ -137,9 +137,10 @@ ZipfWorkload<Key>::ZipfWorkload(  //
         ScanSizeSelector{node["scan_size"]}, create_selector(node));
   }
 
-  // scatter records over a key space as YCSB does by hashing record IDs
+  // scatter records over the entire key space as YCSB does by hashing record
+  // IDs, even if no records are inserted
   if (!has_locality) {
-    key_perm_.emplace(0, max_num_ - 1, rand());
+    key_perm_.emplace(0, keys_->Size() - 1, rand());
   }
 
   // regard leading phases as warm-up if specified
