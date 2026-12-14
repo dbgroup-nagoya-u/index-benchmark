@@ -1,7 +1,7 @@
 #------------------------------------------------------------------------------#
 # Override memory allocation with mimalloc
 #------------------------------------------------------------------------------#
-# NOTE: this file is included only if `INDEX_BENCH_OVERRIDE_MIMALLOC` is ON, and it
+# NOTE: this file is included only if `INDEX_BENCH_USE_MIMALLOC` is ON, and it
 # uses installed mimalloc if any or fetches it from GitHub otherwise.
 
 message(STATUS "[${PROJECT_NAME}] override malloc/free using mimalloc.")

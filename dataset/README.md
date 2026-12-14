@@ -52,7 +52,7 @@ zcat name.basics.tsv.gz | tail -n +2 | cut -f 2 > dataset/imdb_names.raw
 
 ### Statistics
 
-`format_str_dataset` reports the longest key, and `get_str_dataset_stat` outputs percentiles of key lengths. Build benchmarks with `INDEX_BENCH_MAX_VARLEN_DATA_SIZE` that is larger than the longest key (including a null character), or remove long keys before formatting (e.g., `LC_ALL=C awk 'length($0) < 32'` keeps keys of 31 bytes or less).
+`format_str_dataset` reports the longest key, and `get_str_dataset_stat` outputs percentiles of key lengths. Build benchmarks with `INDEX_BENCH_MAX_VARLEN_DATA_SIZE` that is larger than the longest key (including a null character), or remove long keys before formatting (e.g., `LC_ALL=C awk 'length($0) < 256'` keeps keys of 255 bytes or less).
 
 ```bash
 ./build/get_str_dataset_stat dataset/enwiki_titles.txt.zst

@@ -22,13 +22,13 @@ include(FetchContent)
 
 set(
   INDEX_BENCH_PAGE_SIZE
-  "1024" CACHE STRING
+  "4096" CACHE STRING
   "A default page size (overridden by the --page_size CLI option)"
 )
 
 set(
   INDEX_BENCH_MAX_VARLEN_DATA_SIZE
-  "32" CACHE STRING
+  "256" CACHE STRING
   "The expected maximum size of a variable-length data."
 )
 
@@ -38,11 +38,26 @@ option(
   ON
 )
 
-option(
+set(
   INDEX_BENCH_OVERRIDE_MIMALLOC
-  "Override entire memory allocation with mimalloc."
-  OFF
+  "AUTO" CACHE STRING
+  "Override entire memory allocation with mimalloc (AUTO: only in release builds)."
 )
+set_property(CACHE INDEX_BENCH_OVERRIDE_MIMALLOC PROPERTY STRINGS "AUTO" "ON" "OFF")
+
+# resolve AUTO in every configuration to follow changes of build types
+string(TOUPPER "${INDEX_BENCH_OVERRIDE_MIMALLOC}" INDEX_BENCH_OVERRIDE_MIMALLOC_UPPER)
+if(INDEX_BENCH_OVERRIDE_MIMALLOC_UPPER STREQUAL "AUTO")
+  if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    set(INDEX_BENCH_USE_MIMALLOC ON)
+  else()
+    set(INDEX_BENCH_USE_MIMALLOC OFF)
+  endif()
+elseif(INDEX_BENCH_OVERRIDE_MIMALLOC)
+  set(INDEX_BENCH_USE_MIMALLOC ON)
+else()
+  set(INDEX_BENCH_USE_MIMALLOC OFF)
+endif()
 
 # detect CPU features of the build machine
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/cpu.cmake")
@@ -81,7 +96,7 @@ FetchContent_MakeAvailable(yaml-cpp)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/compression.cmake")
 
 # use mimalloc as efficient memory allocator
-if(${INDEX_BENCH_OVERRIDE_MIMALLOC})
+if(${INDEX_BENCH_USE_MIMALLOC})
   include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/mimalloc.cmake")
 endif()
 
@@ -129,7 +144,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 )
 target_link_libraries(${PROJECT_NAME} PRIVATE
   zstd::libzstd
-  $<$<BOOL:${INDEX_BENCH_OVERRIDE_MIMALLOC}>:mimalloc-static>
+  $<$<BOOL:${INDEX_BENCH_USE_MIMALLOC}>:mimalloc-static>
   $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:blosc2_static>
 )
 

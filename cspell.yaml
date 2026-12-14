@@ -69,6 +69,7 @@ words:
   - stddev
   - STREQUAL
   - TOUPPER
+  - Tsurugi
   - VARLEN
   - vlmeta
   - yakushima
