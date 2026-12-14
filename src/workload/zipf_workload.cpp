@@ -37,6 +37,7 @@
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/init_entries.hpp"
 #include "dbgroup/index_benchmark/workload/operation_selector.hpp"
+#include "dbgroup/index_benchmark/workload/scan_size_selector.hpp"
 
 namespace dbgroup::index_bench
 {

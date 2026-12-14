@@ -19,7 +19,6 @@
 
 // C++ standard libraries
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <type_traits>
 #include <utility>
