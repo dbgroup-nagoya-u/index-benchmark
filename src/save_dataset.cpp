@@ -37,6 +37,7 @@
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 #include "dbgroup/index_benchmark/workload/sosd.hpp"
+#include "dbgroup/index_benchmark/workload/yaml_include.hpp"
 
 /*############################################################################*
  * Command line arguments
@@ -76,14 +77,14 @@ main(  //
     -> int
 {
   // parse command line options
-  const auto usage = std::string{"Usage: "} + argv[0] + " [options] <workload_yaml> <output_path>";
+  const auto usage = std::string{"Usage: "} + argv[0] + " [options] <yaml> <output_path>";
   absl::SetProgramUsageMessage(
-      "Save integer keys of a workload as an SOSD dataset, which is compressed by Blosc2 if the "
-      "output path ends with .b2frame or .b2f.\n"
+      "Save integer keys of a workload (or a dataset section only) as an SOSD dataset, which is "
+      "compressed by Blosc2 if the output path ends with .b2frame or .b2f.\n"
       + usage);
   const auto& args = absl::ParseCommandLine(argc, argv);
   if (args.size() != 3) {
-    std::cerr << "ERROR: specify a workload YAML file and an output path.\n" << usage << "\n";
+    std::cerr << "ERROR: specify a YAML file and an output path.\n" << usage << "\n";
     return 1;
   }
 
@@ -96,7 +97,9 @@ main(  //
     }
     const auto key_size = dbgroup::index_bench::ParseSOSDKeyType(absl::GetFlag(FLAGS_key_type));
 
-    const auto& dataset = YAML::LoadFile(args[1])["dataset"];
+    // accept a workload file or a dataset section only
+    const auto& root = dbgroup::index_bench::LoadYAMLFile(args[1]);
+    const auto& dataset = root["dataset"] ? root["dataset"] : root;
     if (dataset["type"].as<std::string>() != "integer") {
       throw std::runtime_error{"Only integer keys can be saved as SOSD datasets."};
     }

@@ -1,0 +1,8 @@
+# keys of floor(2^(log2_mean + log2_stddev * z)) for standard normal variables z
+type: integer
+src:
+  type: simulation
+  path: null
+  distribution: lognormal
+  params: { log2_mean: 32, log2_stddev: 5 }
+num: 2e8

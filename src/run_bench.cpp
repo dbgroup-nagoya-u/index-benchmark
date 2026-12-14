@@ -42,6 +42,7 @@
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 #include "dbgroup/index_benchmark/workload/operation_engine.hpp"
 #include "dbgroup/index_benchmark/workload/timestamp_workload.hpp"
+#include "dbgroup/index_benchmark/workload/yaml_include.hpp"
 #include "dbgroup/index_benchmark/workload/zipf_workload.hpp"
 
 /*############################################################################*
@@ -221,7 +222,7 @@ main(  //
     if (!dbgroup::benchmark::ReserveThreadIDs(dbgroup::index_bench::glob_init_thread_num)) {
       throw std::out_of_range{"Thread IDs cannot be reserved for initialization."};
     }
-    dbgroup::index_bench::Run(YAML::LoadFile(args[1]));
+    dbgroup::index_bench::Run(dbgroup::index_bench::LoadYAMLFile(args[1]));
   } catch (const std::exception& e) {
     std::cerr << "ERROR: " << e.what() << "\n";
     return 1;

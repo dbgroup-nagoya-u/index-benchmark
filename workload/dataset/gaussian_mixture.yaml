@@ -1,0 +1,15 @@
+# keys distributed according to a Gaussian mixture of `count` components evenly
+# spaced over the 64-bit space, whose standard deviations are `stddev_ratio`
+# times their spacing
+type: integer
+src:
+  type: simulation
+  path: null
+  distribution: gaussian_mixture
+  params: { count: 8, stddev_ratio: 0.125 }
+  # or arbitrary components with optional weights (default: 1)
+  # params:
+  #   components:
+  #     - { mean: 1e15, stddev: 1e13 }
+  #     - { mean: 1e18, stddev: 1e16, weight: 3 }
+num: 2e8

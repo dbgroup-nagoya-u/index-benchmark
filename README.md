@@ -155,6 +155,15 @@ dataset:
         - { mean: 1e18, stddev: 1e16, weight: 3 } # three times as many keys
 ```
 
+Workload YAML files can include other YAML files by `!include` tags, whose paths are relative to the including files, and merge included mappings by merge keys (`<<`), where keys written beside them take precedence. For example, [`workload/dataset`](workload/dataset) has `dataset` sections of each distribution with default parameters (2e8 keys), and a workload can use one of them as follows (see [`workload/ycsb_a.yaml`](workload/ycsb_a.yaml)).
+
+```yaml
+dataset:
+  <<: !include dataset/lognormal.yaml
+  num: 1e8 # override the number of keys
+  has_locality: false
+```
+
 Keys of `uniform` accept unsigned integers (e.g., `0x7FFFFFFFFFFF`) or real numbers (e.g., `1e12`). Values out of [0, 2^64) are sampled again, so the tails of `normal` and `lognormal` are truncated. Keys other than sequential ones are generated with `--seed` and `--num_init_thread`, and stored in memory (8 bytes per key). String keys support only `sequential`.
 
 Integer keys can also be loaded from datasets of the [SOSD](https://github.com/learnedsystems/SOSD) format, which consist of the number of keys (a 64-bit unsigned integer) and sorted keys in little endian. Datasets whose paths end with `.b2frame` or `.b2f` are Blosc2 frames that contain the same bytes.

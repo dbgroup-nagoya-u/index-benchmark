@@ -9,11 +9,7 @@ operations:
   duration: 10
 
 dataset:
-  type: integer
-  src:
-    type: simulation
-    path: null
-    distribution: sequential
+  <<: !include dataset/uniform.yaml
   num: 2e8
   has_locality: false
 

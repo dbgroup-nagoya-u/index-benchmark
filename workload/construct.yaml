@@ -4,10 +4,6 @@ partitioned: false
 reversed: false
 
 dataset:
-  type: integer
-  src:
-    type: simulation
-    path: null
-    distribution: sequential
+  <<: !include dataset/uniform.yaml
   num: 1e8
   has_locality: true

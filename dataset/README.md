@@ -18,7 +18,13 @@ dataset:
 ./build/save_dataset <workload_yaml> dataset/books_200M_uint64.b2frame
 ```
 
-`save_dataset` also saves simulated keys (e.g., `distribution: lognormal`) as an SOSD dataset, which skips generating keys in later benchmarks.
+`save_dataset` also saves simulated keys as an SOSD dataset, which skips generating keys in later benchmarks. [`workload/dataset`](../workload/dataset) has sample `dataset` sections of each distribution with default parameters and 2e8 keys, which `save_dataset` accepts as well as workload YAML files.
+
+```bash
+./build/save_dataset --seed 1 workload/dataset/lognormal.yaml dataset/lognormal_200M_uint64.b2frame
+```
+
+Saved keys are fixed by `--seed` of `save_dataset`, and `--seed` of benchmarks only selects some of them if `dataset.num` is smaller than the number of saved keys.
 
 ## String Keys
 
