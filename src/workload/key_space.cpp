@@ -18,17 +18,18 @@
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 
 // C++ standard libraries
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
 #include <numbers>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -44,6 +45,7 @@
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/key_distribution.hpp"
 #include "dbgroup/index_benchmark/workload/sosd.hpp"
+#include "dbgroup/index_benchmark/workload/string_dataset.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -171,17 +173,26 @@ KeySpace<StrKey>::KeySpace(  //
     const size_t key_num,
     const std::filesystem::path& dataset_path,
     [[maybe_unused]] const size_t key_size,
-    [[maybe_unused]] const size_t seed,
-    [[maybe_unused]] const size_t thread_num)
+    const size_t seed,
+    const size_t thread_num)
 {
-  std::ifstream ifs{dataset_path};
-  std::string line{};
-  keys_.reserve(key_num);
-  for (size_t i = 0; i < key_num && std::getline(ifs, line); ++i) {
-    const auto len = line.size() + 1;
-    keys_.emplace_back(line.c_str(), len);
+  const auto& dataset = LoadStringKeys(dataset_path, kMaxVarLenSize);
+  const auto& keys = dataset.strings;
+  const auto copy = [&](const std::string_view key) {
+    keys_.emplace_back(key.data(), key.size() + 1);  // with a null character
+  };
+  if (key_num >= keys.size()) {
+    keys_.reserve(keys.size());
+    std::for_each(keys.begin(), keys.end(), copy);
+  } else {
+    // select keys randomly while keeping their order
+    const random::Permutation<size_t> perm{0, keys.size() - 1, seed};
+    const auto& positions = perm.SortedImages(key_num, thread_num);
+    keys_.reserve(key_num);
+    for (const auto pos : positions) {
+      copy(keys[pos]);
+    }
   }
-
   key_num_ = keys_.size();
 }
 
@@ -199,17 +210,17 @@ CreateKeySpace(  //
 {
   const auto& src = dataset["src"];
   const auto& src_type = src["type"].as<std::string>();
-  const auto is_sosd = std::is_same_v<Key, UIntKey> && src_type == "sosd";
+  const auto is_file = src_type != "simulation";
   const auto& num = dataset["num"];
   const auto has_num = num && !num.IsNull();
-  if (!has_num && !is_sosd) {
+  if (!has_num && !is_file) {
     throw std::runtime_error{"The dataset requires `dataset.num`."};
   }
   const auto key_num = has_num ? static_cast<size_t>(num.as<double>())  //
                                : std::numeric_limits<size_t>::max();
 
   std::unique_ptr<KeySpace<Key>> keys{};
-  if (src_type == "simulation") {
+  if (!is_file) {
     const auto& [distribution, params] = ParseKeyDistributionConfig(src);
     keys = std::make_unique<KeySpace<Key>>(key_num, distribution, params, seed, thread_num);
   } else {
@@ -218,14 +229,17 @@ CreateKeySpace(  //
     }
     const auto& path = src["path"].as<std::string>();
     if constexpr (std::is_same_v<Key, UIntKey>) {
-      if (!is_sosd) {
+      if (src_type != "sosd") {
         throw std::runtime_error{"Unknown source of integer keys: " + src_type};
       }
       const auto& key_type = src["key_type"];
       const auto key_size = key_type ? ParseSOSDKeyType(key_type.as<std::string>()) : 0;
       keys = std::make_unique<KeySpace<Key>>(key_num, path, key_size, seed, thread_num);
     } else {
-      keys = std::make_unique<KeySpace<Key>>(key_num, path);
+      if (src_type != "text") {
+        throw std::runtime_error{"Unknown source of string keys: " + src_type};
+      }
+      keys = std::make_unique<KeySpace<Key>>(key_num, path, 0, seed, thread_num);
     }
   }
 

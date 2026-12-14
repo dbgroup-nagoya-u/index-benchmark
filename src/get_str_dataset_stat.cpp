@@ -18,11 +18,13 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <fstream>
+#include <exception>
 #include <iostream>
-#include <string>
 #include <utility>
 #include <vector>
+
+// local sources
+#include "dbgroup/index_benchmark/workload/string_dataset.hpp"
 
 auto
 main(  //
@@ -31,22 +33,26 @@ main(  //
     -> int
 {
   if (argc != 2) {
-    std::cerr << "This binary requires a dataset file path.\n";
+    std::cerr << "This binary requires a path of a string dataset (the default format).\n";
     return 1;
   }
 
-  constexpr size_t kDefaultRowNum = 1E7;
-  std::ifstream ifs{argv[1]};
+  // lengths of keys including null characters
   std::vector<size_t> lengths{};
-  lengths.reserve(kDefaultRowNum);
-  std::string line{};
-  while (std::getline(ifs, line)) {
-    lengths.emplace_back(line.size() + 1);
+  try {
+    const auto& dataset = dbgroup::index_bench::ReadStringLines(argv[1], true);
+    lengths.reserve(dataset.strings.size());
+    for (const auto& key : dataset.strings) {
+      lengths.emplace_back(key.size() + 1);
+    }
+  } catch (const std::exception& e) {
+    std::cerr << "ERROR: " << e.what() << "\n";
+    return 1;
   }
 
   const auto n = lengths.size();
   if (n == 0) {
-    std::cerr << "The dataset file cannot be read or has no rows.\n";
+    std::cerr << "The dataset has no rows.\n";
     return 1;
   }
   std::sort(lengths.begin(), lengths.end());

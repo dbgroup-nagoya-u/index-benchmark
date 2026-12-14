@@ -1,0 +1,53 @@
+# Datasets
+
+This directory holds datasets for benchmarks, which are ignored by Git except for this file. Run the following commands at the root of this repository after building benchmarks (see [README.md](../README.md)).
+
+## Integer Keys
+
+Integer keys are loaded from datasets of the [SOSD](https://github.com/learnedsystems/SOSD) format (e.g., `books_200M_uint64`), which can be downloaded by the scripts of the SOSD repository. `save_dataset` compresses them into Blosc2 frames (`.b2frame` or `.b2f`) through a workload YAML file whose `dataset.src` loads an SOSD dataset:
+
+```yaml
+dataset:
+  type: integer
+  src:
+    type: sosd
+    path: dataset/books_200M_uint64
+```
+
+```bash
+./build/save_dataset <workload_yaml> dataset/books_200M_uint64.b2frame
+```
+
+`save_dataset` also saves simulated keys (e.g., `distribution: lognormal`) as an SOSD dataset, which skips generating keys in later benchmarks.
+
+## String Keys
+
+String keys are loaded from text datasets, which consist of the number of keys in the first line and sorted keys in the following lines. Extract target strings from a source file (one string per line), and then `format_str_dataset` sorts them, removes empty and duplicate ones, and adds the header. Output paths ending with `.zst` are compressed by Zstandard.
+
+Note that `cut` and `awk` split lines by delimiters even in quoted fields of CSV, so check that target columns do not include delimiters.
+
+### Wikipedia Titles
+
+[All the page titles of English Wikipedia](https://dumps.wikimedia.org/enwiki/latest/) are listed as TSV with a header (`page_namespace` and `page_title`).
+
+```bash
+zcat enwiki-latest-all-titles.gz | tail -n +2 | cut -f 2 > dataset/enwiki_titles.raw
+./build/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
+```
+
+### IMDb Names
+
+[IMDb non-commercial datasets](https://developer.imdb.com/non-commercial-datasets/) provide names of people as TSV with a header (`primaryName` is the second column).
+
+```bash
+zcat name.basics.tsv.gz | tail -n +2 | cut -f 2 > dataset/imdb_names.raw
+./build/format_str_dataset dataset/imdb_names.raw dataset/imdb_names.txt.zst
+```
+
+### Statistics
+
+`format_str_dataset` reports the longest key, and `get_str_dataset_stat` outputs percentiles of key lengths. Build benchmarks with `INDEX_BENCH_MAX_VARLEN_DATA_SIZE` that is larger than the longest key (including a null character), or remove long keys before formatting (e.g., `LC_ALL=C awk 'length($0) < 32'` keeps keys of 31 bytes or less).
+
+```bash
+./build/get_str_dataset_stat dataset/enwiki_titles.txt.zst
+```

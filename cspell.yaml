@@ -51,9 +51,11 @@ words:
   - enwiki
   - glog
   - helpshort
+  - imdb
   - inplace
   - libglog
   - libgoogle
+  - libzstd
   - lognormal
   - logtostderr
   - logx
@@ -73,6 +75,8 @@ words:
   - vlmeta
   - yakushima
   - ycsb
+  - zcat
   - zipf
   - Zipfian
+  - zstandard
   - zstd

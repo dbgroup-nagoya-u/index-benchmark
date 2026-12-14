@@ -77,8 +77,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(yaml-cpp)
 
-# use Blosc2 to compress datasets
+# use Zstandard to compress string datasets
+find_package(zstd CONFIG REQUIRED)
+if(NOT TARGET zstd::libzstd)
+  # older packages (e.g., v1.5.5 of Ubuntu 24.04) lack the unified target
+  add_library(zstd::libzstd ALIAS zstd::libzstd_shared)
+endif()
+
+# use Blosc2 to compress integer datasets
 if(${INDEX_BENCH_USE_BLOSC2})
+  set(PREFER_EXTERNAL_ZSTD ON CACHE BOOL "Use the same Zstandard in Blosc2." FORCE)
   set(BUILD_SHARED OFF CACHE BOOL "Disable shared libraries of Blosc2." FORCE)
   set(BUILD_TESTS OFF CACHE BOOL "Disable unit tests of Blosc2." FORCE)
   set(BUILD_FUZZERS OFF CACHE BOOL "Disable fuzzers of Blosc2." FORCE)
@@ -125,6 +133,7 @@ add_library(${PROJECT_NAME} STATIC
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/operation_selector.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/scan_size_selector.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/sosd.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/string_dataset.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/zipf_workload.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/timestamp_workload.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/construct_destruct_workload.cpp"
@@ -154,6 +163,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   dbgroup::cpp_utility
   dbgroup::cpp_bench
   yaml-cpp::yaml-cpp
+  zstd::libzstd
   $<$<BOOL:${INDEX_BENCH_OVERRIDE_MIMALLOC}>:mimalloc-static>
   $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:blosc2_static>
 )
@@ -202,7 +212,13 @@ target_link_libraries(run_bench PRIVATE
   dbgroup::cpp_bench_absl
 )
 index_bench_add_competitor_runners(run_bench)
-ADD_BENCHMARK("get_dataset_stat")
+ADD_BENCHMARK("get_str_dataset_stat")
+ADD_BENCHMARK("format_str_dataset")
+target_link_libraries(format_str_dataset PRIVATE
+  absl::flags
+  absl::flags_parse
+  absl::flags_usage
+)
 ADD_BENCHMARK("save_dataset")
 target_link_libraries(save_dataset PRIVATE
   absl::flags

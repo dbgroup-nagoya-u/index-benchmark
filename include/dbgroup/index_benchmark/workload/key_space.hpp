@@ -78,17 +78,17 @@ class KeySpace
   /**
    * @brief Construct a key space with keys loaded from a dataset file.
    *
-   * Integer keys are loaded from an SOSD dataset (see `LoadSOSDKeys`). If the
+   * Integer keys are loaded from an SOSD dataset (see `LoadSOSDKeys`), and
+   * string keys are loaded from a text dataset (see `LoadStringKeys`). If the
    * dataset has more than `key_num` keys, this constructor selects `key_num`
    * keys randomly with `seed`.
    *
    * @param key_num The maximum number of keys.
-   * @param dataset_path The path of a dataset file (an SOSD dataset for
-   * integer keys or one key per line for string keys).
+   * @param dataset_path The path of a dataset file.
    * @param key_size The size of integer keys in bytes, or zero to use the
-   * default one.
-   * @param seed A random seed for selecting integer keys.
-   * @param thread_num The number of threads for loading integer keys.
+   * default one (ignored for string keys).
+   * @param seed A random seed for selecting keys.
+   * @param thread_num The number of threads for loading or selecting keys.
    * @throw std::invalid_argument if `key_size` is invalid.
    * @throw std::runtime_error if the dataset is invalid.
    */
@@ -175,8 +175,8 @@ class KeySpace
  * @brief Create a key space according to a dataset configuration.
  *
  * `src.type` selects simulated keys (`simulation`) or a dataset file (`sosd`
- * for integer keys and any other type for string keys). `num` is optional only
- * for SOSD datasets, all of whose keys are used if it is omitted.
+ * for integer keys and `text` for string keys). `num` is optional only for
+ * dataset files, all of whose keys are used if it is omitted.
  *
  * @tparam Key A class of keys.
  * @param dataset The `dataset` node of a workload configuration.

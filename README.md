@@ -14,7 +14,7 @@
 ### Prerequisites
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake
+sudo apt update && sudo apt install -y build-essential cmake libzstd-dev
 cd <path_to_your_workspace>
 git clone --recursive https://github.com/dbgroup-nagoya-u/index-benchmark.git
 ```
@@ -175,6 +175,26 @@ Duplicate keys are removed with a warning, and unsorted keys are rejected. If a 
 
 ```bash
 ./build/save_dataset --seed 1 workload/ycsb_c.yaml data/uniform_100M_uint64.b2frame
+```
+
+String keys can be loaded from text datasets, which consist of the number of keys in the first line and sorted keys in the following lines (one key per line). Datasets whose paths end with `.zst` are compressed by Zstandard.
+
+```yaml
+dataset:
+  type: string
+  src:
+    type: text
+    path: data/enwiki_titles.txt.zst
+  num: 1e7 # all the keys if omitted
+```
+
+Keys are sorted in the byte order (e.g., `LC_ALL=C sort`), and line breaks of CRLF are also accepted. Duplicate keys are removed with a warning, and unsorted, empty, or long keys are rejected: each key with a null character must fit in `INDEX_BENCH_MAX_VARLEN_DATA_SIZE`. As integer keys, `--seed` selects `dataset.num` keys randomly if a dataset has more keys.
+
+`format_str_dataset` converts a text file of one string per line (e.g., a column extracted from CSV) into a text dataset: it sorts strings, removes empty and duplicate ones, adds the header, and reports the longest key. `get_str_dataset_stat` outputs percentiles of key lengths in a text dataset.
+
+```bash
+./build/format_str_dataset dataset/enwiki-20260501-all-titles data/enwiki_titles.txt.zst
+./build/get_str_dataset_stat data/enwiki_titles.txt.zst
 ```
 
 We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `bin/bench.env` (see [`bin/README.md`](bin/README.md)).

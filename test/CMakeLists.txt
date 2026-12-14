@@ -57,6 +57,7 @@ endfunction()
 ADD_INDEX_BENCH_TEST("key_distribution_test")
 ADD_INDEX_BENCH_TEST("key_space_test")
 ADD_INDEX_BENCH_TEST("sosd_test")
+ADD_INDEX_BENCH_TEST("string_dataset_test")
 ADD_INDEX_BENCH_TEST("var_len_data_test")
 
 # add unit tests for competitors
