@@ -19,6 +19,7 @@
 
 // C++ standard libraries
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <type_traits>
 #include <utility>
@@ -26,6 +27,7 @@
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
+#include "dbgroup/index_benchmark/workload/key_distribution.hpp"
 #include "dbgroup/index_benchmark/workload/var_len_data.hpp"
 
 namespace dbgroup::index_bench
@@ -33,7 +35,9 @@ namespace dbgroup::index_bench
 /**
  * @brief A class for holding sorted keys.
  *
- * Integer keys are equal to their IDs, so this class does not store them.
+ * Sequential integer keys are equal to their IDs, so this class does not store
+ * them. Integer keys of the other distributions are stored in ascending order,
+ * so an ID represents the rank of a key.
  *
  * @tparam Key A class of keys.
  */
@@ -51,9 +55,22 @@ class KeySpace
    * @brief Construct a key space with generated keys.
    *
    * @param key_num The number of keys.
+   * @param distribution The distribution of keys (only sequential ones for
+   * string keys).
+   * @param params The parameters of the distribution.
+   * @param seed A random seed for generating keys.
+   * @param thread_num The number of threads for generating keys.
+   * @throw std::invalid_argument if a distribution other than sequential one
+   * is given for string keys, or the parameters are invalid.
+   * @throw std::runtime_error if the distribution cannot provide `key_num`
+   * unique keys.
    */
   explicit KeySpace(  //
-      size_t key_num);
+      size_t key_num,
+      KeyDistribution distribution = KeyDistribution::kSequential,
+      const KeyDistributionParams& params = {},
+      size_t seed = 0,
+      size_t thread_num = 1);
 
   /**
    * @brief Construct a key space with keys loaded from a dataset file.
@@ -105,7 +122,7 @@ class KeySpace
       -> std::pair<Key, size_t>
   {
     if constexpr (std::is_same_v<Key, UIntKey>) {
-      return {pos, sizeof(Key)};
+      return {keys_.empty() ? pos : keys_[pos], sizeof(Key)};
     } else {
       auto [data, len] = keys_[pos].Get();
       // `StrKey` is non-const, but indexes never modify keys
@@ -129,8 +146,8 @@ class KeySpace
   /// @brief The number of keys.
   size_t key_num_{};
 
-  /// @brief Sorted variable-length keys (empty for integer keys).
-  std::vector<VarLenData> keys_{};
+  /// @brief Sorted keys (empty for sequential integer keys).
+  std::vector<std::conditional_t<std::is_same_v<Key, UIntKey>, UIntKey, VarLenData>> keys_{};
 };
 
 }  // namespace dbgroup::index_bench

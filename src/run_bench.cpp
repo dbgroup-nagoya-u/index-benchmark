@@ -44,6 +44,7 @@
 #include "dbgroup/index_benchmark/competitors.hpp"
 #include "dbgroup/index_benchmark/index.hpp"
 #include "dbgroup/index_benchmark/workload/construct_destruct_workload.hpp"
+#include "dbgroup/index_benchmark/workload/key_distribution.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 #include "dbgroup/index_benchmark/workload/operation_engine.hpp"
 #include "dbgroup/index_benchmark/workload/timestamp_workload.hpp"
@@ -187,6 +188,8 @@ AddOperationEngine(  //
  * @param dataset A dataset configuration.
  * @param key_num The number of keys.
  * @return The created key space.
+ * @throw std::runtime_error if the distribution of keys or its parameters are
+ * unknown.
  */
 template <class Key>
 auto
@@ -195,14 +198,17 @@ CreateKeySpace(  //
     const size_t key_num)  //
     -> std::unique_ptr<KeySpace<Key>>
 {
+  const auto& src = dataset["src"];
   if constexpr (std::is_same_v<Key, StrKey>) {
-    const auto& src = dataset["src"];
     if (src["type"].as<std::string>() != "simulation") {
       const auto& path = src["path"].as<std::string>();
       return std::make_unique<KeySpace<Key>>(key_num, path);
     }
   }
-  return std::make_unique<KeySpace<Key>>(key_num);
+
+  const auto& [distribution, params] = ParseKeyDistributionConfig(src);
+  return std::make_unique<KeySpace<Key>>(  //
+      key_num, distribution, params, glob_seed, glob_init_thread_num);
 }
 
 /**

@@ -128,6 +128,34 @@ We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags),
 - `--affinity` pins both worker threads and threads inserting initial data (threads of bulkloading are managed by each index).
 - `--timeout` and `--timeline_interval` require units (e.g., `600s`, `10m`, or `1h`); `--timeout` is one hour by default.
 
+Workload YAML files (e.g., [`workload/ycsb_c.yaml`](workload/ycsb_c.yaml)) select the distribution of simulated integer keys by `dataset.src.distribution` (`sequential` if omitted) and its parameters by `dataset.src.params` (defaults if omitted), whose defaults spread keys over the entire 64-bit space:
+
+- `sequential`: keys equal to their IDs (i.e., 0, 1, 2, ...) without parameters.
+- `uniform`: keys uniformly distributed within [`min`, `max`] (default: `0` and `0xFFFFFFFFFFFFFFFF`).
+- `normal`: keys normally distributed with `mean` and `stddev` (default: 2^63 and 2^60).
+- `lognormal`: keys of `floor(2^(log2_mean + log2_stddev * z))` for standard normal variables `z` (default: `log2_mean: 32` and `log2_stddev: 5`).
+- `gaussian_mixture`: keys distributed according to a Gaussian mixture of `count` components evenly spaced over the 64-bit space, whose standard deviations are `stddev_ratio` times their spacing (default: `count: 8` and `stddev_ratio: 0.125`, i.e., separated clusters). Instead, `components` can specify arbitrary components, each of which has `mean`, `stddev`, and optional `weight` (default: `1`).
+
+```yaml
+dataset:
+  type: integer
+  src:
+    type: simulation
+    path: null
+    distribution: uniform
+    params: { min: 0, max: 0x7FFFFFFFFFFF } # keys in a 47-bit space
+```
+
+```yaml
+    distribution: gaussian_mixture
+    params:
+      components:
+        - { mean: 1e15, stddev: 1e13 }
+        - { mean: 1e18, stddev: 1e16, weight: 3 } # three times as many keys
+```
+
+Keys of `uniform` accept unsigned integers (e.g., `0x7FFFFFFFFFFF`) or real numbers (e.g., `1e12`). Values out of [0, 2^64) are sampled again, so the tails of `normal` and `lognormal` are truncated. Keys other than sequential ones are generated with `--seed` and `--num_init_thread`, and stored in memory (8 bytes per key). String keys support only `sequential`.
+
 We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `bin/bench.env` (see [`bin/README.md`](bin/README.md)).
 
 ## Acknowledgments

@@ -52,6 +52,7 @@ words:
   - inplace
   - libglog
   - libgoogle
+  - lognormal
   - logtostderr
   - logx
   - masstree
@@ -62,6 +63,7 @@ words:
   - Pipfile
   - pypi
   - rdtscp
+  - stddev
   - STREQUAL
   - TOUPPER
   - VARLEN

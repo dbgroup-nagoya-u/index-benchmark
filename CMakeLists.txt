@@ -98,6 +98,7 @@ endif()
 
 # define as library
 add_library(${PROJECT_NAME} STATIC
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/key_distribution.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/key_space.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/operation_selector.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/scan_size_selector.cpp"

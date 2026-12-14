@@ -13,6 +13,7 @@ dataset:
   src:
     type: simulation
     path: null
+    distribution: sequential
   num: 1e8
   has_locality: false
 
