@@ -116,7 +116,6 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 target_compile_definitions(${PROJECT_NAME} PUBLIC
   INDEX_BENCH_MAX_VARLEN_DATA_SIZE=${INDEX_BENCH_MAX_VARLEN_DATA_SIZE}
   INDEX_BENCH_PAGE_SIZE=${INDEX_BENCH_PAGE_SIZE}
-  INDEX_BENCH_MAX_WORKER_NUM=${INDEX_BENCH_MAX_WORKER_NUM}
   $<$<BOOL:${INDEX_BENCH_USE_RDTSCP}>:INDEX_BENCH_USE_RDTSCP>
   $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:INDEX_BENCH_USE_BLOSC2>
 )
@@ -127,6 +126,8 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   dbgroup::cpp_utility
   dbgroup::cpp_bench
   yaml-cpp::yaml-cpp
+)
+target_link_libraries(${PROJECT_NAME} PRIVATE
   zstd::libzstd
   $<$<BOOL:${INDEX_BENCH_OVERRIDE_MIMALLOC}>:mimalloc-static>
   $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:blosc2_static>
