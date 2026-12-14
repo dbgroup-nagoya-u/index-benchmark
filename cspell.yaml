@@ -35,8 +35,10 @@ overrides:
 words:
   - absl
   - basekit
+  - blosc
   - bulkload
   - bulkloading
+  - bytedelta
   - chrono
   - clocksource
   - constexpr
@@ -63,11 +65,14 @@ words:
   - Pipfile
   - pypi
   - rdtscp
+  - sosd
   - stddev
   - STREQUAL
   - TOUPPER
   - VARLEN
+  - vlmeta
   - yakushima
   - ycsb
   - zipf
   - Zipfian
+  - zstd

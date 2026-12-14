@@ -33,6 +33,12 @@ set(
 )
 
 option(
+  INDEX_BENCH_USE_BLOSC2
+  "Read and write SOSD datasets compressed by Blosc2 (.b2frame or .b2f)."
+  ON
+)
+
+option(
   INDEX_BENCH_OVERRIDE_MIMALLOC
   "Override entire memory allocation with mimalloc."
   OFF
@@ -71,6 +77,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(yaml-cpp)
 
+# use Blosc2 to compress datasets
+if(${INDEX_BENCH_USE_BLOSC2})
+  set(BUILD_SHARED OFF CACHE BOOL "Disable shared libraries of Blosc2." FORCE)
+  set(BUILD_TESTS OFF CACHE BOOL "Disable unit tests of Blosc2." FORCE)
+  set(BUILD_FUZZERS OFF CACHE BOOL "Disable fuzzers of Blosc2." FORCE)
+  set(BUILD_BENCHMARKS OFF CACHE BOOL "Disable benchmarks of Blosc2." FORCE)
+  set(BUILD_EXAMPLES OFF CACHE BOOL "Disable examples of Blosc2." FORCE)
+  FetchContent_Declare(
+    blosc2
+    GIT_REPOSITORY "https://github.com/Blosc/c-blosc2"
+    GIT_TAG        "1386ef42f58b61c876edf714a2af84bd7b59dc5d" # v2.23.1
+    EXCLUDE_FROM_ALL
+  )
+  FetchContent_MakeAvailable(blosc2)
+endif()
+
 # use mimalloc as efficient memory allocator
 if(${INDEX_BENCH_OVERRIDE_MIMALLOC})
   find_package(mimalloc CONFIG REQUIRED)
@@ -102,6 +124,7 @@ add_library(${PROJECT_NAME} STATIC
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/key_space.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/operation_selector.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/scan_size_selector.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/sosd.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/zipf_workload.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/timestamp_workload.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/construct_destruct_workload.cpp"
@@ -122,6 +145,7 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
   INDEX_BENCH_PAGE_SIZE=${INDEX_BENCH_PAGE_SIZE}
   INDEX_BENCH_MAX_WORKER_NUM=${INDEX_BENCH_MAX_WORKER_NUM}
   $<$<BOOL:${INDEX_BENCH_USE_RDTSCP}>:INDEX_BENCH_USE_RDTSCP>
+  $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:INDEX_BENCH_USE_BLOSC2>
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -131,6 +155,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   dbgroup::cpp_bench
   yaml-cpp::yaml-cpp
   $<$<BOOL:${INDEX_BENCH_OVERRIDE_MIMALLOC}>:mimalloc-static>
+  $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:blosc2_static>
 )
 
 #------------------------------------------------------------------------------#
@@ -178,6 +203,12 @@ target_link_libraries(run_bench PRIVATE
 )
 index_bench_add_competitor_runners(run_bench)
 ADD_BENCHMARK("get_dataset_stat")
+ADD_BENCHMARK("save_dataset")
+target_link_libraries(save_dataset PRIVATE
+  absl::flags
+  absl::flags_parse
+  absl::flags_usage
+)
 
 #------------------------------------------------------------------------------#
 # Build unit tests if required

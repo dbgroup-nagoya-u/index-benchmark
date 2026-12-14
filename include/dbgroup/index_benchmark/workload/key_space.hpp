@@ -20,9 +20,13 @@
 // C++ standard libraries
 #include <cstddef>
 #include <filesystem>
+#include <memory>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+// external libraries
+#include <yaml-cpp/yaml.h>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
@@ -74,12 +78,26 @@ class KeySpace
   /**
    * @brief Construct a key space with keys loaded from a dataset file.
    *
+   * Integer keys are loaded from an SOSD dataset (see `LoadSOSDKeys`). If the
+   * dataset has more than `key_num` keys, this constructor selects `key_num`
+   * keys randomly with `seed`.
+   *
    * @param key_num The maximum number of keys.
-   * @param dataset_path The path of a dataset file (one key per line).
+   * @param dataset_path The path of a dataset file (an SOSD dataset for
+   * integer keys or one key per line for string keys).
+   * @param key_size The size of integer keys in bytes, or zero to use the
+   * default one.
+   * @param seed A random seed for selecting integer keys.
+   * @param thread_num The number of threads for loading integer keys.
+   * @throw std::invalid_argument if `key_size` is invalid.
+   * @throw std::runtime_error if the dataset is invalid.
    */
   KeySpace(  //
       size_t key_num,
-      const std::filesystem::path& dataset_path);
+      const std::filesystem::path& dataset_path,
+      size_t key_size = 0,
+      size_t seed = 0,
+      size_t thread_num = 1);
 
   KeySpace(KeySpace&&) = default;
   auto operator=(KeySpace&&) -> KeySpace& = default;
@@ -148,6 +166,32 @@ class KeySpace
   /// @brief Sorted keys (empty for sequential integer keys).
   std::vector<std::conditional_t<std::is_same_v<Key, UIntKey>, UIntKey, VarLenData>> keys_{};
 };
+
+/*############################################################################*
+ * Utility functions
+ *############################################################################*/
+
+/**
+ * @brief Create a key space according to a dataset configuration.
+ *
+ * `src.type` selects simulated keys (`simulation`) or a dataset file (`sosd`
+ * for integer keys and any other type for string keys). `num` is optional only
+ * for SOSD datasets, all of whose keys are used if it is omitted.
+ *
+ * @tparam Key A class of keys.
+ * @param dataset The `dataset` node of a workload configuration.
+ * @param seed A random seed for generating or selecting keys.
+ * @param thread_num The number of threads for generating or loading keys.
+ * @return The created key space.
+ * @throw std::exception if the configuration or the dataset is invalid.
+ * @note This function warns if the dataset has fewer keys than `num`.
+ */
+template <class Key>
+auto CreateKeySpace(  //
+    const YAML::Node& dataset,
+    size_t seed,
+    size_t thread_num)  //
+    -> std::unique_ptr<KeySpace<Key>>;
 
 }  // namespace dbgroup::index_bench
 

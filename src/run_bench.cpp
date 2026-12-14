@@ -19,10 +19,8 @@
 #include <cstddef>
 #include <exception>
 #include <iostream>
-#include <memory>
 #include <stdexcept>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -41,7 +39,6 @@
 #include "dbgroup/index_benchmark/competitors.hpp"
 #include "dbgroup/index_benchmark/runner.hpp"
 #include "dbgroup/index_benchmark/workload/construct_destruct_workload.hpp"
-#include "dbgroup/index_benchmark/workload/key_distribution.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
 #include "dbgroup/index_benchmark/workload/operation_engine.hpp"
 #include "dbgroup/index_benchmark/workload/timestamp_workload.hpp"
@@ -131,36 +128,6 @@ AddOperationEngine(  //
 }
 
 /**
- * @brief Create a key space according to a dataset configuration.
- *
- * @tparam Key A class of keys.
- * @param dataset A dataset configuration.
- * @param key_num The number of keys.
- * @return The created key space.
- * @throw std::runtime_error if the distribution of keys or its parameters are
- * unknown.
- */
-template <class Key>
-auto
-CreateKeySpace(  //
-    const YAML::Node& dataset,
-    const size_t key_num)  //
-    -> std::unique_ptr<KeySpace<Key>>
-{
-  const auto& src = dataset["src"];
-  if constexpr (std::is_same_v<Key, StrKey>) {
-    if (src["type"].as<std::string>() != "simulation") {
-      const auto& path = src["path"].as<std::string>();
-      return std::make_unique<KeySpace<Key>>(key_num, path);
-    }
-  }
-
-  const auto& [distribution, params] = ParseKeyDistributionConfig(src);
-  return std::make_unique<KeySpace<Key>>(  //
-      key_num, distribution, params, glob_seed, glob_init_thread_num);
-}
-
-/**
  * @brief Run benchmarks of a workload that uses a dataset.
  *
  * @tparam Key A class of keys.
@@ -175,14 +142,13 @@ RunWithDataset(  //
 {
   const auto worker_num = glob_thread_num;
   const auto& dataset = workload["dataset"];
-  const auto key_num = static_cast<size_t>(dataset["num"].as<double>());
   if (workload_type == "zipf") {
-    auto keys = CreateKeySpace<Key>(dataset, key_num);
+    auto keys = CreateKeySpace<Key>(dataset, glob_seed, glob_init_thread_num);
     using Workload = ZipfWorkload<Key>;
     OperationEngine<Workload> op_eng{Workload{workload, worker_num, glob_seed, std::move(keys)}};
     AddOperationEngine(op_eng);
   } else {
-    auto keys = CreateKeySpace<Key>(dataset, key_num);
+    auto keys = CreateKeySpace<Key>(dataset, glob_seed, glob_init_thread_num);
     using Workload = ConstructDestructWorkload<Key>;
     const auto is_construct = workload_type == "construct";
     OperationEngine<Workload> op_eng{

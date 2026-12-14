@@ -49,6 +49,7 @@ sudo apt install autoconf
 
 - `INDEX_BENCH_BUILD_LONG_KEYS`: build keys with sizes of 16/32/64/128 bytes if `ON` (default: `OFF`).
 - `INDEX_BENCH_USE_RDTSCP`: generate timestamps for timestamp workloads by RDTSCP if `ON` (default: `ON` if the build machine supports RDTSCP with invariant TSC).
+- `INDEX_BENCH_USE_BLOSC2`: read and write SOSD datasets compressed by [Blosc2](https://github.com/Blosc/c-blosc2) (`.b2frame` or `.b2f`) if `ON` (default: `ON`). Blosc2 is fetched during the build.
 
 #### Data and Page Sizes
 
@@ -155,6 +156,26 @@ dataset:
 ```
 
 Keys of `uniform` accept unsigned integers (e.g., `0x7FFFFFFFFFFF`) or real numbers (e.g., `1e12`). Values out of [0, 2^64) are sampled again, so the tails of `normal` and `lognormal` are truncated. Keys other than sequential ones are generated with `--seed` and `--num_init_thread`, and stored in memory (8 bytes per key). String keys support only `sequential`.
+
+Integer keys can also be loaded from datasets of the [SOSD](https://github.com/learnedsystems/SOSD) format, which consist of the number of keys (a 64-bit unsigned integer) and sorted keys in little endian. Datasets whose paths end with `.b2frame` or `.b2f` are Blosc2 frames that contain the same bytes.
+
+```yaml
+dataset:
+  type: integer
+  src:
+    type: sosd
+    path: data/books_200M_uint64
+    key_type: uint64 # uint64 (default) or uint32; Blosc2 frames use their type size if omitted
+  num: 1e8 # all the keys if omitted
+```
+
+Duplicate keys are removed with a warning, and unsorted keys are rejected. If a dataset has more keys than `dataset.num`, `--seed` selects them randomly (keeping their distribution), and `--num_init_thread` threads load the dataset.
+
+`save_dataset` saves integer keys of a workload YAML file (generated keys or keys loaded from another dataset) as an SOSD dataset, which is compressed by Blosc2 with shuffle, bytedelta, and ZSTD if the output path ends with `.b2frame` or `.b2f`. Saving generated keys skips their generation in later benchmarks, and the same `--seed` reproduces the keys that `run_bench` generates.
+
+```bash
+./build/save_dataset --seed 1 workload/ycsb_c.yaml data/uniform_100M_uint64.b2frame
+```
 
 We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `bin/bench.env` (see [`bin/README.md`](bin/README.md)).
 

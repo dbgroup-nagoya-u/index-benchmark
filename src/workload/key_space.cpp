@@ -23,17 +23,27 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
+#include <limits>
+#include <memory>
 #include <numbers>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
+
+// external libraries
+#include <yaml-cpp/yaml.h>
 
 // our libraries
 #include <dbgroup/random/key_space.hpp>
+#include <dbgroup/random/permutation.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/workload/key_distribution.hpp"
+#include "dbgroup/index_benchmark/workload/sosd.hpp"
 
 namespace dbgroup::index_bench
 {
@@ -135,9 +145,34 @@ KeySpace<StrKey>::KeySpace(  //
 }
 
 template <>
+KeySpace<UIntKey>::KeySpace(  //
+    const size_t key_num,
+    const std::filesystem::path& dataset_path,
+    const size_t key_size,
+    const size_t seed,
+    const size_t thread_num)
+{
+  auto keys = LoadSOSDKeys(dataset_path, key_size, thread_num);
+  if (key_num >= keys.size()) {
+    keys_ = std::move(keys);
+  } else {
+    // select keys randomly while keeping their order
+    const random::Permutation<UIntKey> perm{0, keys.size() - 1, seed};
+    keys_ = perm.SortedImages(key_num, thread_num);
+    for (auto& key : keys_) {
+      key = keys[key];
+    }
+  }
+  key_num_ = keys_.size();
+}
+
+template <>
 KeySpace<StrKey>::KeySpace(  //
     const size_t key_num,
-    const std::filesystem::path& dataset_path)
+    const std::filesystem::path& dataset_path,
+    [[maybe_unused]] const size_t key_size,
+    [[maybe_unused]] const size_t seed,
+    [[maybe_unused]] const size_t thread_num)
 {
   std::ifstream ifs{dataset_path};
   std::string line{};
@@ -151,10 +186,68 @@ KeySpace<StrKey>::KeySpace(  //
 }
 
 /*############################################################################*
+ * Utility functions
+ *############################################################################*/
+
+template <class Key>
+auto
+CreateKeySpace(  //
+    const YAML::Node& dataset,
+    const size_t seed,
+    const size_t thread_num)  //
+    -> std::unique_ptr<KeySpace<Key>>
+{
+  const auto& src = dataset["src"];
+  const auto& src_type = src["type"].as<std::string>();
+  const auto is_sosd = std::is_same_v<Key, UIntKey> && src_type == "sosd";
+  const auto& num = dataset["num"];
+  const auto has_num = num && !num.IsNull();
+  if (!has_num && !is_sosd) {
+    throw std::runtime_error{"The dataset requires `dataset.num`."};
+  }
+  const auto key_num = has_num ? static_cast<size_t>(num.as<double>())  //
+                               : std::numeric_limits<size_t>::max();
+
+  std::unique_ptr<KeySpace<Key>> keys{};
+  if (src_type == "simulation") {
+    const auto& [distribution, params] = ParseKeyDistributionConfig(src);
+    keys = std::make_unique<KeySpace<Key>>(key_num, distribution, params, seed, thread_num);
+  } else {
+    if (src["distribution"] || src["params"]) {
+      throw std::runtime_error{"Key distributions are available only for simulated keys."};
+    }
+    const auto& path = src["path"].as<std::string>();
+    if constexpr (std::is_same_v<Key, UIntKey>) {
+      if (!is_sosd) {
+        throw std::runtime_error{"Unknown source of integer keys: " + src_type};
+      }
+      const auto& key_type = src["key_type"];
+      const auto key_size = key_type ? ParseSOSDKeyType(key_type.as<std::string>()) : 0;
+      keys = std::make_unique<KeySpace<Key>>(key_num, path, key_size, seed, thread_num);
+    } else {
+      keys = std::make_unique<KeySpace<Key>>(key_num, path);
+    }
+  }
+
+  if (has_num && keys->Size() < key_num) {
+    std::cerr << "WARNING: the dataset has only " << keys->Size() << " keys for `dataset.num` ("
+              << key_num << ").\n";
+  }
+  return keys;
+}
+
+/*############################################################################*
  * Explicit instantiation definitions
  *############################################################################*/
 
 template class KeySpace<UIntKey>;
 template class KeySpace<StrKey>;
+
+template auto CreateKeySpace<UIntKey>(const YAML::Node&,
+                                      size_t,
+                                      size_t) -> std::unique_ptr<KeySpace<UIntKey>>;
+template auto CreateKeySpace<StrKey>(const YAML::Node&,
+                                     size_t,
+                                     size_t) -> std::unique_ptr<KeySpace<StrKey>>;
 
 }  // namespace dbgroup::index_bench
