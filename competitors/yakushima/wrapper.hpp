@@ -23,14 +23,18 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
+#include <new>
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
 
 // external libraries
 #include <kvs.h>
+#include <scheme.h>
 
 // our libraries
 #include <dbgroup/index/utility.hpp>
@@ -120,11 +124,15 @@ class YakushimaWrapper
   /**
    * @brief Enter a session for the current worker thread.
    *
+   * @throw std::runtime_error if the number of sessions exceeds the maximum
+   * (i.e., `YAKUSHIMA_MAX_PARALLEL_SESSIONS`).
    */
   void
   SetUp()
   {
-    yakushima::enter(token);
+    if (yakushima::enter(token_) != status::OK) {
+      throw std::runtime_error{"Yakushima cannot assign a session to a new worker."};
+    }
   }
 
   /**
@@ -134,7 +142,7 @@ class YakushimaWrapper
   void
   TearDown()
   {
-    yakushima::leave(token);
+    yakushima::leave(token_);
   }
 
   /*##########################################################################*
@@ -222,7 +230,7 @@ class YakushimaWrapper
     // put a key/value pair
     const auto& bin_key = GetBinKey(key, key_len);
     auto* value_v = const_cast<Payload*>(&payload);
-    yakushima::put(token, kTableName, bin_key, value_v);
+    yakushima::put(token_, kTableName, bin_key, value_v);
   }
 
   /**
@@ -250,7 +258,7 @@ class YakushimaWrapper
     // put a key/value pair
     const auto& bin_key = GetBinKey(key, key_len);
     auto* value_v = const_cast<Payload*>(&payload);
-    const auto rc = yakushima::put(token, kTableName, bin_key, value_v, sizeof(Payload),
+    const auto rc = yakushima::put(token_, kTableName, bin_key, value_v, sizeof(Payload),
                                    static_cast<Payload**>(nullptr),
                                    static_cast<std::align_val_t>(alignof(Payload)), true);
     if (rc == status::OK) return true;
@@ -277,7 +285,7 @@ class YakushimaWrapper
       -> bool
   {
     const auto& bin_key = GetBinKey(key, key_len);
-    if (yakushima::remove(token, kTableName, bin_key) != status::OK) return false;
+    if (yakushima::remove(token_, kTableName, bin_key) != status::OK) return false;
     CopyDummyToPayloadBuf(old);
     return true;
   }
@@ -511,7 +519,7 @@ class YakushimaWrapper
    *##########################################################################*/
 
   /// @brief A session token for each worker thread.
-  inline static thread_local Token token{};
+  inline static thread_local Token token_{};
 };
 
 }  // namespace dbgroup::index_bench

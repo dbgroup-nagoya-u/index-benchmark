@@ -6,42 +6,6 @@
 # configuration time.
 
 include(CheckCXXSourceRuns)
-include(ProcessorCount)
-
-#------------------------------------------------------------------------------#
-# The number of cores
-#------------------------------------------------------------------------------#
-
-ProcessorCount(INDEX_BENCH_MAX_CORE_NUM)
-if(NOT INDEX_BENCH_MAX_CORE_NUM EQUAL 0)
-  # compute the default value to define a plain integer as a macro
-  math(EXPR INDEX_BENCH_DEFAULT_WORKER_NUM "2 * ${INDEX_BENCH_MAX_CORE_NUM}")
-  set(
-    INDEX_BENCH_MAX_WORKER_NUM
-    "${INDEX_BENCH_DEFAULT_WORKER_NUM}" CACHE STRING
-    "The maximums number of workers."
-  )
-  message(STATUS
-    "[${PROJECT_NAME}] The detected number of cores: ${INDEX_BENCH_MAX_CORE_NUM}."
-  )
-  message(STATUS
-    "[${PROJECT_NAME}] We use ${INDEX_BENCH_MAX_WORKER_NUM} as the maximum number of workers."
-  )
-else()
-  set(
-    INDEX_BENCH_MAX_CORE_NUM
-    "64" CACHE STRING
-    "The maximums number of workers."
-  )
-  set(
-    INDEX_BENCH_MAX_WORKER_NUM
-    "128" CACHE STRING
-    "The maximums number of workers."
-  )
-  message(WARNING
-    "[${PROJECT_NAME}] The number of cores could not be detected. Please set INDEX_BENCH_MAX_CORE_NUM and INDEX_BENCH_MAX_WORKER_NUM explicitly."
-  )
-endif()
 
 #------------------------------------------------------------------------------#
 # RDTSCP with invariant TSC
