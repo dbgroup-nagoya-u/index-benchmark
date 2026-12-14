@@ -104,10 +104,10 @@ The following command displays available CLI options:
 ./build/run_bench --helpshort
 ```
 
-The following command displays available indexes:
+The following command displays available indexes (i.e., the names of their CLI options):
 
 ```bash
-./build/run_bench --help | grep "as a competitor"
+./build/run_bench --list_competitors
 ```
 
 For example, if you want to measure Bw-tree's throughput in the YCSB-C workload with 8 threads, execute the following command:

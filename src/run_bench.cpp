@@ -78,6 +78,12 @@ ABSL_FLAG(  //
     false,
     "Output memory usage after throughput/latency.");
 
+ABSL_FLAG(  //
+    bool,
+    list_competitors,
+    false,
+    "List the names of available competitors (i.e., their flags) and exit.");
+
 INDEX_BENCH_DEFINE_COMPETITOR_FLAGS
 
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
@@ -204,8 +210,21 @@ main(  //
   absl::SetProgramUsageMessage("Measure throughput/latency of thread-safe indexes.\n" + usage);
   dbgroup::benchmark::flags::AddFlagsToHelp();
   const auto& args = absl::ParseCommandLine(argc, argv);
+  if (absl::GetFlag(FLAGS_list_competitors)) {
+    for (const auto& name : dbgroup::index_bench::GetCompetitorNames()) {
+      std::cout << name << "\n";
+    }
+    return 0;
+  }
   if (args.size() != 2) {
     std::cerr << "ERROR: specify exactly one workload YAML file.\n" << usage << "\n";
+    return 1;
+  }
+  if (!dbgroup::index_bench::IsAnyCompetitorEnabled()) {
+    std::cerr << "ERROR: specify one or more competitors by the following flags.\n";
+    for (const auto& name : dbgroup::index_bench::GetCompetitorNames()) {
+      std::cerr << "  --" << name << "\n";
+    }
     return 1;
   }
   if (absl::GetFlag(FLAGS_page_size) == 0) {

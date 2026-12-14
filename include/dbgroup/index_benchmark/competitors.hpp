@@ -17,6 +17,10 @@
 #ifndef DBGROUP_INDEX_BENCHMARK_COMPETITORS_HPP_
 #define DBGROUP_INDEX_BENCHMARK_COMPETITORS_HPP_
 
+// C++ standard libraries
+#include <string_view>
+#include <vector>
+
 // external libraries
 #include <absl/flags/declare.h>
 #include <absl/flags/flag.h>
@@ -51,6 +55,41 @@ INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_DECLARE_COMPETITOR_FLAG)
 
 namespace dbgroup::index_bench
 {
+/**
+ * @return The names of competitors built in this benchmark, which are also the
+ * names of their CLI flags.
+ */
+inline auto
+GetCompetitorNames()  //
+    -> std::vector<std::string_view>
+{
+  std::vector<std::string_view> names{};
+
+#define INDEX_BENCH_ADD_COMPETITOR(name, competitor, label, page_size) names.emplace_back(#name);
+  INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_ADD_COMPETITOR)
+#undef INDEX_BENCH_ADD_COMPETITOR
+
+  return names;
+}
+
+/**
+ * @retval true if any competitor is enabled by CLI flags.
+ * @retval false otherwise.
+ */
+inline auto
+IsAnyCompetitorEnabled()  //
+    -> bool
+{
+  auto enabled = false;
+
+#define INDEX_BENCH_CHECK_COMPETITOR_FLAG(name, competitor, label, page_size) \
+  enabled |= absl::GetFlag(FLAGS_##name);
+  INDEX_BENCH_FOR_EACH_COMPETITOR(INDEX_BENCH_CHECK_COMPETITOR_FLAG)
+#undef INDEX_BENCH_CHECK_COMPETITOR_FLAG
+
+  return enabled;
+}
+
 /**
  * @brief Run benchmarks of competitors enabled by CLI flags.
  *
