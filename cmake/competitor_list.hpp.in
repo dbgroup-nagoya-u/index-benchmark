@@ -19,8 +19,6 @@
 #ifndef INDEX_BENCHMARK_GENERATED_COMPETITOR_LIST_HPP_
 #define INDEX_BENCHMARK_GENERATED_COMPETITOR_LIST_HPP_
 
-// headers of registered competitors
-@INDEX_BENCH_COMPETITOR_INCLUDES@
 /**
  * @brief Apply a given macro `X(name, class, label, page_size)` to registered
  * competitors, where `page_size` indicates the constructor receives a page size.

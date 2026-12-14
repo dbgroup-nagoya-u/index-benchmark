@@ -24,7 +24,9 @@
 # are tested with index-fixtures in their own repositories).
 #
 # Registered competitors are listed in a generated header (see
-# `index_bench_generate_competitor_list`), and their unit tests are generated
+# `index_bench_generate_competitor_list`), their benchmarks are compiled in
+# generated sources (see `index_bench_add_competitor_runners`), and their unit
+# tests are generated
 # from templates in `test/competitors/` unless `NO_TEST` is given.
 
 # the directory for generated sources
@@ -92,14 +94,11 @@ endfunction()
 #------------------------------------------------------------------------------#
 function(index_bench_generate_competitor_list)
   get_property(NAMES GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_NAMES)
-  set(INDEX_BENCH_COMPETITOR_INCLUDES "")
   set(INDEX_BENCH_COMPETITOR_ENTRIES "")
   foreach(NAME IN LISTS NAMES)
     get_property(LABEL GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_LABEL)
-    get_property(HEADER GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_HEADER)
     get_property(CLASS GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_CLASS)
     get_property(PAGE_SIZE GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${NAME}_PAGE_SIZE)
-    string(APPEND INDEX_BENCH_COMPETITOR_INCLUDES "#include \"${HEADER}\"\n")
     string(APPEND INDEX_BENCH_COMPETITOR_ENTRIES
       "  X(${NAME}, ${CLASS}, \"${LABEL}\", ${PAGE_SIZE}) \\\n"
     )
@@ -114,4 +113,25 @@ function(index_bench_generate_competitor_list)
   target_include_directories(${PROJECT_NAME} PUBLIC
     "${INDEX_BENCH_GENERATED_DIR}"
   )
+endfunction()
+
+#------------------------------------------------------------------------------#
+# Generate runners of registered competitors
+#------------------------------------------------------------------------------#
+# Each runner instantiates benchmarks of a competitor in a separate source file
+# so that competitors are compiled in parallel.
+function(index_bench_add_competitor_runners INDEX_BENCH_TARGET)
+  get_property(NAMES GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_NAMES)
+  foreach(COMP_NAME IN LISTS NAMES)
+    get_property(COMP_HEADER GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${COMP_NAME}_HEADER)
+    get_property(COMP_CLASS GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${COMP_NAME}_CLASS)
+    get_property(COMP_PAGE_SIZE GLOBAL PROPERTY INDEX_BENCH_COMPETITOR_${COMP_NAME}_PAGE_SIZE)
+    set(RUNNER_SOURCE "${INDEX_BENCH_GENERATED_DIR}/runners/${COMP_NAME}.cpp")
+    configure_file(
+      "${PROJECT_SOURCE_DIR}/cmake/competitor_runner.cpp.in"
+      "${RUNNER_SOURCE}"
+      @ONLY
+    )
+    target_sources(${INDEX_BENCH_TARGET} PRIVATE "${RUNNER_SOURCE}")
+  endforeach()
 endfunction()

@@ -176,6 +176,7 @@ ADD_BENCHMARK("run_bench")
 target_link_libraries(run_bench PRIVATE
   dbgroup::cpp_bench_absl
 )
+index_bench_add_competitor_runners(run_bench)
 ADD_BENCHMARK("get_dataset_stat")
 
 #------------------------------------------------------------------------------#

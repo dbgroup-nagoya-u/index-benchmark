@@ -80,7 +80,7 @@ CheckOptions:
   - key:             cert-oop54-cpp.WarnOnlyIfThisHasSuspiciousField
     value:           '0'
   - key:             cppcoreguidelines-macro-usage.AllowedRegexp
-    value:           '^INDEX_BENCH_.*_COMPETITOR(S|_FLAG)?$'
+    value:           '^INDEX_BENCH_(FOR_EACH_[A-Z_]+|[A-Z_]+_COMPETITOR(S|_FLAGS?|_FLAG|_RUNNER)?|INSTANTIATE_RUNNER)$'
   - key:             cppcoreguidelines-explicit-virtual-functions.IgnoreDestructors
     value:           '1'
   - key:             cppcoreguidelines-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic

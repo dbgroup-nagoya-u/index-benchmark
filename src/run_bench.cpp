@@ -17,7 +17,6 @@
 // C++ standard libraries
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -35,14 +34,12 @@
 
 // our libraries
 #include <dbgroup/benchmark/absl_flags.hpp>
-#include <dbgroup/benchmark/benchmarker.hpp>
-#include <dbgroup/benchmark/utility.hpp>
 #include <dbgroup/benchmark/validator.hpp>
 
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/competitors.hpp"
-#include "dbgroup/index_benchmark/index.hpp"
+#include "dbgroup/index_benchmark/runner.hpp"
 #include "dbgroup/index_benchmark/workload/construct_destruct_workload.hpp"
 #include "dbgroup/index_benchmark/workload/key_distribution.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
@@ -87,25 +84,7 @@ INDEX_BENCH_DEFINE_COMPETITOR_FLAGS
 
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
-namespace dbgroup
-{
-
-namespace index
-{
-/**
- * @retval true because string keys have variable lengths.
- */
-template <>
-constexpr auto
-IsVarLenData<dbgroup::index_bench::StrKey>() noexcept  //
-    -> bool
-{
-  return true;
-}
-
-}  // namespace index
-
-namespace index_bench
+namespace dbgroup::index_bench
 {
 /*############################################################################*
  * Global variables
@@ -140,45 +119,15 @@ void
 AddOperationEngine(  //
     OPEngine& op_engine)
 {
-  SetCompetitor([&]<template <class, class, class...> class Competitor, bool kHasPageSize>(  //
-                    const std::string& target_name) {
-    using Index_t = Index<Competitor, OPEngine, kHasPageSize>;
-    using Builder = typename benchmark::Benchmarker<Index_t, OPEngine>::Builder;
-
-    // skip competitors that cannot execute the workload to avoid termination
-    for (const auto type : op_engine.GetOPTypes()) {
-      if (Index_t::IsSupported(type)) continue;
-      std::cerr << "WARNING: skip " << target_name << " because it does not support "
-                << kOPNames[type].key << " operations.\n";
-      return;
-    }
+  const RunConfig config{
+      .page_size = absl::GetFlag(FLAGS_page_size),
+      .init_thread_num = glob_init_thread_num,
+      .use_bulkload = absl::GetFlag(FLAGS_use_bulkload),
+      .mem_usage = absl::GetFlag(FLAGS_mem_usage),
+  };
+  if (RunCompetitors(op_engine, config)) {
     glob_run_any = true;
-
-    Index_t index{absl::GetFlag(FLAGS_page_size)};
-    index.Construct(op_engine, glob_init_thread_num, absl::GetFlag(FLAGS_use_bulkload),
-                    benchmark::flags::GetAffinityPolicy());
-
-    Builder builder{index, target_name, op_engine};
-    benchmark::flags::ApplyFlags(builder);
-    builder.SetWarmUpPhaseNum(op_engine.GetWarmUpPhaseNum());
-    if (absl::GetFlag(FLAGS_mem_usage)) {
-      if (Index_t::CanReportMemoryUsage()) {
-        builder.AddMetric("Memory", "byte", [&index] {
-          const auto& [used, allocated] = index.MemoryUsage();
-          return std::vector<benchmark::Measurement>{
-              {"Used", "Total", static_cast<uint64_t>(used)},
-              {"Allocated", "Total", static_cast<uint64_t>(allocated)},
-          };
-        });
-      } else {
-        std::cerr << "WARNING: " << target_name << " does not report memory usage.\n";
-      }
-    }
-    auto&& bench = builder.Build();
-
-    op_engine.Reset();  // restart phases because the engine is shared among competitors
-    bench->Run();
-  });
+  }
 }
 
 /**
@@ -271,8 +220,7 @@ Run(  //
   }
 }
 
-}  // namespace index_bench
-}  // namespace dbgroup
+}  // namespace dbgroup::index_bench
 
 /*############################################################################*
  * Main function
