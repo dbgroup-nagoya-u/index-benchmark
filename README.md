@@ -1,6 +1,6 @@
 # Index Benchmark
 
-[![Ubuntu-20.04](https://github.com/dbgroup-nagoya-u/index-benchmark/actions/workflows/unit_tests.yaml/badge.svg)](https://github.com/dbgroup-nagoya-u/index-benchmark/actions/workflows/unit_tests.yaml)
+[![Ubuntu 26.04](https://github.com/dbgroup-nagoya-u/index-benchmark/actions/workflows/ubuntu_26.yaml/badge.svg?branch=main)](https://github.com/dbgroup-nagoya-u/index-benchmark/actions/workflows/ubuntu_26.yaml) [![Ubuntu 24.04](https://github.com/dbgroup-nagoya-u/index-benchmark/actions/workflows/ubuntu_24.yaml/badge.svg?branch=main)](https://github.com/dbgroup-nagoya-u/index-benchmark/actions/workflows/ubuntu_24.yaml)
 
 - [Build](#build)
     - [Prerequisites](#prerequisites)
