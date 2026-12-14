@@ -59,6 +59,7 @@ words:
   - lognormal
   - logtostderr
   - logx
+  - malloc
   - masstree
   - mimalloc
   - numactl

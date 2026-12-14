@@ -77,49 +77,12 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(yaml-cpp)
 
-# use Zstandard to compress string datasets
-find_package(zstd CONFIG REQUIRED)
-if(NOT TARGET zstd::libzstd)
-  # older packages (e.g., v1.5.5 of Ubuntu 24.04) lack the unified target
-  add_library(zstd::libzstd ALIAS zstd::libzstd_shared)
-endif()
-
-# use Blosc2 to compress integer datasets
-if(${INDEX_BENCH_USE_BLOSC2})
-  set(PREFER_EXTERNAL_ZSTD ON CACHE BOOL "Use the same Zstandard in Blosc2." FORCE)
-  set(BUILD_SHARED OFF CACHE BOOL "Disable shared libraries of Blosc2." FORCE)
-  set(BUILD_TESTS OFF CACHE BOOL "Disable unit tests of Blosc2." FORCE)
-  set(BUILD_FUZZERS OFF CACHE BOOL "Disable fuzzers of Blosc2." FORCE)
-  set(BUILD_BENCHMARKS OFF CACHE BOOL "Disable benchmarks of Blosc2." FORCE)
-  set(BUILD_EXAMPLES OFF CACHE BOOL "Disable examples of Blosc2." FORCE)
-  FetchContent_Declare(
-    blosc2
-    GIT_REPOSITORY "https://github.com/Blosc/c-blosc2"
-    GIT_TAG        "1386ef42f58b61c876edf714a2af84bd7b59dc5d" # v2.23.1
-    EXCLUDE_FROM_ALL
-  )
-  FetchContent_MakeAvailable(blosc2)
-endif()
+# use Zstandard and Blosc2 to compress datasets
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/compression.cmake")
 
 # use mimalloc as efficient memory allocator
 if(${INDEX_BENCH_OVERRIDE_MIMALLOC})
-  find_package(mimalloc CONFIG REQUIRED)
-
-  if(mimalloc_FOUND)
-    message(STATUS "mimalloc found: ver. ${mimalloc_VERSION}")
-  else()
-    message(STATUS "mimalloc not found: fetching from GitHub")
-    set(MI_BUILD_SHARED OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
-    set(MI_BUILD_OBJECT OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
-    set(MI_BUILD_TESTS OFF CACHE BOOL "Disable mimalloc's unit tests." FORCE)
-    FetchContent_Declare(
-      mimalloc
-      GIT_REPOSITORY "https://github.com/microsoft/mimalloc"
-      GIT_TAG "1ed67b5156a763441d2ec3c20221a7b3cd866129" # v3.7.0
-    )
-    FetchContent_MakeAvailable(mimalloc)
-    message(STATUS "mimalloc fetched: ver. ${mimalloc_VERSION}")
-  endif()
+  include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/mimalloc.cmake")
 endif()
 
 #------------------------------------------------------------------------------#
