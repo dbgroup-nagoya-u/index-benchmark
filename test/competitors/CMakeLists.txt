@@ -36,4 +36,10 @@ foreach(INDEX_BENCH_TEST_COMPETITOR IN LISTS INDEX_BENCH_TEST_COMPETITORS)
       "${CMAKE_CURRENT_BINARY_DIR}/${INDEX_BENCH_TEST_TARGET}.cpp"
     )
   endforeach()
+
+  # let CTest schedule multi-threaded tests by the number of their worker threads
+  set_tests_properties(
+    "${INDEX_BENCH_TEST_COMPETITOR}_multi_thread_test"
+    PROPERTIES PROCESSORS ${DBGROUP_TEST_THREAD_NUM}
+  )
 endforeach()
