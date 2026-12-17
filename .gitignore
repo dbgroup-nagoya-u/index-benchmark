@@ -37,3 +37,6 @@ out
 
 # ignore a directory for unit tests
 Testing
+
+# ignore Python virtual environments
+.venv

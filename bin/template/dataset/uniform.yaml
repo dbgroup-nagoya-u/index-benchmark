@@ -1,0 +1,6 @@
+# keys uniformly distributed within [min, max]
+type: integer
+src:
+  type: sosd
+  path: dataset/uniform_uint64.b2f
+num: 2e8

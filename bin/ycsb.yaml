@@ -1,0 +1,21 @@
+# Measure YCSB workloads by switching templates (see README.md).
+# Paths are relative to this file.
+
+repeat: 5
+
+competitors: [b_tree, bw_tree, art]
+
+affinity: compact
+page_size: 4096
+timeout: 1m
+
+num_thread: { divide_cpus: 8 }
+
+params:
+  workload:
+    template:
+      a: template/ycsb_a.yaml
+      b: template/ycsb_b.yaml
+      c: template/ycsb_c.yaml
+      d: template/ycsb_d.yaml
+      e: template/ycsb_e.yaml

@@ -1,0 +1,19 @@
+# Zipf workloads for ../zipf.yaml, which overrides the fields marked below
+
+workload: zipf
+
+operations:
+  ratios: { read: 0, scan: 0, update_relevant: 1.0 }  # write_ratio and query
+  scan_size: { min: 1, max: 100 }
+  per_thread: false
+  key_distribution: zipfian
+  skew_parameter: 1.0  # skew
+  duration: 10
+
+dataset:
+  <<: !include dataset/uniform.yaml
+  num: 1e8  # index_size
+  has_locality: true
+
+initialization:
+  num: all

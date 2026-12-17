@@ -1,0 +1,8 @@
+# keys uniformly distributed within [min, max]
+type: integer
+src:
+  type: simulation
+  path: null
+  distribution: uniform
+  params: { min: 0, max: 0xFFFFFFFFFFFFFFFF }
+num: 2e8

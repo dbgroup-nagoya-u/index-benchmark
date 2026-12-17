@@ -1,0 +1,36 @@
+# Measure Zipf workloads over the number of threads, write ratios, and skew parameters (see
+# README.md). Each of the parameters with `default` is varied in turn, while the others are
+# fixed to their defaults. Paths are relative to this file.
+
+template: template/zipf.yaml
+repeat: 5
+
+# competitors (names given by `run_bench --list_competitors`)
+competitors: [b_tree, bw_tree, art]
+
+# CLI options of run_bench (a list is swept; omitted if null)
+num_thread:
+  values: { divide_cpus: 8 }
+  default: { max_cpus: true }
+affinity: compact
+page_size: 4096
+timeout: 1m
+
+# workload parameters overriding the template, which are output as CSV columns
+params:
+  index_size:
+    path: dataset.num
+    values: [1e8]
+  write_ratio:
+    path: operations.ratios.update_relevant
+    complement: [operations.ratios.read, operations.ratios.scan]
+    values: { start: 0.0, stop: 1.0, step: 0.1 }
+    default: [0.05, 0.5]
+  query:
+    values:
+      read: { operations.ratios.scan: 0 }
+      scan: { operations.ratios.read: 0 }
+  skew:
+    path: operations.skew_parameter
+    values: { start: 0.0, stop: 2.0, step: 0.25 }
+    default: [1.0]

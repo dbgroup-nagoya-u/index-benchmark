@@ -40,13 +40,18 @@ words:
   - clocksource
   - constexpr
   - cpuid
+  - cpus
   - ctest
   - dbgroup
   - endforeach
   - endfunction
   - endmacro
   - enwiki
+  - flagfile
+  - fromenv
+  - getaffinity
   - glog
+  - helpfull
   - helpshort
   - imdb
   - libglog
@@ -59,19 +64,24 @@ words:
   - mimalloc
   - numactl
   - oneapi
-  - pipenv
-  - Pipfile
-  - pypi
+  - pyproject
+  - pyyaml
   - rdtscp
   - sosd
   - stddev
   - STREQUAL
+  - strerror
+  - taskset
   - TOUPPER
+  - tryfromenv
   - Tsurugi
+  - undefok
   - VARLEN
+  - venv
   - vlmeta
   - yakushima
   - ycsb
+  - yunit
   - zcat
   - zipf
   - Zipfian

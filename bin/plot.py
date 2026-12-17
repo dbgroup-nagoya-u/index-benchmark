@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
 # Copyright 2026 Database Group, Nagoya University
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,38 +19,43 @@
 
 Examples:
   # throughput over the number of threads for each index
-  %(prog)s results.csv -y throughput -x thread --where write_ratio=0.05 skew=1.0 -o fig
-
-  # the 99th percentile latency of read operations over skew parameters
-  %(prog)s results.csv -y latency:Read:0.99 -x skew --where thread=8 -o fig
-
-  # latency distribution (percentiles on the x-axis)
-  %(prog)s results.csv -y latency -x percentile --where thread=8 skew=1.0 -o fig
-
-  # latency box plots (whiskers: P0.01 and P99.99, box: P25 and P75)
-  %(prog)s results.csv -y latency -x thread --kind box --where write_ratio=0.05 skew=1.0 \\
+  %(prog)s results.csv -y throughput -x num_thread --where query=read write_ratio=0.05 skew=1.0 \\
     -o fig
 
+  # the 99th percentile latency of read operations over skew parameters
+  %(prog)s results.csv -y latency:Read:0.99 -x skew \\
+    --where query=read write_ratio=0.05 'num_thread=$cpus' -o fig
+
+  # latency distribution (P90 to P99.99 on the x-axis by default)
+  %(prog)s results.csv -y latency:Read -x percentile \\
+    --where query=read write_ratio=0.05 skew=1.0 'num_thread=$cpus' -o fig
+
+  # latency box plots over the number of threads (whiskers: P1 and P99, box: P25 and P75)
+  %(prog)s results.csv -y latency:Read -x num_thread --kind box \\
+    --where query=read write_ratio=0.05 skew=1.0 -o fig
+
   # latency box plots for each operation (listed in order of `--where op=...`)
-  %(prog)s results.csv -y latency -x op --kind box --where thread=8 op=Read,Update -o fig
+  %(prog)s results.csv -y latency -x op --kind box \\
+    --where query=read write_ratio=0.05 skew=1.0 'num_thread=$cpus' op=Read,Update -o fig
 
   # read/update throughput of each index connected in order of the number of threads
-  %(prog)s results.csv -x throughput:Read -y throughput:Update --along thread --annotate \\
-    --where write_ratio=0.05 skew=1.0 -o fig
+  %(prog)s results.csv -x throughput:Read -y throughput:Update --along num_thread --annotate \\
+    --where query=read write_ratio=0.05 skew=1.0 -o fig
 
   # memory usage over the number of threads (with `--mem_usage` results)
-  %(prog)s results.csv -y memory -x thread --where write_ratio=0.05 skew=1.0 -o fig
+  %(prog)s results.csv -y memory -x num_thread --where query=read write_ratio=0.05 skew=1.0 \\
+    -o fig
 
   # only a legend shared among figures (use `--legend none` for each figure)
-  %(prog)s results.csv -y throughput -x thread --where write_ratio=0.05 skew=1.0 \\
+  %(prog)s results.csv -y throughput -x num_thread --where query=read write_ratio=0.05 skew=1.0 \\
     --legend-only -o legend
 
   # a PDF figure instead of an SVG one (`-o fig.pdf` is also accepted)
-  %(prog)s results.csv -y throughput -x thread --where write_ratio=0.05 skew=1.0 \\
+  %(prog)s results.csv -y throughput -x num_thread --where query=read write_ratio=0.05 skew=1.0 \\
     --format pdf -o fig
 
-  # all figures in a config file (see README.md for its format)
-  %(prog)s --config figures.yaml
+  # all figures in a config file (see the README of cpp-benchmark-plot for its format)
+  %(prog)s --config bin/fig_zipf.yaml
 """
 
 import sys
@@ -59,16 +64,16 @@ from cpp_benchmark_plot import Metric, Profile, main
 
 PROFILE = Profile(
     description=__doc__,
-    column_prefixes=[
-        # columns prepended by `measure.sh`
-        ["impl", "thread"],
-        # columns prepended by `run_over_params.sh`
-        ["index_size", "write_ratio", "skew", "scan_size", "impl", "thread"],
-    ],
+    # columns are given by headers of CSV files output by `measure.py`
     series="impl",
     axis_labels={
         "impl": "Index",
-        "thread": "Number of threads",
+        # CLI options of `run_bench`
+        "num_thread": "Number of threads",
+        "page_size": "Page size [bytes]",
+        "affinity": "CPU affinity",
+        # workload parameters in config files of `measure.py`
+        "workload": "Workload",
         "index_size": "Number of keys",
         "write_ratio": "Write ratio",
         "skew": "Skew parameter",

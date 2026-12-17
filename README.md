@@ -123,7 +123,7 @@ We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags),
 
 Workload YAML files (e.g., [`workload/ycsb_c.yaml`](workload/ycsb_c.yaml)) specify operations, datasets, and initial records of benchmarks. See [`workload/README.md`](workload/README.md) for their settings and datasets.
 
-We prepare scripts in `bin` directory to measure performance with a variety of parameters. You can set parameters for benchmarking by `bin/bench.env` (see [`bin/README.md`](bin/README.md)).
+We prepare scripts in `bin` directory to measure performance over a variety of parameters with workload templates and to plot the results (see [`bin/README.md`](bin/README.md)).
 
 ## Acknowledgments
 

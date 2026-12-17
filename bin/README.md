@@ -1,123 +1,83 @@
 # Benchmark Scripts
 
-- [Configuration](#configuration)
-- [Measuring Performance](#measuring-performance)
-    - [With a Workload File](#with-a-workload-file)
-    - [Over Parameters](#over-parameters)
-    - [Rows of Results](#rows-of-results)
-    - [Binding CPUs and Memory](#binding-cpus-and-memory)
-- [Plotting Results](#plotting-results)
-    - [Basic Usage](#basic-usage)
-    - [Outputting Figures at Once](#outputting-figures-at-once)
+This directory has scripts to measure performance over parameters and to plot the results, which are based on tools shared among benchmarks with cpp-benchmark: [cpp-benchmark-measure](https://github.com/dbgroup-nagoya-u/cpp-benchmark/tree/main/tools/measure) and [cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/tree/main/tools/plot). This file describes steps to measure and plot the sample configurations; see [`template/README.md`](template/README.md) for writing config files and templates.
 
-## Configuration
+- [Files](#files)
+- [Steps](#steps)
+    - [1. Setup](#1-setup)
+    - [2. Prepare a Dataset](#2-prepare-a-dataset)
+    - [3. Measure Performance](#3-measure-performance)
+    - [4. Plot Results](#4-plot-results)
 
-Both measurement scripts read parameters from a configuration file. Copy [`bench.env`](bench.env) and modify it as needed.
+## Files
 
-```bash
-# competitors and the numbers of threads to be measured
-THREAD_CANDIDATES="1 2 4 8"
-IMPL_CANDIDATES="b-tree masstree-beta yakushima"
+- [`measure.py`](measure.py): runs `run_bench` for every combination of parameters in a config file and outputs the results in CSV format.
+- [`plot.py`](plot.py): converts CSV files into SVG or PDF figures.
+- [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
+- Sample config files of `measure.py`:
+    - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
+    - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E.
+- [`template`](template): workload templates and datasets of the config files.
+- Sample config files of `plot.py`, which list typical figures to be output at once:
+    - [`fig_zipf.yaml`](fig_zipf.yaml): figures of results by `zipf.yaml`.
+    - [`fig_ycsb.yaml`](fig_ycsb.yaml): figures of results by `ycsb.yaml`.
+- [`labels.yaml`](labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 
-BENCH_REPEAT_COUNT="5"  # repeat each benchmark
-BENCH_TIME_OUT=3600     # abort a benchmark after this duration [s]
-PAGE_SIZE=4096          # a page size for competitors that receive one
-SEED=""                 # a random seed (not specified if empty)
-```
+## Steps
 
-The remaining parameters (`INDEX_SIZE_CANDIDATES`, `WRITE_RATIO_CANDIDATES`, etc.) are used only by `run_over_params.sh`.
+Run the commands at the root of this repository.
 
-## Measuring Performance
+### 1. Setup
 
-Both scripts output results to stdout in CSV format without headers, and warnings/errors to stderr.
+Build `run_bench` in a release build (see [README.md](../README.md)) and install [uv](https://docs.astral.sh/uv/). The scripts need no other setup: they are run directly (e.g., `./bin/measure.py`) by `uv run` given in their shebangs, which finds [`pyproject.toml`](pyproject.toml) from the directory of the scripts and keeps a virtual environment `bin/.venv` in sync with it before running them. The first run thus creates the environment and installs the dependencies with the versions fixed by [`uv.lock`](uv.lock). See [the documentation of uv](https://docs.astral.sh/uv/concepts/projects/) for details.
 
-### With a Workload File
+### 2. Prepare a Dataset
 
-```bash
-./bin/measure.sh ./build/run_bench ./bin/bench.env ./workload/ycsb_a.yaml > results.csv
-```
-
-Output columns: `impl,thread,metric,op,stat,value`
-
-### Over Parameters
-
-`run_over_params.sh` generates Zipf workloads for each combination of the index size, write ratio, skew parameter, and scan size in the configuration file.
+The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from simulated keys in advance (see [`template/README.md`](template/README.md#datasets)).
 
 ```bash
-./bin/run_over_params.sh ./build/run_bench ./bin/bench.env > results.csv
+./build/release/save_dataset --seed 1 bin/template/dataset/uniform_src.yaml dataset/uniform_uint64.b2f
 ```
 
-Output columns: `index_size,write_ratio,skew,scan_size,impl,thread,metric,op,stat,value`
+### 3. Measure Performance
 
-### Rows of Results
-
-| `metric`     | `op`                                    | `stat`                     | `value`        |
-| ------------ | --------------------------------------- | -------------------------- | -------------- |
-| `Throughput` | an operation (e.g., `Read`) or `Total`  | `Avg`                      | ops/s          |
-| `Latency`    | an operation (e.g., `Read`) or `Total`  | a quantile (e.g., `0.99`)  | ns             |
-| `Memory`     | `Used` or `Allocated`                   | `Total`                    | bytes          |
-
-### Binding CPUs and Memory
-
-Run the scripts with `numactl` (or other tools); the benchmark processes inherit its policies.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv` and those of `ycsb.yaml` to `bin/out/ycsb.csv`.
 
 ```bash
-numactl -N 0 -m 0 ./bin/run_over_params.sh ./build/run_bench ./bin/bench.env > results.csv
+# show the number of runs and generated workloads without running benchmarks
+./bin/measure.py ./build/release/run_bench bin/zipf.yaml --dry-run
+
+# measure and output results to CSV files (with progress in log files)
+mkdir -p bin/out
+./bin/measure.py ./build/release/run_bench bin/zipf.yaml \
+  -o bin/out/zipf.csv 2> bin/out/zipf.log
+./bin/measure.py ./build/release/run_bench bin/ycsb.yaml \
+  -o bin/out/ycsb.csv 2> bin/out/ycsb.log
 ```
 
-## Plotting Results
+- The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
+- If a run fails, the script reports it and continues the others, and finally exits with an error.
+- An existing CSV file is not overwritten. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--vary skew -o bin/out/zipf.csv --append` to measure performance over skew parameters again).
+- The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
+- To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
-[`plot.py`](plot.py) converts CSV files into SVG or PDF figures with [cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/tree/main/tools/plot), a plotting tool shared among benchmarks with cpp-benchmark. This script gives it settings of this benchmark: column names of the above CSV files, axis labels of the columns, and the `memory` metric. See [its README](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options, config files, display names, and figure styles. Dependencies (including cpp-benchmark-plot) are managed by [pipenv](https://pipenv.pypa.io/).
+### 4. Plot Results
+
+Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml) and [`fig_ycsb.yaml`](fig_ycsb.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line, and repeated results are averaged.
 
 ```bash
-cd bin
-pipenv install
-pipenv run python plot.py --help
+# output all the figures in the config files to bin/out/fig/{zipf,ycsb} (`--only TEXT` selects
+# those whose output paths contain the text)
+./bin/plot.py --config bin/fig_zipf.yaml
+./bin/plot.py --config bin/fig_ycsb.yaml
+
+# output a figure of throughput over the number of threads
+./bin/plot.py bin/out/zipf.csv -o throughput \
+  -y throughput -x num_thread --where query=read write_ratio=0.05 skew=1.0
+
+# output a figure of throughput over skew parameters with as many threads as CPUs
+./bin/plot.py bin/out/zipf.csv -o throughput_skew \
+  -y throughput -x skew --where query=read write_ratio=0.05 'num_thread=$cpus'
 ```
 
-To run it outside `bin`, set `PIPENV_PIPFILE` (e.g., `PIPENV_PIPFILE=bin/Pipfile pipenv run python bin/plot.py ...`).
-
-### Basic Usage
-
-Specify a metric (`-y`), an x-axis (`-x`), and conditions (`--where`) for the other columns. Each value of `--series` (default: `impl`) is drawn as a line, bar, or box. Repeated results are averaged (see `--agg`). Figures are output as SVG files for slides by default; use `--format pdf` for PDF files for papers.
-
-```bash
-# throughput over the number of threads
-pipenv run python plot.py results.csv -o throughput \
-  -y throughput -x thread \
-  --where write_ratio=0.05 skew=1.0
-
-# P99 latency of read operations over skew parameters
-pipenv run python plot.py results.csv -o p99_read \
-  -y latency:Read:0.99 -x skew \
-  --where thread=8 write_ratio=0.05
-
-# latency box plots for each operation (listed in order of `--where op=...`)
-pipenv run python plot.py results.csv -o latency_box_op \
-  --kind box -y latency -x op \
-  --where thread=8 write_ratio=0.05 skew=1.0 op=Read,Update
-
-# memory usage over the number of threads
-pipenv run python plot.py results.csv -o memory \
-  -y memory -x thread \
-  --where write_ratio=0.05 skew=1.0
-```
-
-Metrics for `-y`:
-
-- `throughput[:OP]`: throughput of `OP` (default: `Total`).
-- `latency[:OP]:QUANTILE`: latency at a quantile (e.g., `latency:0.999`).
-- `latency[:OP]`: latency distribution with `-x percentile` or `--kind box`.
-- `memory[:Used|Allocated]`: memory usage (requires `--mem_usage` results).
-
-### Outputting Figures at Once
-
-[`figures.yaml`](figures.yaml) lists typical figures of results by `run_over_params.sh` (`out/results.csv`), which are output at once by `--config`.
-
-```bash
-# output all figures
-pipenv run python plot.py --config figures.yaml
-
-# output only figures whose output paths contain any of given texts
-pipenv run python plot.py --config figures.yaml --only p99 legend
-```
+Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.

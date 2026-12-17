@@ -1,0 +1,169 @@
+# Typical figures of results by zipf.yaml, which are output to out/zipf.csv by the steps in
+# README.md (paths are relative to this file). `$cpus` selects results with as many threads as
+# CPUs available in measurement.
+
+csv: out/zipf.csv
+labels: labels.yaml
+legend: none
+#format: pdf  # svg (default) or pdf
+
+figures:
+  #-----------------------------------------------------------------------------
+  # over the number of threads
+  #-----------------------------------------------------------------------------
+  - output: out/fig/zipf/basic/throughput_{query}_write{write_ratio}
+    y: throughput
+    x: num_thread
+    where:
+      skew: 1.0
+      num_thread<=: $cpus
+    foreach:
+      query: [read, scan]
+      write_ratio: [0.05, 0.5]
+  - output: out/fig/zipf/basic/throughput_rw_write{write_ratio}
+    x: throughput:Read
+    y: throughput:Update
+    along: num_thread
+    annotate: false
+    where:
+      query: read
+      skew: 1.0
+      num_thread<=: $cpus
+    foreach:
+      write_ratio: [0.05, 0.5]
+  - output: out/fig/zipf/basic/throughput_sw_write{write_ratio}
+    x: throughput:Scan
+    y: throughput:Update
+    along: num_thread
+    annotate: false
+    where:
+      query: scan
+      skew: 1.0
+      num_thread<=: $cpus
+    foreach:
+      write_ratio: [0.05, 0.5]
+
+  #-----------------------------------------------------------------------------
+  # latency for each operation
+  #-----------------------------------------------------------------------------
+  - output: out/fig/zipf/basic/latency_{query}_box_write{write_ratio}
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      num_thread: $cpus
+      skew: 1.0
+      op!=: Total
+    foreach:
+      query: [read, scan]
+      write_ratio: [0.05, 0.5]
+  - output: out/fig/zipf/basic/latency_read_{op}_write{write_ratio}
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      query: read
+      skew: 1.0
+      num_thread: $cpus
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Read, Update]
+  - output: out/fig/zipf/basic/latency_scan_{op}_write{write_ratio}
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      query: scan
+      skew: 1.0
+      num_thread: $cpus
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Scan, Update]
+
+  #-----------------------------------------------------------------------------
+  # over skew parameters
+  #-----------------------------------------------------------------------------
+  - output: out/fig/zipf/skew/throughput_{query}_write{write_ratio}
+    y: throughput
+    x: skew
+    where:
+      num_thread: $cpus
+    foreach:
+      query: [read, scan]
+      write_ratio: [0.05, 0.5]
+  - output: out/fig/zipf/skew/latency_p9999_read_{op}_write{write_ratio}
+    y: latency:{op}:0.9999
+    yunit: us
+    x: skew
+    where:
+      num_thread: $cpus
+      query: read
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Read, Update]
+  - output: out/fig/zipf/skew/latency_p9999_scan_{op}_write{write_ratio}
+    y: latency:{op}:0.9999
+    yunit: us
+    x: skew
+    where:
+      num_thread: $cpus
+      query: scan
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Scan, Update]
+
+  #-----------------------------------------------------------------------------
+  # over write ratios
+  #-----------------------------------------------------------------------------
+  - output: out/fig/zipf/write_ratio/throughput_{query}
+    y: throughput
+    x: write_ratio
+    where:
+      num_thread: $cpus
+      skew: 1.0
+      write_ratio!=: 0.05
+    foreach:
+      query: [read, scan]
+  - output: out/fig/zipf/write_ratio/throughput_rw
+    x: throughput:Read
+    y: throughput:Update
+    along: write_ratio
+    annotate: false
+    where:
+      query: read
+      num_thread: $cpus
+      skew: 1.0
+      write_ratio!=: 0.05
+  - output: out/fig/zipf/write_ratio/throughput_sw
+    x: throughput:Scan
+    y: throughput:Update
+    along: write_ratio
+    annotate: false
+    where:
+      query: scan
+      num_thread: $cpus
+      skew: 1.0
+      write_ratio!=: 0.05
+
+  #-----------------------------------------------------------------------------
+  # legends shared among the figures (lines and boxes)
+  #-----------------------------------------------------------------------------
+  - output: out/fig/zipf/legend_line
+    y: throughput
+    x: num_thread
+    where:
+      query: read
+      write_ratio: 0.05
+      skew: 1.0
+    legend_only: true
+  - output: out/fig/zipf/legend_box
+    kind: box
+    y: latency
+    x: op
+    where:
+      query: read
+      write_ratio: 0.05
+      skew: 1.0
+      num_thread: $cpus
+    legend_only: true

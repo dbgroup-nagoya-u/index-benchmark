@@ -1,0 +1,21 @@
+[project]
+name = "index-benchmark-scripts"
+version = "0.0.0"
+description = "Scripts to measure and plot performance of indexes"
+requires-python = ">=3.12"
+dependencies = [
+  "cpp-benchmark-measure",
+  "cpp-benchmark-plot",
+  "pyyaml",
+]
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.uv]
+package = false  # the scripts are run as they are
+
+[tool.uv.sources]
+# the same commit as GIT_TAG of cpp-benchmark in CMakeLists.txt (v2.11.0)
+cpp-benchmark-measure = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", rev = "18272ed98e447b29b0cb99b95bbc4e13a423733d", subdirectory = "tools/measure" }
+cpp-benchmark-plot = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", rev = "18272ed98e447b29b0cb99b95bbc4e13a423733d", subdirectory = "tools/plot" }

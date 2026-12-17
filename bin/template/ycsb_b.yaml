@@ -1,0 +1,19 @@
+# YCSB workload B for ycsb.yaml
+
+workload: zipf
+
+operations:
+  ratios: { read: 0.95, update_relevant: 0.05 }
+  scan_size: null
+  per_thread: false
+  key_distribution: scrambled_zipfian
+  skew_parameter: 1.0
+  duration: 10
+
+dataset:
+  <<: !include dataset/uniform.yaml
+  num: 1e8
+  has_locality: false
+
+initialization:
+  num: all

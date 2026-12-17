@@ -1,0 +1,9 @@
+# Display names of competitors, whose order fixes their styles among figures.
+
+series:
+  b_tree: B⁺-tree
+  bw_tree: Bw-tree
+  art: ART
+  masstree_beta: Masstree-β
+  yakushima: yakushima
+
