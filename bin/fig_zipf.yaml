@@ -100,9 +100,10 @@ figures:
     foreach:
       query: [read, scan]
       write_ratio: [0.05, 0.5]
-  - output: out/fig/zipf/skew/latency_p9999_read_{op}_write{write_ratio}
-    y: latency:{op}:0.9999
+  - output: out/fig/zipf/skew/latency_p99_read_{op}_write{write_ratio}
+    y: latency:{op}:0.99
     yunit: us
+    logy: true
     x: skew
     svg:
       xtick_stride: 2
@@ -112,9 +113,10 @@ figures:
     foreach:
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: out/fig/zipf/skew/latency_p9999_scan_{op}_write{write_ratio}
-    y: latency:{op}:0.9999
+  - output: out/fig/zipf/skew/latency_p99_scan_{op}_write{write_ratio}
+    y: latency:{op}:0.99
     yunit: us
+    logy: true
     x: skew
     svg:
       xtick_stride: 2
