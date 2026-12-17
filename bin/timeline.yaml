@@ -14,6 +14,7 @@ competitors: [b_tree, bw_tree, art]
 num_thread: { max_cpus: true }
 affinity: scatter
 page_size: 4096
+use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 timeline_interval: 100ms # 100 intervals in a phase of 10 seconds
 target_latency: "0.5,0.99,0.9999" # output for each interval

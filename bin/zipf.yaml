@@ -14,6 +14,7 @@ num_thread:
   default: { max_cpus: true }
 affinity: scatter
 page_size: 4096
+use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 
 # workload parameters overriding the template, which are output as CSV columns
