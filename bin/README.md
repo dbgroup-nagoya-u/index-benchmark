@@ -17,10 +17,12 @@ This directory has scripts to measure performance over parameters and to plot th
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
     - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E.
+    - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval`.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig_zipf.yaml`](fig_zipf.yaml): figures of results by `zipf.yaml`.
     - [`fig_ycsb.yaml`](fig_ycsb.yaml): figures of results by `ycsb.yaml`.
+    - [`fig_timeline.yaml`](fig_timeline.yaml): figures of results by `timeline.yaml`.
 - [`labels.yaml`](labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 
 ## Steps
@@ -41,7 +43,7 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv` and those of `ycsb.yaml` to `bin/out/ycsb.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `ycsb.yaml` to `bin/out/ycsb.csv`, and those of `timeline.yaml` to `bin/out/timeline.csv`.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
@@ -53,23 +55,27 @@ mkdir -p bin/out
   -o bin/out/zipf.csv 2> bin/out/zipf.log
 ./bin/measure.py ./build/release/run_bench bin/ycsb.yaml \
   -o bin/out/ycsb.csv 2> bin/out/ycsb.log
+./bin/measure.py ./build/release/run_bench bin/timeline.yaml \
+  -o bin/out/timeline.csv 2> bin/out/timeline.log
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
 - If a run fails, the script reports it and continues the others, and finally exits with an error.
 - An existing CSV file is not overwritten. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--vary skew -o bin/out/zipf.csv --append` to measure performance over skew parameters again).
+- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput and latency in each interval (e.g., `ThroughputTimeline` rows), which `zipf.yaml` does not need.
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml) and [`fig_ycsb.yaml`](fig_ycsb.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line, and repeated results are averaged.
+Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`](fig_ycsb.yaml), and [`fig_timeline.yaml`](fig_timeline.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line, and repeated results are averaged.
 
 ```bash
-# output all the figures in the config files to bin/out/fig/{zipf,ycsb} (`--only TEXT` selects
-# those whose output paths contain the text)
+# output all the figures in the config files to bin/out/fig/{zipf,ycsb,timeline} (`--only TEXT`
+# selects those whose output paths contain the text)
 ./bin/plot.py --config bin/fig_zipf.yaml
 ./bin/plot.py --config bin/fig_ycsb.yaml
+./bin/plot.py --config bin/fig_timeline.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/zipf.csv -o throughput \
@@ -78,6 +84,10 @@ Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml) and [`fig_ycsb.yam
 # output a figure of throughput over skew parameters with as many threads as CPUs
 ./bin/plot.py bin/out/zipf.csv -o throughput_skew \
   -y throughput -x skew --where query=read write_ratio=0.05 'num_thread=$cpus'
+
+# output a figure of throughput over time until the first worker finished
+./bin/plot.py bin/out/timeline.csv -o throughput_time \
+  -y throughput -x time --trim-tail --where query=read write_ratio=0.05
 ```
 
-Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.
+Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). Results of `timeline.yaml` are drawn over time by `-x time`, where `QUANTILE` is one of those in its `target_latency`. See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.

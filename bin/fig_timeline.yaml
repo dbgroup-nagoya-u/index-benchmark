@@ -1,0 +1,72 @@
+# Typical figures of results by timeline.yaml, which are output to out/timeline.csv by the steps in
+# README.md (paths are relative to this file). `trim_tail` removes intervals after the first
+# worker finished, where the remaining workers run with lower contention.
+
+csv: out/timeline.csv
+labels: labels.yaml
+legend: none
+trim_tail: true
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
+
+figures:
+  #-----------------------------------------------------------------------------
+  # throughput over time
+  #-----------------------------------------------------------------------------
+  - output: out/fig/timeline/throughput_{query}_write{write_ratio}
+    y: throughput
+    x: time
+    foreach:
+      query: [read, scan]
+      write_ratio: [0.05, 0.5]
+  - output: out/fig/timeline/throughput_read_{op}_write{write_ratio}
+    y: throughput:{op}
+    x: time
+    where:
+      query: read
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Read, Update]
+  - output: out/fig/timeline/throughput_scan_{op}_write{write_ratio}
+    y: throughput:{op}
+    x: time
+    where:
+      query: scan
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Scan, Update]
+
+  #-----------------------------------------------------------------------------
+  # latency over time
+  #-----------------------------------------------------------------------------
+  - output: out/fig/timeline/latency_p99_read_{op}_write{write_ratio}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: time
+    where:
+      query: read
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Read, Update]
+  - output: out/fig/timeline/latency_p99_scan_{op}_write{write_ratio}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: time
+    where:
+      query: scan
+    foreach:
+      write_ratio: [0.05, 0.5]
+      op: [Scan, Update]
+
+  #-----------------------------------------------------------------------------
+  # a legend shared among the figures
+  #-----------------------------------------------------------------------------
+  - output: out/fig/timeline/legend_line
+    y: throughput
+    x: time
+    where:
+      query: read
+      write_ratio: 0.05
+    legend_only: true
