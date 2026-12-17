@@ -91,6 +91,7 @@ figures:
   #-----------------------------------------------------------------------------
   - output: out/fig/zipf/skew/throughput_{query}_write{write_ratio}
     y: throughput
+    logy: true # differences among competitors under high contention
     x: skew
     svg:
       xtick_stride: 2
@@ -129,6 +130,7 @@ figures:
   #-----------------------------------------------------------------------------
   - output: out/fig/zipf/write_ratio/throughput_{query}
     y: throughput
+    logy: true # throughput without writes is much higher than the others
     x: write_ratio
     svg:
       xtick_stride: 2
