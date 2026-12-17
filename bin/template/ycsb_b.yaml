@@ -1,4 +1,4 @@
-# YCSB workload B for ycsb.yaml
+# YCSB workload B for ../ycsb.yaml, which overrides the fields marked below
 
 workload: zipf
 
@@ -8,7 +8,7 @@ operations:
   per_thread: false
   key_distribution: scrambled_zipfian
   skew_parameter: 1.0
-  duration: 10
+  duration: 10  # duration
 
 dataset:
   <<: !include dataset/uniform.yaml
@@ -16,4 +16,4 @@ dataset:
   has_locality: false
 
 initialization:
-  num: all
+  num: 1e8  # index_size (up to dataset.num)

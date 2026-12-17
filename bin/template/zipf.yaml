@@ -8,7 +8,7 @@ operations:
   per_thread: false
   key_distribution: zipfian
   skew_parameter: 1.0  # skew
-  duration: 10
+  duration: 10  # duration
 
 dataset:
   <<: !include dataset/uniform.yaml

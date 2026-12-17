@@ -89,7 +89,12 @@ params:
     template:
       a: template/ycsb_a.yaml
       b: template/ycsb_b.yaml
+  index_size:  # after workload, overriding fields of each template
+    path: initialization.num
+    values: [1e8]
 ```
+
+Parameters declared after it override fields of each template, so the templates of [`ycsb.yaml`](../ycsb.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because workloads D and E have more keys in their datasets for inserts.
 
 ### Varying Parameters One at a Time
 
@@ -119,7 +124,7 @@ params:
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
 - [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
-- [`ycsb_a.yaml`](ycsb_a.yaml) to [`ycsb_e.yaml`](ycsb_e.yaml): YCSB workloads A to E of [`ycsb.yaml`](../ycsb.yaml).
+- [`ycsb_a.yaml`](ycsb_a.yaml) to [`ycsb_e.yaml`](ycsb_e.yaml): YCSB workloads A to E of [`ycsb.yaml`](../ycsb.yaml), whose overridden fields are marked by comments.
 
 ## Datasets
 
@@ -133,7 +138,7 @@ The dataset has 2e8 keys, which are more than initial records of the templates (
 
 ## Output CSV Files
 
-Each row consists of `datetime` (the local date and time when each run starts, also output in the progress), the workload parameters, `impl`, CLI options, and `cpus` (the number of logical CPUs available in measurement) in lexicographical order of their names, and the following columns output by `run_bench` (e.g., `datetime,affinity,cpus,impl,index_size,num_thread,page_size,query,skew,write_ratio,metric,op,stat,value`). The order does not depend on config files, so that results of config files with the same parameters and options can be added to one CSV file with `--append`. Options that do not affect performance (`mem_usage`, `target_latency`, `timeline_interval`, and `timeout`) and those omitted by `null` are not output as columns.
+Each row consists of `datetime` (the local date and time when each run starts, also output in the progress), the workload parameters, `impl`, CLI options, and `cpus` (the number of logical CPUs available in measurement) in lexicographical order of their names, and the following columns output by `run_bench` (e.g., `datetime,affinity,cpus,duration,impl,index_size,num_thread,page_size,query,skew,write_ratio,metric,op,stat,value`). The order does not depend on config files, so that results of config files with the same parameters and options can be added to one CSV file with `--append`. Options that do not affect performance (`mem_usage`, `target_latency`, `timeline_interval`, and `timeout`) and those omitted by `null` are not output as columns.
 
 | `metric`     | `op`                                    | `stat`                     | `value`        |
 | ------------ | --------------------------------------- | -------------------------- | -------------- |

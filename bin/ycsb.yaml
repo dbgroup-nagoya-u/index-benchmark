@@ -19,3 +19,9 @@ params:
       c: template/ycsb_c.yaml
       d: template/ycsb_d.yaml
       e: template/ycsb_e.yaml
+  index_size:
+    path: initialization.num # keys of datasets are larger in workloads D and E for inserts
+    values: [1e8]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase

@@ -36,6 +36,9 @@ Examples:
 
   # vary only some of parameters with defaults (e.g., skew parameters)
   %(prog)s ./build/run_bench bin/zipf.yaml -o results.csv --vary skew
+
+  # a trial run with a small index and short phases, overriding values in the config file
+  %(prog)s ./build/run_bench bin/ycsb.yaml -o trial.csv --set repeat=1 index_size=1e6 duration=1
 """
 
 from __future__ import annotations

@@ -66,6 +66,14 @@ mkdir -p bin/out
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
+`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` and `duration` in seconds are parameters of all the sample config files). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[a, c]` or `query=read`).
+
+```bash
+# a trial run of YCSB workloads with 1e6 records and phases of one second
+./bin/measure.py ./build/release/run_bench bin/ycsb.yaml -o bin/out/trial.csv \
+  --set repeat=1 index_size=1e6 duration=1 'num_thread=[1, 2]'
+```
+
 ### 4. Plot Results
 
 Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`](fig_ycsb.yaml), and [`fig_timeline.yaml`](fig_timeline.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line, and repeated results are averaged.

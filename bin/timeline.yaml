@@ -34,3 +34,6 @@ params:
   skew:
     path: operations.skew_parameter
     values: [1.0]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase
