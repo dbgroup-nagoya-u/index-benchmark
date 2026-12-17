@@ -24,7 +24,7 @@ competitors: [b_tree, bw_tree, art]  # names given by `run_bench --list_competit
 
 # the other keys are CLI options of run_bench (a list is swept)
 num_thread: { divide_cpus: 8 }  # e.g., [1, 2, 4, ..., 14, 16] with 16 CPUs
-affinity: compact
+affinity: scatter
 page_size: { start: 512, stop: 65536, factor: 2 }
 seed: null  # omitted (i.e., the default value)
 timeout: 1h

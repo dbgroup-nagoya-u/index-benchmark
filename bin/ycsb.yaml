@@ -5,7 +5,7 @@ repeat: 5
 
 competitors: [b_tree, bw_tree, art]
 
-affinity: compact
+affinity: scatter
 page_size: 4096
 timeout: 1m
 

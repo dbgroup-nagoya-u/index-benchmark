@@ -12,7 +12,7 @@ competitors: [b_tree, bw_tree, art]
 num_thread:
   values: { divide_cpus: 8 }
   default: { max_cpus: true }
-affinity: compact
+affinity: scatter
 page_size: 4096
 timeout: 1m
 
