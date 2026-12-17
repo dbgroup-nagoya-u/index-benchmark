@@ -13,7 +13,7 @@ num_thread:
   values: { divide_cpus: 8 }
   default: { max_cpus: true }
 affinity: scatter
-page_size: 4096
+page_size: 512
 use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 

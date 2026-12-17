@@ -13,7 +13,7 @@ competitors: [b_tree, bw_tree, art]
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }
 affinity: scatter
-page_size: 4096
+page_size: 512
 use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 timeline_interval: 100ms # 100 intervals in a phase of 10 seconds

@@ -22,7 +22,7 @@ include(FetchContent)
 
 set(
   INDEX_BENCH_PAGE_SIZE
-  "4096" CACHE STRING
+  "512" CACHE STRING
   "A default page size (overridden by the --page_size CLI option)"
 )
 
