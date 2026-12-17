@@ -15,13 +15,13 @@ dataset:
 ```
 
 ```bash
-./build/save_dataset <workload_yaml> dataset/books_200M_uint64.b2frame
+./build/release/save_dataset <workload_yaml> dataset/books_200M_uint64.b2frame
 ```
 
 `save_dataset` also saves simulated keys as an SOSD dataset, which skips generating keys in later benchmarks. [`workload/dataset`](../workload/dataset) has sample `dataset` sections of each distribution with default parameters and 2e8 keys, which `save_dataset` accepts as well as workload YAML files.
 
 ```bash
-./build/save_dataset --seed 1 workload/dataset/lognormal.yaml dataset/lognormal_200M_uint64.b2frame
+./build/release/save_dataset --seed 1 workload/dataset/lognormal.yaml dataset/lognormal_200M_uint64.b2frame
 ```
 
 Saved keys are fixed by `--seed` of `save_dataset`, and `--seed` of benchmarks only selects some of them if `dataset.num` is smaller than the number of saved keys.
@@ -38,7 +38,7 @@ Note that `cut` and `awk` split lines by delimiters even in quoted fields of CSV
 
 ```bash
 zcat enwiki-latest-all-titles.gz | tail -n +2 | cut -f 2 > dataset/enwiki_titles.raw
-./build/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
+./build/release/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
 ```
 
 ### IMDb Names
@@ -47,7 +47,7 @@ zcat enwiki-latest-all-titles.gz | tail -n +2 | cut -f 2 > dataset/enwiki_titles
 
 ```bash
 zcat name.basics.tsv.gz | tail -n +2 | cut -f 2 > dataset/imdb_names.raw
-./build/format_str_dataset dataset/imdb_names.raw dataset/imdb_names.txt.zst
+./build/release/format_str_dataset dataset/imdb_names.raw dataset/imdb_names.txt.zst
 ```
 
 ### Statistics
@@ -55,5 +55,5 @@ zcat name.basics.tsv.gz | tail -n +2 | cut -f 2 > dataset/imdb_names.raw
 `format_str_dataset` reports the longest key, and `get_str_dataset_stat` outputs percentiles of key lengths. Build benchmarks with `INDEX_BENCH_MAX_VARLEN_DATA_SIZE` that is larger than the longest key (including a null character), or remove long keys before formatting (e.g., `LC_ALL=C awk 'length($0) < 256'` keeps keys of 255 bytes or less).
 
 ```bash
-./build/get_str_dataset_stat dataset/enwiki_titles.txt.zst
+./build/release/get_str_dataset_stat dataset/enwiki_titles.txt.zst
 ```

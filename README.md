@@ -88,12 +88,11 @@ Each benchmarking target (i.e., a competitor) has its own directory in [`competi
 ### Build and Run Unit Tests
 
 ```bash
-mkdir build && cd build
-cmake .. \
+cmake -S . -B build/release \
   -DCMAKE_BUILD_TYPE=Release \
   -DINDEX_BENCH_BUILD_TESTS=ON
-cmake --build . --parallel --config Release
-ctest -C Release
+cmake --build build/release --parallel
+ctest --test-dir build/release
 ```
 
 ## Usage
@@ -101,19 +100,19 @@ ctest -C Release
 The following command displays available CLI options:
 
 ```bash
-./build/run_bench --helpshort
+./build/release/run_bench --helpshort
 ```
 
 The following command displays available indexes (i.e., the names of their CLI options):
 
 ```bash
-./build/run_bench --list_competitors
+./build/release/run_bench --list_competitors
 ```
 
 For example, if you want to measure Bw-tree's throughput in the YCSB-C workload with 8 threads, execute the following command:
 
 ```bash
-./build/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
+./build/release/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
 ```
 
 We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags), which is fetched with [cpp-benchmark](https://github.com/dbgroup-nagoya-u/cpp-benchmark) during the build. The common options of benchmarks (`--num_thread`, `--timeout`, `--seed`, `--affinity`, `--timeline_interval`, `--target_latency`, and `--csv`) are those of cpp-benchmark. Note the following points:

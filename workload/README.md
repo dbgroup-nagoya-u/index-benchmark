@@ -15,7 +15,7 @@
 | [`destruct.yaml`](destruct.yaml) | `destruct` | deletes of all the keys from a full index |
 
 ```bash
-./build/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
+./build/release/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
 ```
 
 - [Workload Types](#workload-types)
@@ -145,7 +145,7 @@ Duplicate keys are removed with a warning, and unsorted keys are rejected. If a 
 `save_dataset` saves integer keys of a workload YAML file (generated keys or keys loaded from another dataset) as an SOSD dataset, which is compressed by Blosc2 with shuffle, bytedelta, and Zstandard if the output path ends with `.b2frame` or `.b2f`. Saving generated keys skips their generation in later benchmarks, and the same `--seed` reproduces the keys that `run_bench` generates.
 
 ```bash
-./build/save_dataset --seed 1 workload/ycsb_c.yaml dataset/uniform_100M_uint64.b2frame
+./build/release/save_dataset --seed 1 workload/ycsb_c.yaml dataset/uniform_100M_uint64.b2frame
 ```
 
 ### Text Datasets
@@ -166,6 +166,6 @@ Keys are sorted in the byte order (e.g., `LC_ALL=C sort`), and line breaks of CR
 `format_str_dataset` converts a text file of one string per line (e.g., a column extracted from CSV) into a text dataset: it sorts strings, removes empty and duplicate ones, adds the header, and reports the longest key. `get_str_dataset_stat` outputs percentiles of key lengths in a text dataset. See [`dataset/README.md`](../dataset/README.md) for preparing datasets.
 
 ```bash
-./build/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
-./build/get_str_dataset_stat dataset/enwiki_titles.txt.zst
+./build/release/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
+./build/release/get_str_dataset_stat dataset/enwiki_titles.txt.zst
 ```
