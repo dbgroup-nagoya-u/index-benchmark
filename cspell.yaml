@@ -73,12 +73,14 @@ words:
   - strerror
   - taskset
   - TOUPPER
+  - tput
   - tryfromenv
   - Tsurugi
   - undefok
   - VARLEN
   - venv
   - vlmeta
+  - xtick
   - yakushima
   - ycsb
   - yunit

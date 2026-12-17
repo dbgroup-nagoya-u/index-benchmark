@@ -4,12 +4,15 @@
 csv: out/ycsb.csv
 labels: labels.yaml
 legend: none
-#format: pdf  # svg (default) or pdf
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
 
 figures:
   - output: out/fig/ycsb/throughput_{workload}
     y: throughput
     x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
     where:
       num_thread<=: $cpus
     foreach:

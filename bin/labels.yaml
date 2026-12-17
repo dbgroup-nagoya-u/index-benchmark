@@ -7,3 +7,9 @@ series:
   masstree_beta: Masstree-β
   yakushima: yakushima
 
+# Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
+# in fig_*.yaml) and PDF ones use only for labels longer than the axes.
+abbreviations:
+  number of: "#"
+  throughput: tput.
+  latency: lat.

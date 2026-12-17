@@ -5,7 +5,8 @@
 csv: out/zipf.csv
 labels: labels.yaml
 legend: none
-#format: pdf  # svg (default) or pdf
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
 
 figures:
   #-----------------------------------------------------------------------------
@@ -14,6 +15,8 @@ figures:
   - output: out/fig/zipf/basic/throughput_{query}_write{write_ratio}
     y: throughput
     x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
     where:
       skew: 1.0
       num_thread<=: $cpus
@@ -25,6 +28,7 @@ figures:
     y: throughput:Update
     along: num_thread
     annotate: false
+    abbreviate: true # the same words in both axes
     where:
       query: read
       skew: 1.0
@@ -36,6 +40,7 @@ figures:
     y: throughput:Update
     along: num_thread
     annotate: false
+    abbreviate: true
     where:
       query: scan
       skew: 1.0
@@ -87,6 +92,8 @@ figures:
   - output: out/fig/zipf/skew/throughput_{query}_write{write_ratio}
     y: throughput
     x: skew
+    svg:
+      xtick_stride: 2
     where:
       num_thread: $cpus
     foreach:
@@ -96,6 +103,8 @@ figures:
     y: latency:{op}:0.9999
     yunit: us
     x: skew
+    svg:
+      xtick_stride: 2
     where:
       num_thread: $cpus
       query: read
@@ -106,6 +115,8 @@ figures:
     y: latency:{op}:0.9999
     yunit: us
     x: skew
+    svg:
+      xtick_stride: 2
     where:
       num_thread: $cpus
       query: scan
@@ -119,6 +130,8 @@ figures:
   - output: out/fig/zipf/write_ratio/throughput_{query}
     y: throughput
     x: write_ratio
+    svg:
+      xtick_stride: 2
     where:
       num_thread: $cpus
       skew: 1.0
@@ -130,6 +143,7 @@ figures:
     y: throughput:Update
     along: write_ratio
     annotate: false
+    abbreviate: true
     where:
       query: read
       num_thread: $cpus
@@ -140,6 +154,7 @@ figures:
     y: throughput:Update
     along: write_ratio
     annotate: false
+    abbreviate: true
     where:
       query: scan
       num_thread: $cpus
