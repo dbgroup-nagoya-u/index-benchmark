@@ -119,6 +119,7 @@ We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags),
 
 - `--num_thread` and `--num_init_thread` use half of logical cores by default.
 - `--affinity` pins both worker threads and threads inserting initial data (threads of bulkloading are managed by each index).
+- `--use_bulkload` builds initial indexes by bulkloading if competitors support it (default: `true`); `--nouse_bulkload` inserts initial records one by one instead.
 - `--timeout` and `--timeline_interval` require units (e.g., `600s`, `10m`, or `1h`); `--timeout` is one hour by default.
 
 Workload YAML files (e.g., [`workload/ycsb_c.yaml`](workload/ycsb_c.yaml)) specify operations, datasets, and initial records of benchmarks. See [`workload/README.md`](workload/README.md) for their settings and datasets.

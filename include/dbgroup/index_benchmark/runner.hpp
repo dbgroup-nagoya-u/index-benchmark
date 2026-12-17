@@ -58,7 +58,7 @@ struct RunConfig {
   size_t init_thread_num{1};
 
   /// @brief A flag for using bulkloading for initialization if possible.
-  bool use_bulkload{false};
+  bool use_bulkload{true};
 
   /// @brief A flag for outputting memory usage.
   bool mem_usage{false};

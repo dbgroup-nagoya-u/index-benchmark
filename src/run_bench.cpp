@@ -69,8 +69,8 @@ ABSL_FLAG(  //
 ABSL_FLAG(  //
     bool,
     use_bulkload,
-    false,
-    "Use bulkloading for initialization if possible.");
+    true,
+    "Use bulkloading for initialization if possible (disabled by --nouse_bulkload).");
 
 ABSL_FLAG(  //
     bool,
