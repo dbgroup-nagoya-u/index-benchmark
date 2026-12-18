@@ -1,0 +1,15 @@
+# Timestamp workloads for ../stream.yaml, which overrides the fields marked below
+
+workload: timestamp
+
+reversed: true  # reversed (so that `scan_latest` reads the latest records)
+
+operations:
+  ratios: { scan_latest: 0, write: 1.0 }  # write_ratio
+  scan_size: { min: 1, max: 100 }  # uniform as YCSB-E
+  per_thread: true  # assign writes and scans to worker threads by write_ratio
+  duration: 10  # duration
+
+initialization:
+  num: 1e8  # index_size
+  interval: 1

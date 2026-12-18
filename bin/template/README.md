@@ -126,6 +126,7 @@ Templates in this directory are placed apart from [sample workloads](../../workl
 - [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
 - [`ycsb_a.yaml`](ycsb_a.yaml) to [`ycsb_e.yaml`](ycsb_e.yaml): YCSB workloads A to E of [`ycsb.yaml`](../ycsb.yaml), whose overridden fields are marked by comments.
 - [`construct.yaml`](construct.yaml) and [`destruct.yaml`](destruct.yaml): construct and destruct workloads of [`construct.yaml`](../construct.yaml), where `index_size` is the number of keys to be inserted or deleted (`dataset.num`).
+- [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_latest`). It does not use datasets.
 
 ## Datasets
 

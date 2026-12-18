@@ -20,6 +20,7 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval`.
     - [`page_size.yaml`](page_size.yaml): Zipf workloads of the B<sup>+</sup>-tree and the Bw-tree over page sizes and the number of threads (all the combinations).
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
+    - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads and write ratios, which write current timestamps as keys like time-series data and scan the latest records.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig_zipf.yaml`](fig_zipf.yaml): figures of results by `zipf.yaml`.
@@ -46,7 +47,7 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `ycsb.yaml` to `bin/out/ycsb.csv`, those of `timeline.yaml` to `bin/out/timeline.csv`, those of `page_size.yaml` to `bin/out/page_size.csv`, and those of `construct.yaml` to `bin/out/construct.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `ycsb.yaml` to `bin/out/ycsb.csv`, those of `timeline.yaml` to `bin/out/timeline.csv`, those of `page_size.yaml` to `bin/out/page_size.csv`, those of `construct.yaml` to `bin/out/construct.csv`, and those of `stream.yaml` to `bin/out/stream.csv`.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
@@ -64,6 +65,8 @@ mkdir -p bin/out
   -o bin/out/page_size.csv 2> bin/out/page_size.log
 ./bin/measure.py ./build/release/run_bench bin/construct.yaml \
   -o bin/out/construct.csv 2> bin/out/construct.log
+./bin/measure.py ./build/release/run_bench bin/stream.yaml \
+  -o bin/out/stream.csv 2> bin/out/stream.log
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
