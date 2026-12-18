@@ -3,11 +3,11 @@ workload: timestamp
 reversed: true
 
 operations:
-  ratios: { scan_latest: 0.05, write: 0.95 }
-  scan_size: 100
-  per_thread: false
+  ratios: { scan_latest: 0.5, write: 0.5 }
+  scan_size: { min: 1, max: 100 }
+  per_thread: true
   duration: 10
 
 initialization:
-  num: 1e6
+  num: 1e8
   interval: 1

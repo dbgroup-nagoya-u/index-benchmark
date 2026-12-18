@@ -1,6 +1,6 @@
 workload: timestamp
 
-reversed: false
+reversed: true
 
 operations:
   ratios: { write: 1.0 }
@@ -9,5 +9,5 @@ operations:
   duration: 10
 
 initialization:
-  num: 1e6
+  num: 1e8
   interval: 1

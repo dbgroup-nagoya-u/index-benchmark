@@ -10,7 +10,7 @@
 | [`ycsb_d.yaml`](ycsb_d.yaml) | `zipf` | 95% reads of the latest records and 5% inserts (YCSB-D) |
 | [`ycsb_e.yaml`](ycsb_e.yaml) | `zipf` | 95% scans and 5% inserts (YCSB-E) |
 | [`insert_stream.yaml`](insert_stream.yaml) | `timestamp` | 100% writes of timestamps |
-| [`scan_stream.yaml`](scan_stream.yaml) | `timestamp` | 5% scans of the latest records and 95% writes of timestamps |
+| [`scan_stream.yaml`](scan_stream.yaml) | `timestamp` | scans of 1 to 100 latest records and writes of timestamps by a half of threads each |
 | [`construct.yaml`](construct.yaml) | `construct` | inserts of all the keys into an empty index |
 | [`destruct.yaml`](destruct.yaml) | `destruct` | deletes of all the keys from a full index |
 
