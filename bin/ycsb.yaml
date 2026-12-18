@@ -6,7 +6,7 @@ repeat: 5
 competitors: [b_tree, bw_tree, art]
 
 affinity: scatter
-page_size: 512
+page_size: 1024
 use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 

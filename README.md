@@ -56,7 +56,7 @@ sudo apt install autoconf
 #### Data and Page Sizes
 
 - `INDEX_BENCH_MAX_VARLEN_DATA_SIZE`: the expected maximum size of variable-length keys in bytes (default: `256`).
-- `INDEX_BENCH_PAGE_SIZE`: the default page size in bytes for competitors that receive one (default: `512`). The `--page_size` CLI option overrides this value at runtime.
+- `INDEX_BENCH_PAGE_SIZE`: the default page size in bytes for competitors that receive one (default: `1024`). The `--page_size` CLI option overrides this value at runtime.
 
 #### Memory Allocation
 
