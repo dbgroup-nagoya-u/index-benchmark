@@ -25,10 +25,10 @@ params:
     values: [1e8]
   write_ratio: # the rest are scans of the latest records
     path: operations.ratios.write
-    complement: operations.ratios.scan_latest
+    complement: operations.ratios.scan_begin
     values: { start: 0.0, stop: 1.0, step: 0.1 }
     default: [0.5, 1.0] # writes with scans, and only writes
-  reversed: # descending timestamps, which `scan_latest` requires to read the latest records
+  reversed: # descending timestamps, which `scan_begin` requires to read the latest records
     path: reversed
     values: [true]
   duration:

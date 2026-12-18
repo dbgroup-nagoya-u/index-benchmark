@@ -126,7 +126,7 @@ Templates in this directory are placed apart from [sample workloads](../../workl
 - [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
 - [`ycsb_a.yaml`](ycsb_a.yaml) to [`ycsb_e.yaml`](ycsb_e.yaml): YCSB workloads A to E of [`ycsb.yaml`](../ycsb.yaml), whose overridden fields are marked by comments.
 - [`construct.yaml`](construct.yaml) and [`destruct.yaml`](destruct.yaml): construct and destruct workloads of [`construct.yaml`](../construct.yaml), where `index_size` is the number of keys to be inserted or deleted (`dataset.num`).
-- [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_latest`). It does not use datasets.
+- [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
 
 ## Datasets
 
@@ -148,4 +148,4 @@ Each row consists of `datetime` (the local date and time when each run starts, a
 | `Latency`    | an operation (e.g., `Read`) or `Total`  | a quantile (e.g., `0.99`)  | ns             |
 | `Memory`     | `Used` or `Allocated`                   | `Total`                    | bytes          |
 
-Throughput counts processed records rather than operations: each scan (`Scan` and `ScanLatest`) counts the records it reads (e.g., 100 for `scan_size: 100`), and the other operations count one record each. Scan throughput is thus that of read records, and `Total` with scans is dominated by them; divide scan throughput by the average scan size to obtain the number of scans.
+Throughput counts processed records rather than operations: each scan (`Scan`, `ScanBegin`, and `ScanEnd`) counts the records it reads (e.g., 100 for `scan_size: 100`), and the other operations count one record each. Scan throughput is thus that of read records, and `Total` with scans is dominated by them; divide scan throughput by the average scan size to obtain the number of scans.

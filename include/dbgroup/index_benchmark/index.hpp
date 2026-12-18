@@ -119,8 +119,10 @@ class Index
       case kRead:
         return kHasRead;
       case kScan:
-      case kScanLatest:
+      case kScanBegin:
         return kHasScan;
+      case kScanEnd:
+        return kHasScanBackward;
       case kWrite:
         return kHasWrite;
       case kUpsert:
@@ -135,8 +137,6 @@ class Index
         return kHasWrite || kHasUpdate;
       case kDelete:
         return kHasDelete;
-      case kDeleteAndInsert:
-        return kHasInsert && kHasDelete;
       default:
         return false;
     }
@@ -218,11 +218,22 @@ class Index
           ThrowUnsupported(type);
         }
         break;
-      case kScanLatest:
+      case kScanBegin:
         if constexpr (kHasScan) {
           count = 0;
           for (auto&& iter = Scan(std::nullopt, scan_size); iter && count < scan_size;
                ++iter, ++count) {
+            benchmark::DoNotOptimize(*iter);
+          }
+        } else {
+          ThrowUnsupported(type);
+        }
+        break;
+      case kScanEnd:
+        if constexpr (kHasScanBackward) {
+          count = 0;
+          for (auto&& iter = index_->ScanBackward(std::nullopt, std::nullopt);
+               iter && count < scan_size; ++iter, ++count) {
             benchmark::DoNotOptimize(*iter);
           }
         } else {
@@ -280,14 +291,6 @@ class Index
       case kDelete:
         if constexpr (kHasDelete) {
           index_->Delete(key, key_len);
-        } else {
-          ThrowUnsupported(type);
-        }
-        break;
-      case kDeleteAndInsert:
-        if constexpr (kHasInsert && kHasDelete) {
-          index_->Delete(key, key_len);
-          index_->Insert(key, key_len, payload, kPayLen);
         } else {
           ThrowUnsupported(type);
         }
@@ -392,6 +395,9 @@ class Index
 
   /// @brief A flag for indicating the target has a scan operation.
   static constexpr bool kHasScan = index::HasScan<Target, Key, Payload>();
+
+  /// @brief A flag for indicating the target has a backward scan operation.
+  static constexpr bool kHasScanBackward = index::HasScanBackward<Target, Key, Payload>();
 
   /// @brief A flag for indicating the target has a write operation.
   static constexpr bool kHasWrite = index::HasWriteWithBuf<Target, Key, Payload>();

@@ -40,11 +40,14 @@ enum OPType : uint8_t {
   /// @brief Read the payload of a key.
   kRead,
 
-  /// @brief Scan records from a key.
+  /// @brief Scan records from a key in ascending order.
   kScan,
 
-  /// @brief Scan records from the head of an index.
-  kScanLatest,
+  /// @brief Scan records from the head of an index in ascending order.
+  kScanBegin,
+
+  /// @brief Scan records from the tail of an index in descending order.
+  kScanEnd,
 
   /// @brief Write a key/payload pair blindly.
   kWrite,
@@ -66,9 +69,6 @@ enum OPType : uint8_t {
 
   /// @brief Delete a key and its payload.
   kDelete,
-
-  /// @brief Delete a key and then insert it again.
-  kDeleteAndInsert,
 
   /// @brief The number of operation types.
   kTotalNum,
@@ -117,7 +117,8 @@ constexpr size_t kDefaultPageSize = static_cast<size_t>(INDEX_BENCH_PAGE_SIZE);
 constexpr std::array<OPName, kTotalNum> kOPNames = {{
     {"read", "Read"},
     {"scan", "Scan"},
-    {"scan_latest", "ScanLatest"},
+    {"scan_begin", "ScanBegin"},
+    {"scan_end", "ScanEnd"},
     {"write", "Write"},
     {"upsert", "Upsert"},
     {"insert", "Insert"},
@@ -125,7 +126,6 @@ constexpr std::array<OPName, kTotalNum> kOPNames = {{
     {"insert_relevant", "Insert"},
     {"update_relevant", "Update"},
     {"delete", "Delete"},
-    {"delete_and_insert", "Del&Ins"},
 }};
 
 }  // namespace dbgroup::index_bench
