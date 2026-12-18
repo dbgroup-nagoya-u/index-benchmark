@@ -1,12 +1,13 @@
-# Measure Zipf workloads over the number of threads, write ratios, and skew parameters (see
-# README.md). Each of the parameters with `default` is varied in turn, while the others are
-# fixed to their defaults. Paths are relative to this file.
+# Measure Zipf workloads over the number of threads, write ratios, skew parameters, and key
+# distributions of datasets (see README.md). Each of the parameters with `default` is varied in
+# turn, while the others are fixed to their defaults, for both scattered (as YCSB) and clustered
+# popular keys. Paths are relative to this file.
 
 template: template/zipf.yaml
 repeat: 5
 
 # competitors (names given by `run_bench --list_competitors`)
-competitors: [b_tree, bw_tree, art]
+competitors: [b_tree, art, alex_olc, sali]
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread:
@@ -31,6 +32,21 @@ params:
     path: operations.skew_parameter
     values: { start: 0.0, stop: 2.0, step: 0.25 }
     default: [1.0]
+  dataset:
+    values:
+      # keys saved in advance (see README.md), whose short names fit x ticks of SVG figures
+      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the template
+      norm: { dataset.src.path: dataset/normal_uint64.b2f }
+      lnorm: { dataset.src.path: dataset/lognormal_uint64.b2f }
+    default: unif
   duration:
     path: operations.duration
     values: [10] # seconds of a phase
+  hot_keys: # without `default`, both are measured in each of the above
+    values:
+      scattered: # as YCSB
+        operations.key_distribution: scrambled_zipfian
+        dataset.has_locality: false
+      clustered: # popular keys are adjacent in leaf nodes
+        operations.key_distribution: zipfian
+        dataset.has_locality: true

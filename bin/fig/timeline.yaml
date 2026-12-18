@@ -1,7 +1,7 @@
 # Typical figures of results by ../timeline.yaml, which are output to ../out/raw/timeline.csv by the
 # steps in ../README.md (paths are relative to this file). `trim_tail` removes intervals after the
 # first worker finished, where the remaining workers run with lower contention. Figures are output
-# separately for scattered and clustered popular keys.
+# separately for scattered and clustered popular keys and for each key distribution of datasets.
 
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
@@ -16,30 +16,33 @@ figures:
   #-----------------------------------------------------------------------------
   # throughput over time
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/throughput_write{write_ratio}
+  - output: ../out/fig/timeline/{hot_keys}/{dataset}/throughput_write{write_ratio}
     y: throughput
     x: time
     foreach:
       hot_keys: [scattered, clustered]
+      dataset: [unif, norm, lnorm]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/timeline/{hot_keys}/throughput_{op}_write{write_ratio}
+  - output: ../out/fig/timeline/{hot_keys}/{dataset}/throughput_{op}_write{write_ratio}
     y: throughput:{op}
     x: time
     foreach:
       hot_keys: [scattered, clustered]
+      dataset: [unif, norm, lnorm]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
 
   #-----------------------------------------------------------------------------
   # latency over time
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/latency_p99_{op}_write{write_ratio}
+  - output: ../out/fig/timeline/{hot_keys}/{dataset}/latency_p99_{op}_write{write_ratio}
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
     foreach:
       hot_keys: [scattered, clustered]
+      dataset: [unif, norm, lnorm]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
 
@@ -50,5 +53,7 @@ figures:
     y: throughput
     x: time
     where:
+      hot_keys: clustered
+      dataset: unif
       write_ratio: 0.05
     legend_only: true

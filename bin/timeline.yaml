@@ -1,6 +1,7 @@
 # Measure Zipf workloads over time under high load (as many threads as CPUs and the default skew
 # parameter of zipf.yaml), whose results are output to a CSV file separate from zipf.csv because
-# they include timelines (see README.md). Each combination is measured once, because averaging
+# they include timelines (see README.md), for each key distribution of datasets and both scattered
+# (as YCSB) and clustered popular keys. Each combination is measured once, because averaging
 # repeated results for each interval blurs transient changes occurring at different times. Paths
 # are relative to this file.
 
@@ -8,7 +9,7 @@ template: template/zipf.yaml
 repeat: 1
 
 # competitors (names given by `run_bench --list_competitors`)
-competitors: [b_tree, bw_tree, art]
+competitors: [alex_olc, sali]
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }
@@ -41,3 +42,8 @@ params:
   duration:
     path: operations.duration
     values: [10] # seconds of a phase
+  dataset:
+    values: # keys saved in advance (see README.md)
+      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the template
+      norm: { dataset.src.path: dataset/normal_uint64.b2f }
+      lnorm: { dataset.src.path: dataset/lognormal_uint64.b2f }

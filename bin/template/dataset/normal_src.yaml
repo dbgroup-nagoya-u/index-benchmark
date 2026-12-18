@@ -1,0 +1,8 @@
+# keys normally distributed with mean and stddev (2^63 and 2^60)
+type: integer
+src:
+  type: simulation
+  path: null
+  distribution: normal
+  params: { mean: 9.223372036854775808e18, stddev: 1.152921504606846976e18 }
+num: 2e8

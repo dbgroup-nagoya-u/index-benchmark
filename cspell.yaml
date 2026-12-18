@@ -60,6 +60,7 @@ words:
   - libglog
   - libgoogle
   - libzstd
+  - lnorm
   - lognormal
   - malloc
   - masstree
@@ -70,6 +71,7 @@ words:
   - pyproject
   - pyyaml
   - rdtscp
+  - sali
   - sosd
   - stddev
   - STREQUAL
@@ -78,6 +80,7 @@ words:
   - TOUPPER
   - tput
   - Tsurugi
+  - unif
   - VARLEN
   - venv
   - vlmeta

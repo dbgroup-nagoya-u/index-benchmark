@@ -4,6 +4,8 @@ series:
   b_tree: B⁺-tree
   bw_tree: Bw-tree
   art: ART
+  alex_olc: ALEX-OLC
+  sali: SALI
   masstree_beta: Masstree-β
   yakushima: yakushima
 

@@ -15,9 +15,9 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`plot.py`](plot.py): converts CSV files into SVG or PDF figures.
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
-    - [`zipf.yaml`](zipf.yaml): Zipf workloads of reads and updates over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`basic.yaml`](basic.yaml): four workloads derived from YCSB (other than the scan-latest one) (E is excluded because learned indexes do not support scans).
-    - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval`.
+    - [`zipf.yaml`](zipf.yaml): Zipf workloads of reads and updates over the number of threads, write ratios, skew parameters, and key distributions of datasets, each of which is varied in turn, for both scattered popular keys as YCSB (`hot_keys=scattered`) and clustered ones in adjacent leaf nodes (`hot_keys=clustered`).
+    - [`basic.yaml`](basic.yaml): the read-latest workload for each key distribution of datasets (A to C are covered by `zipf.yaml`, and E is excluded because learned indexes do not support scans).
+    - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval` for both scattered and clustered popular keys.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.
@@ -33,12 +33,14 @@ Run the commands at the root of this repository.
 
 Build `run_bench` in a release build (see [README.md](../README.md)) and install [uv](https://docs.astral.sh/uv/). The scripts need no other setup: they are run directly (e.g., `./bin/measure.py`) by `uv run` given in their shebangs, which finds [`pyproject.toml`](pyproject.toml) from the directory of the scripts and keeps a virtual environment `bin/.venv` in sync with it before running them. The first run thus creates the environment and installs the dependencies with the versions fixed by [`uv.lock`](uv.lock). See [the documentation of uv](https://docs.astral.sh/uv/concepts/projects/) for details.
 
-### 2. Prepare a Dataset
+### 2. Prepare Datasets
 
-The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from simulated keys in advance (see [`template/README.md`](template/README.md#datasets)).
+The templates load keys from `dataset/uniform_uint64.b2f`, and the config files also load those of other distributions (`dataset/normal_uint64.b2f` and `dataset/lognormal_uint64.b2f`), which are saved from simulated keys in advance (see [`template/README.md`](template/README.md#datasets)).
 
 ```bash
 ./build/release/save_dataset --seed 1 bin/template/dataset/uniform_src.yaml dataset/uniform_uint64.b2f
+./build/release/save_dataset --seed 1 bin/template/dataset/normal_src.yaml dataset/normal_uint64.b2f
+./build/release/save_dataset --seed 1 bin/template/dataset/lognormal_src.yaml dataset/lognormal_uint64.b2f
 ```
 
 ### 3. Measure Performance
@@ -71,7 +73,7 @@ mkdir -p bin/out/raw
 `--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` and `duration` in seconds are parameters of all the sample config files). Parameters with `default` are fixed to the given values, and those switching templates are given some of their names (e.g., `workload=[write_intensive, read_only]`).
 
 ```bash
-# a trial run of basic.yaml with 1e6 records and phases of one second
+# a trial run of the read-latest workload with 1e6 records and phases of one second
 ./bin/measure.py ./build/release/run_bench bin/basic.yaml -o bin/out/raw/trial.csv \
   --set repeat=1 index_size=1e6 duration=1 'num_thread=[1, 2]'
 ```

@@ -1,9 +1,10 @@
-# Measure basic performance with five workloads derived from YCSB, for both scattered and clustered
-# popular keys (see README.md). Paths are relative to this file.
+# Measure the read-latest workload for each key distribution of datasets (see README.md). Workloads
+# A to C are omitted because zipf.yaml covers them with both scattered and clustered popular keys.
+# Paths are relative to this file.
 
 repeat: 5
 
-competitors: [b_tree, bw_tree, art]
+competitors: [b_tree, art, alex_olc, sali]
 
 affinity: scatter
 page_size: 1024
@@ -15,10 +16,12 @@ num_thread: { divide_cpus: 8 }
 params:
   workload:
     template:
-      write_intensive: template/write_intensive.yaml
-      read_intensive: template/read_intensive.yaml
-      read_only: template/read_only.yaml
       read_latest: template/read_latest.yaml
+  dataset:
+    values: # keys saved in advance (see README.md)
+      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the template
+      norm: { dataset.src.path: dataset/normal_uint64.b2f }
+      lnorm: { dataset.src.path: dataset/lognormal_uint64.b2f }
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
