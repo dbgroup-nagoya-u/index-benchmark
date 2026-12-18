@@ -92,16 +92,16 @@ wheels = [
 
 [[package]]
 name = "cpp-benchmark-measure"
-version = "0.4.0"
-source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=19b4400558d0c12af5be11bf743bd32fe891bbef#19b4400558d0c12af5be11bf743bd32fe891bbef" }
+version = "0.5.0"
+source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=5ed83a6a491e04db63f92cc52ac566fd15d0de80#5ed83a6a491e04db63f92cc52ac566fd15d0de80" }
 dependencies = [
     { name = "pyyaml" },
 ]
 
 [[package]]
 name = "cpp-benchmark-plot"
-version = "0.5.0"
-source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=19b4400558d0c12af5be11bf743bd32fe891bbef#19b4400558d0c12af5be11bf743bd32fe891bbef" }
+version = "0.6.0"
+source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=5ed83a6a491e04db63f92cc52ac566fd15d0de80#5ed83a6a491e04db63f92cc52ac566fd15d0de80" }
 dependencies = [
     { name = "fonttools" },
     { name = "matplotlib" },
@@ -199,8 +199,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cpp-benchmark-measure", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=19b4400558d0c12af5be11bf743bd32fe891bbef" },
-    { name = "cpp-benchmark-plot", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=19b4400558d0c12af5be11bf743bd32fe891bbef" },
+    { name = "cpp-benchmark-measure", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=5ed83a6a491e04db63f92cc52ac566fd15d0de80" },
+    { name = "cpp-benchmark-plot", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=5ed83a6a491e04db63f92cc52ac566fd15d0de80" },
     { name = "pyyaml" },
 ]
 
