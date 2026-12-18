@@ -20,8 +20,9 @@ competitors:
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread:
   values: { divide_cpus: 8 }
-  # 7/8 of CPUs, because queue locks are unstable with all the CPUs due to resource exhaustion
-  default: { divide_cpus: 8, select: [7] }
+  # a half of CPUs (i.e., only physical cores with SMT), because queue locks are unstable with more
+  # threads due to resource exhaustion
+  default: { divide_cpus: 2, select: [1] }
 affinity: scatter
 page_size: 1024
 use_bulkload: true # build initial indexes by bulkloading if possible
