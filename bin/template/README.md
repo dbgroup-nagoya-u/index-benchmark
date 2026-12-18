@@ -145,3 +145,5 @@ Each row consists of `datetime` (the local date and time when each run starts, a
 | `Throughput` | an operation (e.g., `Read`) or `Total`  | `Avg`                      | ops/s          |
 | `Latency`    | an operation (e.g., `Read`) or `Total`  | a quantile (e.g., `0.99`)  | ns             |
 | `Memory`     | `Used` or `Allocated`                   | `Total`                    | bytes          |
+
+Throughput counts processed records rather than operations: each scan (`Scan` and `ScanLatest`) counts the records it reads (e.g., 100 for `scan_size: 100`), and the other operations count one record each. Scan throughput is thus that of read records, and `Total` with scans is dominated by them; divide scan throughput by the average scan size to obtain the number of scans.
