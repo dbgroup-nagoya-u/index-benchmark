@@ -1,0 +1,110 @@
+# Typical figures of results by stream.yaml, which are output to out/stream.csv by the steps in
+# README.md (paths are relative to this file). `$cpus` selects results with as many threads as
+# CPUs available in measurement.
+
+csv: out/stream.csv
+labels: labels.yaml
+legend: none
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
+
+figures:
+  #-----------------------------------------------------------------------------
+  # over the number of threads
+  #-----------------------------------------------------------------------------
+  - output: out/fig/stream/basic/throughput_write{write_ratio}
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
+    where:
+      num_thread<=: $cpus
+    foreach:
+      write_ratio: ["0.5", "1.0"] # strings to keep "1.0" in file names
+  - output: out/fig/stream/basic/throughput_sw_write0.5
+    x: throughput:ScanBegin
+    y: throughput:Write
+    along: num_thread
+    annotate: false
+    abbreviate: true # the same words in both axes
+    where:
+      write_ratio: 0.5
+      num_thread<=: $cpus
+
+  #-----------------------------------------------------------------------------
+  # latency for each operation
+  #-----------------------------------------------------------------------------
+  - output: out/fig/stream/basic/latency_box_write0.5
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      write_ratio: 0.5
+      num_thread: $cpus
+      op!=: Total
+  - output: out/fig/stream/basic/latency_{op}_write0.5
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      write_ratio: 0.5
+      num_thread: $cpus
+    foreach:
+      op: [ScanBegin, Write]
+  - output: out/fig/stream/basic/latency_Write_write1.0
+    y: latency:Write
+    yunit: us
+    x: percentile
+    where:
+      write_ratio: 1.0
+      num_thread: $cpus
+
+  #-----------------------------------------------------------------------------
+  # over write ratios
+  #-----------------------------------------------------------------------------
+  - output: out/fig/stream/write_ratio/throughput
+    y: throughput
+    logy: true # throughput of scans counts read records, which is much higher than writes
+    x: write_ratio
+    svg:
+      xtick_stride: 2
+    where:
+      num_thread: $cpus
+  - output: out/fig/stream/write_ratio/throughput_sw
+    x: throughput:ScanBegin
+    y: throughput:Write
+    along: write_ratio
+    annotate: false
+    abbreviate: true
+    where:
+      num_thread: $cpus
+  - output: out/fig/stream/write_ratio/latency_p99_{op}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: write_ratio
+    svg:
+      xtick_stride: 2
+    where:
+      num_thread: $cpus
+    foreach:
+      op: [ScanBegin, Write]
+
+  #-----------------------------------------------------------------------------
+  # legends shared among the figures (lines and boxes)
+  #-----------------------------------------------------------------------------
+  - output: out/fig/stream/legend_line
+    y: throughput
+    x: num_thread
+    where:
+      write_ratio: 0.5
+    legend_only: true
+  - output: out/fig/stream/legend_box
+    kind: box
+    y: latency
+    x: op
+    where:
+      write_ratio: 0.5
+      num_thread: $cpus
+    legend_only: true

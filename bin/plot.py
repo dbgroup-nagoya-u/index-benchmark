@@ -78,6 +78,9 @@ PROFILE = Profile(
         "write_ratio": "Write ratio",
         "skew": "Skew parameter",
         "scan_size": "Scan size",
+        "order": "Key order",
+        "partitioned": "Partitioned keys",
+        "reversed": "Reversed timestamps",
     },
     metrics=[
         # memory usage output by `run_bench` with `--mem_usage`

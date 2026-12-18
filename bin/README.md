@@ -27,6 +27,8 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`fig_ycsb.yaml`](fig_ycsb.yaml): figures of results by `ycsb.yaml`.
     - [`fig_timeline.yaml`](fig_timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig_page_size.yaml`](fig_page_size.yaml): figures of results by `page_size.yaml`, whose lines show page sizes of each competitor.
+    - [`fig_construct.yaml`](fig_construct.yaml): figures of results by `construct.yaml`.
+    - [`fig_stream.yaml`](fig_stream.yaml): figures of results by `stream.yaml`.
 - [`labels.yaml`](labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 
 ## Steps
@@ -86,15 +88,17 @@ mkdir -p bin/out
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`](fig_ycsb.yaml), [`fig_timeline.yaml`](fig_timeline.yaml), and [`fig_page_size.yaml`](fig_page_size.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`](fig_ycsb.yaml), [`fig_timeline.yaml`](fig_timeline.yaml), [`fig_page_size.yaml`](fig_page_size.yaml), [`fig_construct.yaml`](fig_construct.yaml), and [`fig_stream.yaml`](fig_stream.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
-# output all the figures in the config files to bin/out/fig/{zipf,ycsb,timeline,page_size}
+# output all the figures in the config files to bin/out/fig/{zipf,ycsb,timeline,page_size,construct,stream}
 # (`--only TEXT` selects those whose output paths contain the text)
 ./bin/plot.py --config bin/fig_zipf.yaml
 ./bin/plot.py --config bin/fig_ycsb.yaml
 ./bin/plot.py --config bin/fig_timeline.yaml
 ./bin/plot.py --config bin/fig_page_size.yaml
+./bin/plot.py --config bin/fig_construct.yaml
+./bin/plot.py --config bin/fig_stream.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/zipf.csv -o throughput \
