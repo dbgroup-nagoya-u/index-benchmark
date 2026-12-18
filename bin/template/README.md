@@ -68,14 +68,13 @@ Give fixed fields that may change results as parameters with a single value (e.g
 params:
   workload:
     template:
-      write_intensive: template/write_intensive.yaml
-      read_only: template/read_only.yaml
+      d: template/read_latest.yaml  # add other workloads with their templates
   index_size:  # after workload, overriding fields of each template
     path: initialization.num
     values: [1e8]
 ```
 
-Parameters declared after it override fields of each template, so the templates of [`basic.yaml`](../basic.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because workload D has more keys in its dataset for inserts.
+Parameters declared after it override fields of each template, so templates added to [`basic.yaml`](../basic.yaml) need the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because workload D has more keys in its dataset for inserts.
 
 ### Varying Parameters One at a Time
 
@@ -105,17 +104,19 @@ params:
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
 - [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
-- [`write_intensive.yaml`](write_intensive.yaml) to [`read_latest.yaml`](read_latest.yaml): workloads of [`basic.yaml`](../basic.yaml), whose overridden fields are marked by comments.
+- [`read_latest.yaml`](read_latest.yaml): the read-latest workload of [`basic.yaml`](../basic.yaml), whose overridden fields are marked by comments.
 
 ## Datasets
 
-The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which loads keys from `dataset/uniform_uint64.b2f`. Paths of datasets are relative to the current directory (i.e., the root of this repository), unlike `!include` tags. [`dataset/uniform_src.yaml`](dataset/uniform_src.yaml) generates the keys for the file by `save_dataset` (see [`dataset/README.md`](../../dataset/README.md)).
+The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which loads keys from `dataset/uniform_uint64.b2f`. Paths of datasets are relative to the current directory (i.e., the root of this repository), unlike `!include` tags. The config files (e.g., [`zipf.yaml`](../zipf.yaml)) switch the paths to those of other distributions by their `dataset` parameters (`dataset/normal_uint64.b2f` and `dataset/lognormal_uint64.b2f`). Files of [`dataset`](dataset) ending with `_src.yaml` generate the keys for each file by `save_dataset` with the default parameters of each distribution (see [`dataset/README.md`](../../dataset/README.md)).
 
 ```bash
 ./build/release/save_dataset --seed 1 bin/template/dataset/uniform_src.yaml dataset/uniform_uint64.b2f
+./build/release/save_dataset --seed 1 bin/template/dataset/normal_src.yaml dataset/normal_uint64.b2f
+./build/release/save_dataset --seed 1 bin/template/dataset/lognormal_src.yaml dataset/lognormal_uint64.b2f
 ```
 
-The dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` can insert keys.
+Each dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` can insert keys.
 
 ## Output CSV Files
 

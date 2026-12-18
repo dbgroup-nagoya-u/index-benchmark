@@ -1,15 +1,17 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
-# in ../README.md (paths are relative to this file). Figures are output separately for scattered and
-# clustered popular keys.
+# in ../README.md (paths are relative to this file), separately for each key distribution of
+# datasets.
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
 legend: none
+where:
+  workload: d
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 
 figures:
-  - output: ../out/fig/basic/{hot_keys}/{workload}/throughput
+  - output: ../out/fig/basic/{hot_keys}/{dataset}/read_latest/throughput
     y: throughput
     x: num_thread
     svg:
@@ -18,8 +20,8 @@ figures:
       num_thread<=: $cpus
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest]
-  - output: ../out/fig/basic/{hot_keys}/{workload}/latency_box
+      dataset: [unif, norm, lnorm]
+  - output: ../out/fig/basic/{hot_keys}/{dataset}/read_latest/latency_box
     kind: box
     y: latency
     yunit: us
@@ -29,8 +31,8 @@ figures:
       op!=: Total
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest]
-  - output: ../out/fig/basic/{hot_keys}/{workload}/latency_{op}
+      dataset: [unif, norm, lnorm]
+  - output: ../out/fig/basic/{hot_keys}/{dataset}/read_latest/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -38,40 +40,19 @@ figures:
       num_thread: $cpus
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive]
-      op: [Read, Update]
-  - output: ../out/fig/basic/{hot_keys}/read_only/latency_Read
-    y: latency:Read
-    yunit: us
-    x: percentile
-    where:
-      workload: read_only
-      num_thread: $cpus
-    foreach:
-      hot_keys: [scattered, clustered]
-  - output: ../out/fig/basic/{hot_keys}/read_latest/latency_{op}
-    y: latency:{op}
-    yunit: us
-    x: percentile
-    where:
-      workload: read_latest
-      num_thread: $cpus
-    foreach:
-      hot_keys: [scattered, clustered]
+      dataset: [unif, norm, lnorm]
       op: [Read, Insert]
   - output: ../out/fig/basic/legend_line
     y: throughput
     x: num_thread
     where:
-      workload: write_intensive
-      hot_keys: scattered
+      dataset: unif
     legend_only: true
   - output: ../out/fig/basic/legend_box
     kind: box
     y: latency
     x: op
     where:
-      workload: write_intensive
-      hot_keys: scattered
+      dataset: unif
       num_thread: $cpus
     legend_only: true

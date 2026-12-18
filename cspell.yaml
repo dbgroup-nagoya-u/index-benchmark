@@ -60,6 +60,7 @@ words:
   - libglog
   - libgoogle
   - libzstd
+  - lnorm
   - lognormal
   - malloc
   - masstree
@@ -71,6 +72,7 @@ words:
   - pyyaml
   - rdtscp
   - ROWEX
+  - sali
   - sosd
   - stddev
   - STREQUAL
@@ -79,6 +81,7 @@ words:
   - TOUPPER
   - tput
   - Tsurugi
+  - unif
   - VARLEN
   - venv
   - vlmeta

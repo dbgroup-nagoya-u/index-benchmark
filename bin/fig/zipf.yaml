@@ -1,6 +1,7 @@
 # Typical figures of results by ../zipf.yaml, which are output to ../out/raw/zipf.csv by the steps
 # in ../README.md (paths are relative to this file). `$cpus` selects results with as many threads as
-# CPUs available in measurement.
+# CPUs available in measurement, and figures other than those over datasets use the uniform one.
+# Figures are output separately for scattered and clustered popular keys.
 
 csv: ../out/raw/zipf.csv
 labels: labels.yaml
@@ -12,67 +13,77 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/basic/throughput_write{write_ratio}
+  - output: ../out/fig/zipf/{hot_keys}/basic/throughput_write{write_ratio}
     y: throughput
     x: num_thread
     svg:
       xtick_stride: 2 # the same ticks among SVG figures
     where:
+      dataset: unif
       skew: 1.0
       num_thread<=: $cpus
     foreach:
+      hot_keys: [scattered, clustered]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/basic/write{write_ratio}_read/throughput_rw
+  - output: ../out/fig/zipf/{hot_keys}/basic/write{write_ratio}_read/throughput_rw
     x: throughput:Read
     y: throughput:Update
     along: num_thread
     annotate: false
     abbreviate: true # the same words in both axes
     where:
+      dataset: unif
       skew: 1.0
       num_thread<=: $cpus
     foreach:
+      hot_keys: [scattered, clustered]
       write_ratio: [0.05, 0.5]
 
   #-----------------------------------------------------------------------------
   # latency for each operation
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/basic/latency_box_write{write_ratio}
+  - output: ../out/fig/zipf/{hot_keys}/basic/latency_box_write{write_ratio}
     kind: box
     y: latency
     yunit: us
     x: op
     where:
+      dataset: unif
       num_thread: $cpus
       skew: 1.0
       op!=: Total
     foreach:
+      hot_keys: [scattered, clustered]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/basic/latency_{op}_write{write_ratio}
+  - output: ../out/fig/zipf/{hot_keys}/basic/latency_{op}_write{write_ratio}
     y: latency:{op}
     yunit: us
     x: percentile
     where:
+      dataset: unif
       skew: 1.0
       num_thread: $cpus
     foreach:
+      hot_keys: [scattered, clustered]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
 
   #-----------------------------------------------------------------------------
   # over skew parameters
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/skew/throughput_write{write_ratio}
+  - output: ../out/fig/zipf/{hot_keys}/skew/throughput_write{write_ratio}
     y: throughput
     logy: true # differences among competitors under high contention
     x: skew
     svg:
       xtick_stride: 2
     where:
+      dataset: unif
       num_thread: $cpus
     foreach:
+      hot_keys: [scattered, clustered]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/skew/latency_p99_{op}_write{write_ratio}
+  - output: ../out/fig/zipf/{hot_keys}/skew/latency_p99_{op}_write{write_ratio}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -80,42 +91,79 @@ figures:
     svg:
       xtick_stride: 2
     where:
+      dataset: unif
       num_thread: $cpus
     foreach:
+      hot_keys: [scattered, clustered]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
 
   #-----------------------------------------------------------------------------
   # over write ratios
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/write_ratio/throughput
+  - output: ../out/fig/zipf/{hot_keys}/write_ratio/throughput
     y: throughput
     logy: true # throughput without writes is much higher than the others
     x: write_ratio
     svg:
       xtick_stride: 2
     where:
+      dataset: unif
       num_thread: $cpus
       skew: 1.0
       write_ratio!=: 0.05
-  - output: ../out/fig/zipf/write_ratio/read/throughput_rw
+    foreach:
+      hot_keys: [scattered, clustered]
+  - output: ../out/fig/zipf/{hot_keys}/write_ratio/throughput_rw
     x: throughput:Read
     y: throughput:Update
     along: write_ratio
     annotate: false
     abbreviate: true
     where:
+      dataset: unif
       num_thread: $cpus
       skew: 1.0
       write_ratio!=: 0.05
+    foreach:
+      hot_keys: [scattered, clustered]
 
   #-----------------------------------------------------------------------------
-  # legends shared among the figures (lines and boxes)
+  # over key distributions of datasets
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/zipf/{hot_keys}/dataset/throughput_write{write_ratio}
+    kind: bar
+    y: throughput
+    x: dataset
+    where:
+      num_thread: $cpus
+      skew: 1.0
+    foreach:
+      hot_keys: [scattered, clustered]
+      write_ratio: [0.05, 0.5]
+  - output: ../out/fig/zipf/{hot_keys}/dataset/latency_p99_{op}_write{write_ratio}
+    kind: bar
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: dataset
+    where:
+      num_thread: $cpus
+      skew: 1.0
+    foreach:
+      hot_keys: [scattered, clustered]
+      write_ratio: [0.05, 0.5]
+      op: [Read, Update]
+
+  #-----------------------------------------------------------------------------
+  # legends shared among the figures (lines, bars, and boxes)
   #-----------------------------------------------------------------------------
   - output: ../out/fig/zipf/legend_line
     y: throughput
     x: num_thread
     where:
+      hot_keys: clustered
+      dataset: unif
       write_ratio: 0.05
       skew: 1.0
     legend_only: true
@@ -124,6 +172,18 @@ figures:
     y: latency
     x: op
     where:
+      hot_keys: clustered
+      dataset: unif
+      write_ratio: 0.05
+      skew: 1.0
+      num_thread: $cpus
+    legend_only: true
+  - output: ../out/fig/zipf/legend_bar
+    kind: bar
+    y: throughput
+    x: dataset
+    where:
+      hot_keys: clustered
       write_ratio: 0.05
       skew: 1.0
       num_thread: $cpus
