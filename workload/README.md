@@ -8,17 +8,11 @@
 | [`read_intensive.yaml`](read_intensive.yaml) | `zipf` | 95% reads and 5% updates |
 | [`read_only.yaml`](read_only.yaml) | `zipf` | 100% reads |
 | [`read_latest.yaml`](read_latest.yaml) | `zipf` | 95% reads of the latest records and 5% inserts |
-| [`scan_latest.yaml`](scan_latest.yaml) | `zipf` | 95% scans of 1 to 100 records from the latest ones and 5% inserts |
-| [`insert_stream.yaml`](insert_stream.yaml) | `timestamp` | 100% writes of timestamps |
-| [`scan_stream.yaml`](scan_stream.yaml) | `timestamp` | scans of 1 to 100 latest records and writes of timestamps by a half of threads each |
-| [`construct.yaml`](construct.yaml) | `construct` | inserts of all the keys into an empty index |
-| [`destruct.yaml`](destruct.yaml) | `destruct` | deletes of all the keys from a full index |
 
-The first five workloads are derived from the YCSB workloads A to E in this order, but they do not reproduce YCSB exactly:
+The above workloads are derived from the YCSB workloads A to D in this order, but they do not reproduce YCSB exactly:
 
-- `scan_latest.yaml` starts scans from the latest records, while YCSB-E selects records regardless of their insertion order.
 - Zipf distributions have a skew of 1.0 instead of 0.99.
-- `dataset.has_locality` selects whether popular records are scattered over all the keys as YCSB (`false`, the default of the samples) or adjacent (`true`). With `true`, `read_latest.yaml` and `scan_latest.yaml` also insert records at the tail of keys, and their initial records are the smallest keys of a dataset.
+- `dataset.has_locality` selects whether popular records are scattered over all the keys as YCSB (`false`, the default of the samples) or adjacent (`true`). With `true`, `read_latest.yaml` also inserts records at the tail of keys, and its initial records are the smallest keys of a dataset.
 
 Give one of them to `run_bench` as follows:
 

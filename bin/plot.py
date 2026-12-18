@@ -77,10 +77,6 @@ PROFILE = Profile(
         "index_size": "Number of keys",
         "write_ratio": "Write ratio",
         "skew": "Skew parameter",
-        "scan_size": "Scan size",
-        "order": "Key order",
-        "partitioned": "Partitioned keys",
-        "reversed": "Reversed timestamps",
     },
     # scans divided by their positions are not distinguished in figures
     op_labels={"ScanBegin": "Scan", "ScanEnd": "Scan"},
