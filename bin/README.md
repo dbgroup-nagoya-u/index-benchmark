@@ -19,6 +19,7 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E.
     - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval`.
     - [`page_size.yaml`](page_size.yaml): Zipf workloads of the B<sup>+</sup>-tree and the Bw-tree over page sizes and the number of threads (all the combinations).
+    - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig_zipf.yaml`](fig_zipf.yaml): figures of results by `zipf.yaml`.
@@ -45,7 +46,7 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `ycsb.yaml` to `bin/out/ycsb.csv`, those of `timeline.yaml` to `bin/out/timeline.csv`, and those of `page_size.yaml` to `bin/out/page_size.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `ycsb.yaml` to `bin/out/ycsb.csv`, those of `timeline.yaml` to `bin/out/timeline.csv`, those of `page_size.yaml` to `bin/out/page_size.csv`, and those of `construct.yaml` to `bin/out/construct.csv`.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
@@ -61,6 +62,8 @@ mkdir -p bin/out
   -o bin/out/timeline.csv 2> bin/out/timeline.log
 ./bin/measure.py ./build/release/run_bench bin/page_size.yaml \
   -o bin/out/page_size.csv 2> bin/out/page_size.log
+./bin/measure.py ./build/release/run_bench bin/construct.yaml \
+  -o bin/out/construct.csv 2> bin/out/construct.log
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
@@ -70,7 +73,7 @@ mkdir -p bin/out
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
-`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` and `duration` in seconds are parameters of all the sample config files). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[a, c]` or `query=read`).
+`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` is a parameter of all the sample config files, and `duration` in seconds is that of those other than `construct.yaml`). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[a, c]` or `query=read`).
 
 ```bash
 # a trial run of YCSB workloads with 1e6 records and phases of one second

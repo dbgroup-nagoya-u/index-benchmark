@@ -1,0 +1,11 @@
+# Construct workloads for ../construct.yaml, which overrides the fields marked below
+
+workload: construct
+
+partitioned: false  # partitioned
+reversed: false
+
+dataset:
+  <<: !include dataset/uniform.yaml
+  num: 1e8  # index_size
+  has_locality: true  # order
