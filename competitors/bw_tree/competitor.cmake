@@ -13,7 +13,7 @@ set(
 FetchContent_Declare(
   bw_tree
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/bw-tree"
-  GIT_TAG "80eb0f1a9f8f223ab14d62c8bad535cd3b6416d7" # v0.2.0
+  GIT_TAG "6b9de5bd34525506b33b9026ae75e21bda7c8f55" # v0.3.0
 )
 FetchContent_MakeAvailable(bw_tree)
 
