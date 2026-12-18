@@ -1,0 +1,209 @@
+# Figures comparing lock protocols and lock classes of B+-trees by results of ../zipf.yaml and
+# ../basic.yaml, which are output to ../out/raw/zipf.csv and ../out/raw/basic.csv by the steps in
+# ../README.md (paths are relative to this file). Figures are output for each of the following
+# comparisons:
+#   1. ablation studies by ../zipf.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs) and with
+#      Opt. (ablation_opt)
+#   2. existing locks vs ours by ../zipf.yaml: OMCS vs OptiQL vs Opt. with X-InsDel (insdel)
+#   3. final versions by ../basic.yaml: SIX (OMCS) vs X-InsDel (OptiQL) vs SIX (Opt.) vs other
+#      indexes (final), where replace SIX (Opt.) with the best version with Opt. in the ablation
+# studies Write ratios of ../zipf.yaml are fixed to 0.5, because lock protocols differ only with
+# enough writes. Figures with a fixed number of threads use 7/8 of CPUs (`$cpus*7/8`), because queue
+# locks are unstable with all the CPUs due to resource exhaustion.
+
+csv: ../out/raw/zipf.csv
+labels: labels.yaml
+legend: none
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
+
+figures:
+  #-----------------------------------------------------------------------------
+  # 1. ablation studies with OMCS
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/opt_lock/ablation_omcs/throughput_{query}
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
+    where:
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
+      skew: 1.0
+      num_thread<=: $cpus
+    foreach:
+      query: [read, scan]
+  - output: ../out/fig/opt_lock/ablation_omcs/skew_throughput_{query}
+    y: throughput
+    logy: true # differences under high contention
+    x: skew
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
+      num_thread: $cpus*7/8
+    foreach:
+      query: [read, scan]
+  - output: ../out/fig/opt_lock/ablation_omcs/skew_latency_p99_{query}_{op}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: skew
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
+      num_thread: $cpus*7/8
+    foreach:
+      query: [read, scan]
+      op: [Update]
+  - output: ../out/fig/opt_lock/ablation_omcs/legend
+    y: throughput
+    x: num_thread
+    where:
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
+      query: read
+      skew: 1.0
+    legend_only: true
+
+  #-----------------------------------------------------------------------------
+  # 1. ablation studies with Opt.
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/opt_lock/ablation_opt/throughput_{query}
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_six_opt, b_tree_smo_opt, b_tree_insdel_opt]
+      skew: 1.0
+      num_thread<=: $cpus
+    foreach:
+      query: [read, scan]
+  - output: ../out/fig/opt_lock/ablation_opt/skew_throughput_{query}
+    y: throughput
+    logy: true
+    x: skew
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_six_opt, b_tree_smo_opt, b_tree_insdel_opt]
+      num_thread: $cpus*7/8
+    foreach:
+      query: [read, scan]
+  - output: ../out/fig/opt_lock/ablation_opt/skew_latency_p99_{query}_{op}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: skew
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_six_opt, b_tree_smo_opt, b_tree_insdel_opt]
+      num_thread: $cpus*7/8
+    foreach:
+      query: [read, scan]
+      op: [Update]
+  - output: ../out/fig/opt_lock/ablation_opt/legend
+    y: throughput
+    x: num_thread
+    where:
+      impl: [b_tree_six_opt, b_tree_smo_opt, b_tree_insdel_opt]
+      query: read
+      skew: 1.0
+    legend_only: true
+
+  #-----------------------------------------------------------------------------
+  # 2. existing locks vs ours with X-InsDel
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/opt_lock/insdel/throughput_{query}
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_insdel_omcs, b_tree_insdel_optiql, b_tree_insdel_opt]
+      skew: 1.0
+      num_thread<=: $cpus
+    foreach:
+      query: [read, scan]
+  - output: ../out/fig/opt_lock/insdel/skew_throughput_{query}
+    y: throughput
+    logy: true
+    x: skew
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_insdel_omcs, b_tree_insdel_optiql, b_tree_insdel_opt]
+      num_thread: $cpus*7/8
+    foreach:
+      query: [read, scan]
+  - output: ../out/fig/opt_lock/insdel/skew_latency_p99_{query}_{op}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: skew
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_insdel_omcs, b_tree_insdel_optiql, b_tree_insdel_opt]
+      num_thread: $cpus*7/8
+    foreach:
+      query: [read, scan]
+      op: [Update]
+  - output: ../out/fig/opt_lock/insdel/legend
+    y: throughput
+    x: num_thread
+    where:
+      impl: [b_tree_insdel_omcs, b_tree_insdel_optiql, b_tree_insdel_opt]
+      query: read
+      skew: 1.0
+    legend_only: true
+
+  #-----------------------------------------------------------------------------
+  # 3. final versions and other indexes in YCSB workloads
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/opt_lock/final/{workload}/throughput
+    csv: ../out/raw/basic.csv
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      impl: [b_tree_six_omcs, b_tree_insdel_optiql, b_tree_six_opt, bw_tree, art]
+      num_thread<=: $cpus
+    foreach:
+      hot_keys: [scattered, clustered]
+      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+  - output: ../out/fig/opt_lock/final/{workload}/latency_box
+    csv: ../out/raw/basic.csv
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      impl: [b_tree_six_omcs, b_tree_insdel_optiql, b_tree_six_opt, bw_tree, art]
+      num_thread: $cpus*7/8
+      op!=: Total
+    foreach:
+      hot_keys: [scattered, clustered]
+      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+  - output: ../out/fig/opt_lock/final/legend_line
+    csv: ../out/raw/basic.csv
+    y: throughput
+    x: num_thread
+    where:
+      impl: [b_tree_six_omcs, b_tree_insdel_optiql, b_tree_six_opt, bw_tree, art]
+      workload: write_intensive
+      hot_keys: scattered
+    legend_only: true
+  - output: ../out/fig/opt_lock/final/legend_box
+    csv: ../out/raw/basic.csv
+    kind: box
+    y: latency
+    x: op
+    where:
+      impl: [b_tree_six_omcs, b_tree_insdel_optiql, b_tree_six_opt, bw_tree, art]
+      workload: write_intensive
+      hot_keys: scattered
+      num_thread: $cpus*7/8
+    legend_only: true
