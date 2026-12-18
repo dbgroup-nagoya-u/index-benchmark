@@ -19,16 +19,15 @@ params:
       read_intensive: template/read_intensive.yaml
       read_only: template/read_only.yaml
       read_latest: template/read_latest.yaml
-      scan_latest: template/scan_latest.yaml
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
       # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest and scan_latest are also concentrated on the tail)
+      # of read_latest are also concentrated on the tail)
       clustered: { dataset.has_locality: true }
   index_size:
-    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
+    path: initialization.num # keys of datasets are larger in read_latest
     values: [1e8]
   duration:
     path: operations.duration

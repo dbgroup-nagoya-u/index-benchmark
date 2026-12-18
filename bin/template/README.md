@@ -5,7 +5,6 @@ This file describes config files of [`measure.py`](../measure.py), workload temp
 - [Config Files](#config-files)
 - [Workload Parameters](#workload-parameters)
     - [Overriding Fields](#overriding-fields)
-    - [Switching Read and Scan Operations](#switching-read-and-scan-operations)
     - [Switching Templates](#switching-templates)
     - [Varying Parameters One at a Time](#varying-parameters-one-at-a-time)
 - [Templates](#templates)
@@ -61,24 +60,6 @@ params:
 
 Give fixed fields that may change results as parameters with a single value (e.g., `index_size` above), so that the results show them and the results of different config files have the same columns.
 
-### Switching Read and Scan Operations
-
-`values` can also map values of a parameter to fields to be set. The sample config files combine it with `complement` of multiple fields to measure write ratios with read or scan operations: `write_ratio` sets one minus each value to both `read` and `scan`, and then `query` sets the other to zero.
-
-```yaml
-params:
-  write_ratio:
-    path: operations.ratios.update_relevant
-    complement: [operations.ratios.read, operations.ratios.scan]
-    values: [0.0, 0.05, 0.5]
-  query:  # after write_ratio
-    values:
-      read: { operations.ratios.scan: 0 }
-      scan: { operations.ratios.read: 0 }
-```
-
-Parameters override fields in the order of their declarations, so give `query` after `write_ratio`. Otherwise, `write_ratio` overwrites the zero ratio, and read and scan operations are mixed. The template needs `scan_size` for scan operations.
-
 ### Switching Templates
 
 `template` in a parameter switches templates instead of `template` at the top level (e.g., [`basic.yaml`](../basic.yaml)). Its keys are values of the parameter.
@@ -94,7 +75,7 @@ params:
     values: [1e8]
 ```
 
-Parameters declared after it override fields of each template, so the templates of [`basic.yaml`](../basic.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because `read_latest` and `scan_latest` have more keys in their datasets for inserts.
+Parameters declared after it override fields of each template, so the templates of [`basic.yaml`](../basic.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because workload D has more keys in its dataset for inserts.
 
 ### Varying Parameters One at a Time
 
@@ -106,7 +87,7 @@ num_thread: { values: { divide_cpus: 8 }, default: { max_cpus: true } }
 params:
   write_ratio:
     path: operations.ratios.update_relevant
-    complement: [operations.ratios.read, operations.ratios.scan]
+    complement: operations.ratios.read
     values: { start: 0.0, stop: 1.0, step: 0.1 }
     default: [0.05, 0.5]
   skew:
@@ -115,7 +96,7 @@ params:
     default: 1.0
 ```
 
-- The above config file varies `num_thread` with `write_ratio` of 0.05 and 0.5 and `skew` of 1.0, then `write_ratio` with all the available CPUs, and finally `skew`. Parameters without `default` (e.g., `query`) take all their values in each of them.
+- The above config file varies `num_thread` with `write_ratio` of 0.05 and 0.5 and `skew` of 1.0, then `write_ratio` with all the available CPUs, and finally `skew`. Parameters without `default` take all their values in each of them.
 - Combinations measured before are skipped (e.g., those with all the defaults), so that each combination is measured once.
 - `--vary` selects parameters to be varied (e.g., `--vary skew` to measure performance over skew parameters again).
 
@@ -124,9 +105,7 @@ params:
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
 - [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
-- [`write_intensive.yaml`](write_intensive.yaml), [`read_intensive.yaml`](read_intensive.yaml), [`read_only.yaml`](read_only.yaml), [`read_latest.yaml`](read_latest.yaml), and [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records with the same effect, and `has_locality: true` makes them adjacent (`hot_keys` of the config files).
-- [`construct.yaml`](construct.yaml) and [`destruct.yaml`](destruct.yaml): construct and destruct workloads of [`construct.yaml`](../construct.yaml), where `index_size` is the number of keys to be inserted or deleted (`dataset.num`).
-- [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
+- [`write_intensive.yaml`](write_intensive.yaml) to [`read_latest.yaml`](read_latest.yaml): workloads of [`basic.yaml`](../basic.yaml), whose overridden fields are marked by comments.
 
 ## Datasets
 
@@ -136,11 +115,11 @@ The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which load
 ./build/release/save_dataset --seed 1 bin/template/dataset/uniform_src.yaml dataset/uniform_uint64.b2f
 ```
 
-The dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` and `scan_latest` can insert keys.
+The dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` can insert keys.
 
 ## Output CSV Files
 
-Each row consists of `datetime` (the local date and time when each run starts, also output in the progress), the workload parameters, `impl`, CLI options, and `cpus` (the number of logical CPUs available in measurement) in lexicographical order of their names, and the following columns output by `run_bench` (e.g., `datetime,affinity,cpus,duration,impl,index_size,num_thread,page_size,query,skew,use_bulkload,write_ratio,metric,op,stat,value`). The order does not depend on config files, so that results of config files with the same parameters and options can be added to one CSV file with `--append`. Options that do not affect performance (`mem_usage`, `memory_timeline`, `target_latency`, `timeline_interval`, and `timeout`) and those omitted by `null` are not output as columns.
+Each row consists of `datetime` (the local date and time when each run starts, also output in the progress), the workload parameters, `impl`, CLI options, and `cpus` (the number of logical CPUs available in measurement) in lexicographical order of their names, and the following columns output by `run_bench` (e.g., `datetime,affinity,cpus,duration,impl,index_size,num_thread,page_size,skew,use_bulkload,write_ratio,metric,op,stat,value`). The order does not depend on config files, so that results of config files with the same parameters and options can be added to one CSV file with `--append`. Options that do not affect performance (`mem_usage`, `target_latency`, `timeline_interval`, and `timeout`) and those omitted by `null` are not output as columns.
 
 | `metric`     | `op`                                    | `stat`                     | `value`        |
 | ------------ | --------------------------------------- | -------------------------- | -------------- |

@@ -16,87 +16,32 @@ figures:
   #-----------------------------------------------------------------------------
   # throughput over time
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/{workload}/throughput
+  - output: ../out/fig/timeline/{hot_keys}/throughput_write{write_ratio}
     y: throughput
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
-  - output: ../out/fig/timeline/{hot_keys}/{workload}/throughput_{op}
+      write_ratio: [0.05, 0.5]
+  - output: ../out/fig/timeline/{hot_keys}/throughput_{op}_write{write_ratio}
     y: throughput:{op}
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive]
+      write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/read_latest/throughput_{op}
-    y: throughput:{op}
-    x: time
-    where:
-      workload: read_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Read, Insert]
-  - output: ../out/fig/timeline/{hot_keys}/scan_latest/throughput_{op}
-    y: throughput:{op}
-    x: time
-    where:
-      workload: scan_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
   # latency over time
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/{workload}/latency_p99_{op}
+  - output: ../out/fig/timeline/{hot_keys}/latency_p99_{op}_write{write_ratio}
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive]
+      write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/read_only/latency_p99_Read
-    y: latency:Read:0.99
-    yunit: us
-    logy: true
-    x: time
-    where:
-      workload: read_only
-    foreach:
-      hot_keys: [scattered, clustered]
-  - output: ../out/fig/timeline/{hot_keys}/read_latest/latency_p99_{op}
-    y: latency:{op}:0.99
-    yunit: us
-    logy: true
-    x: time
-    where:
-      workload: read_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Read, Insert]
-  - output: ../out/fig/timeline/{hot_keys}/scan_latest/latency_p99_{op}
-    y: latency:{op}:0.99
-    yunit: us
-    logy: true
-    x: time
-    where:
-      workload: scan_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Scan, Insert]
-
-  #-----------------------------------------------------------------------------
-  # memory usage over time (indexes without datasets)
-  #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/{workload}/memory
-    y: rss
-    x: time
-    foreach:
-      hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
 
   #-----------------------------------------------------------------------------
   # a legend shared among the figures
@@ -105,6 +50,5 @@ figures:
     y: throughput
     x: time
     where:
-      workload: write_intensive
-      hot_keys: scattered
+      write_ratio: 0.05
     legend_only: true
