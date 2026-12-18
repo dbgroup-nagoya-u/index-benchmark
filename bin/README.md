@@ -15,8 +15,8 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`plot.py`](plot.py): converts CSV files into SVG or PDF figures.
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
-    - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E.
+    - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads and skew parameters, each of which is varied in turn, for the ablation studies of lock protocols and the comparison of lock classes with X-InsDel (write ratios are fixed to 0.5).
+    - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E for the final versions of B<sup>+</sup>-trees and other indexes.
     - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval`.
     - [`page_size.yaml`](page_size.yaml): Zipf workloads of the B<sup>+</sup>-tree and the Bw-tree over page sizes and the number of threads (all the combinations).
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
@@ -29,6 +29,7 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`fig_page_size.yaml`](fig_page_size.yaml): figures of results by `page_size.yaml`, whose lines show page sizes of each competitor.
     - [`fig_construct.yaml`](fig_construct.yaml): figures of results by `construct.yaml`.
     - [`fig_stream.yaml`](fig_stream.yaml): figures of results by `stream.yaml`.
+    - [`fig_opt_lock.yaml`](fig_opt_lock.yaml): figures comparing lock protocols and lock classes of B<sup>+</sup>-trees by results of `zipf.yaml` and `ycsb.yaml`.
 - [`labels.yaml`](labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 
 ## Steps
@@ -99,14 +100,15 @@ Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`]
 ./bin/plot.py --config bin/fig_page_size.yaml
 ./bin/plot.py --config bin/fig_construct.yaml
 ./bin/plot.py --config bin/fig_stream.yaml
+./bin/plot.py --config bin/fig_opt_lock.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/zipf.csv -o throughput \
-  -y throughput -x num_thread --where query=read write_ratio=0.05 skew=1.0
+  -y throughput -x num_thread --where query=read write_ratio=0.5 skew=1.0
 
-# output a figure of throughput over skew parameters with as many threads as CPUs
+# output a figure of throughput over skew parameters with 7/8 of CPUs as threads
 ./bin/plot.py bin/out/zipf.csv -o throughput_skew \
-  -y throughput -x skew --where query=read write_ratio=0.05 'num_thread=$cpus'
+  -y throughput -x skew --where query=read write_ratio=0.5 'num_thread=$cpus*7/8'
 
 # output a figure of throughput over time until the first worker finished
 ./bin/plot.py bin/out/timeline.csv -o throughput_time \

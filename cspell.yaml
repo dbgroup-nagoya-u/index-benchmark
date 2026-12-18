@@ -27,7 +27,6 @@ overrides:
       - kvtimestamp
       - lcdf
       - mrcu
-      - OMCS
       - tsurugi
 words:
   - absl
@@ -39,6 +38,7 @@ words:
   - chrono
   - clocksource
   - constexpr
+  - COPYONLY
   - cpuid
   - cpus
   - ctest
@@ -54,6 +54,7 @@ words:
   - helpfull
   - helpshort
   - imdb
+  - insdel
   - libglog
   - libgoogle
   - libzstd
@@ -63,7 +64,9 @@ words:
   - masstree
   - mimalloc
   - numactl
+  - OMCS
   - oneapi
+  - OptiQL
   - pyproject
   - pyyaml
   - rdtscp
