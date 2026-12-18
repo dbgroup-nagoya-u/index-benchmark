@@ -109,9 +109,9 @@ Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`
 ./bin/plot.py bin/out/raw/zipf.csv -o throughput \
   -y throughput -x num_thread --where query=read write_ratio=0.5 skew=1.0
 
-# output a figure of throughput over skew parameters with 7/8 of CPUs as threads
+# output a figure of throughput over skew parameters with a half of CPUs as threads
 ./bin/plot.py bin/out/raw/zipf.csv -o throughput_skew \
-  -y throughput -x skew --where query=read write_ratio=0.5 'num_thread=$cpus*7/8'
+  -y throughput -x skew --where query=read write_ratio=0.5 'num_thread=$cpus/2'
 
 # output a figure of throughput over time until the first worker finished
 ./bin/plot.py bin/out/raw/timeline.csv -o throughput_time \
