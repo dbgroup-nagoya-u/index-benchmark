@@ -6,9 +6,11 @@ Fix SALI (the `sali` branch of https://github.com/cds-ruc/IndexRepo) for benchma
 - addG/freeForEpochG: serialize accesses to the global free lists, which
   concurrent rebuilds modify
 - bulk_load: fill vectors instead of writing beyond their sizes
+- scan_batch: add forward scans that read slots of nodes in order with a stack
+  and restart from the root with the last copied key if a validation fails
 
 diff --git a/src/core/sali.h b/src/core/sali.h
-index 75dd952..da39acf 100644
+index 75dd952..0e307fa 100644
 --- a/src/core/sali.h
 +++ b/src/core/sali.h
 @@ -20,6 +20,7 @@
@@ -104,7 +106,75 @@ index 75dd952..da39acf 100644
  
            node->items[pos].comp.data.value = value;
  
-@@ -3073,6 +3090,10 @@ private:
+@@ -885,6 +902,67 @@ public:
+       return range_core_len<false>(results, 0, root, lower, len);
+     }
+ 
++    // Copy at most `len` records whose keys are larger than `lower` (or equal to
++    // it if `closed`) into `results` in ascending order, and return the number of
++    // copied records. This reads the slots of nodes in order with a stack of
++    // nodes, and validates the version of each slot. If a validation fails, this
++    // restarts from the root with the last copied key as an open interval.
++    int scan_batch(std::pair<T, P> *results, T lower, bool closed, int len) {
++      EpochGuard guard(this);
++      constexpr int MAX_DEPTH = 512;
++      std::pair<Node *, int> stack[MAX_DEPTH];
++      int cnt = 0;
++      int restartCount = 0;
++      restart:
++      if (restartCount++)
++        yield(restartCount);
++
++      // slots before the predicted position only have smaller keys
++      auto start_pos = [&](Node *node) {
++        int pos = PREDICT_POS(node, lower);
++        if (node->last_adjust_type == 3) { // compressed nodes bound prediction errors
++          pos = std::max(0, pos - compress_epsilon - 1);
++        }
++        return pos;
++      };
++      int depth = 0;
++      Node *root_node = root;
++      stack[depth++] = {root_node, start_pos(root_node)};
++      while (depth > 0 && cnt < len) {
++        auto &[node, pos] = stack[depth - 1];
++        if (pos >= node->num_items) {
++          --depth; // return to the parent node
++          continue;
++        }
++
++        Item &item = node->items[pos++];
++        bool needRestart = false;
++        uint64_t versionItem = item.readLockOrRestart(needRestart);
++        if (needRestart)
++          goto restart;
++        if (item.entry_type == 2) { // 2 means data
++          T key = item.comp.data.key;
++          P value = item.comp.data.value;
++          item.readUnlockOrRestart(versionItem, needRestart);
++          if (needRestart)
++            goto restart;
++          if (key > lower || (closed && key == lower)) {
++            results[cnt++] = {key, value};
++            lower = key;
++            closed = false;
++          }
++        } else if (item.entry_type == 1) { // 1 means child
++          Node *child = item.comp.child;
++          item.readUnlockOrRestart(versionItem, needRestart);
++          if (needRestart)
++            goto restart;
++          RT_ASSERT(depth < MAX_DEPTH);
++          stack[depth++] = {child, start_pos(child)};
++        }
++      }
++      return cnt;
++    }
++
+     size_t total_size() const {
+       std::stack < Node * > s;
+       s.push(root);
+@@ -3073,6 +3151,10 @@ private:
            if (needRestart) {
              goto restart;
            }

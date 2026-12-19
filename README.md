@@ -85,6 +85,7 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
     - `INDEX_BENCH_ALEX_OLC_LOOKUP_STATS`: count lookups per data node for the cost model if `ON` (default: `ON`). If `OFF`, lookups do not update the statistics, but the cost model regards data nodes as write-only ones.
 - `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `OFF`).
     - It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.
+    - The patch also adds forward scans, because `range_query_len` of SALI does not use concurrency control. Backward scans are not supported.
 
 ##### Adding Benchmarking Targets
 

@@ -16,7 +16,7 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads of reads and updates over the number of threads, write ratios, skew parameters, and key distributions of datasets, each of which is varied in turn, for both scattered popular keys as YCSB (`hot_keys=scattered`) and clustered ones in adjacent leaf nodes (`hot_keys=clustered`).
-    - [`basic.yaml`](basic.yaml): the read-latest workload for each key distribution of datasets (A to C are covered by `zipf.yaml`, and E is excluded because SALI does not support scans under concurrent writes).
+    - [`basic.yaml`](basic.yaml): the read-latest workload for each key distribution of datasets (A to C are covered by `zipf.yaml`).
     - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval` for both scattered and clustered popular keys.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
