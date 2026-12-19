@@ -15,52 +15,77 @@ figures:
   #-----------------------------------------------------------------------------
   # throughput over time
   #-----------------------------------------------------------------------------
-  - output: out/fig/timeline/throughput_{query}_write{write_ratio}
+  - output: out/fig/timeline/throughput_{workload}
     y: throughput
     x: time
     foreach:
-      query: [read, scan]
-      write_ratio: [0.05, 0.5]
-  - output: out/fig/timeline/throughput_read_{op}_write{write_ratio}
+      workload: [a, b, c, d, e]
+  - output: out/fig/timeline/throughput_{op}_{workload}
     y: throughput:{op}
     x: time
-    where:
-      query: read
     foreach:
-      write_ratio: [0.05, 0.5]
+      workload: [a, b]
       op: [Read, Update]
-  - output: out/fig/timeline/throughput_scan_{op}_write{write_ratio}
+  - output: out/fig/timeline/throughput_{op}_d
     y: throughput:{op}
     x: time
     where:
-      query: scan
+      workload: d
     foreach:
-      write_ratio: [0.05, 0.5]
-      op: [Scan, Update]
+      op: [Read, Insert]
+  - output: out/fig/timeline/throughput_{op}_e
+    y: throughput:{op}
+    x: time
+    where:
+      workload: e
+    foreach:
+      op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
   # latency over time
   #-----------------------------------------------------------------------------
-  - output: out/fig/timeline/latency_p99_read_{op}_write{write_ratio}
+  - output: out/fig/timeline/latency_p99_{op}_{workload}
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
-    where:
-      query: read
     foreach:
-      write_ratio: [0.05, 0.5]
+      workload: [a, b]
       op: [Read, Update]
-  - output: out/fig/timeline/latency_p99_scan_{op}_write{write_ratio}
+  - output: out/fig/timeline/latency_p99_Read_c
+    y: latency:Read:0.99
+    yunit: us
+    logy: true
+    x: time
+    where:
+      workload: c
+  - output: out/fig/timeline/latency_p99_{op}_d
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
     where:
-      query: scan
+      workload: d
     foreach:
-      write_ratio: [0.05, 0.5]
-      op: [Scan, Update]
+      op: [Read, Insert]
+  - output: out/fig/timeline/latency_p99_{op}_e
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true
+    x: time
+    where:
+      workload: e
+    foreach:
+      op: [Scan, Insert]
+
+  #-----------------------------------------------------------------------------
+  # memory usage over time (indexes without datasets)
+  #-----------------------------------------------------------------------------
+  - output: out/fig/timeline/memory_{workload}
+    y: rss
+    x: time
+    foreach:
+      workload: [a, b, c, d, e]
 
   #-----------------------------------------------------------------------------
   # a legend shared among the figures
@@ -69,6 +94,5 @@ figures:
     y: throughput
     x: time
     where:
-      query: read
-      write_ratio: 0.05
+      workload: a
     legend_only: true

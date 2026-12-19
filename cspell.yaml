@@ -62,6 +62,7 @@ words:
   - malloc
   - masstree
   - mimalloc
+  - nouse
   - numactl
   - oneapi
   - pyproject

@@ -79,7 +79,7 @@ set(CPP_BENCH_BUILD_ABSL_FLAGS ON)
 FetchContent_Declare(
   cpp-benchmark
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-benchmark"
-  GIT_TAG "5ed83a6a491e04db63f92cc52ac566fd15d0de80" # v2.12.0
+  GIT_TAG "43b52da1fa19065b905730da862d7f10c10f24e3" # develop (after v2.12.0)
 )
 FetchContent_MakeAvailable(cpp-benchmark)
 
@@ -106,6 +106,7 @@ endif()
 
 # define as library
 add_library(${PROJECT_NAME} STATIC
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/memory.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/key_distribution.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/key_space.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/workload/operation_selector.cpp"
@@ -133,6 +134,9 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
   INDEX_BENCH_PAGE_SIZE=${INDEX_BENCH_PAGE_SIZE}
   $<$<BOOL:${INDEX_BENCH_USE_RDTSCP}>:INDEX_BENCH_USE_RDTSCP>
   $<$<BOOL:${INDEX_BENCH_USE_BLOSC2}>:INDEX_BENCH_USE_BLOSC2>
+)
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+  $<$<BOOL:${INDEX_BENCH_USE_MIMALLOC}>:INDEX_BENCH_USE_MIMALLOC>
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include"

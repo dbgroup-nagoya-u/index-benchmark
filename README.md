@@ -115,12 +115,13 @@ For example, if you want to measure Bw-tree's throughput in the YCSB-C workload 
 ./build/release/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
 ```
 
-We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags), which is fetched with [cpp-benchmark](https://github.com/dbgroup-nagoya-u/cpp-benchmark) during the build. The common options of benchmarks (`--num_thread`, `--timeout`, `--seed`, `--affinity`, `--timeline_interval`, `--target_latency`, and `--csv`) are those of cpp-benchmark. Note the following points:
+We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags), which is fetched with [cpp-benchmark](https://github.com/dbgroup-nagoya-u/cpp-benchmark) during the build. The common options of benchmarks (`--num_thread`, `--timeout`, `--seed`, `--affinity`, `--timeline_interval`, `--target_latency`, `--memory_timeline`, and `--csv`) are those of cpp-benchmark. Note the following points:
 
 - `--num_thread` and `--num_init_thread` use half of logical cores by default.
 - `--affinity` pins both worker threads and threads inserting initial data (threads of bulkloading are managed by each index).
 - `--use_bulkload` builds initial indexes by bulkloading if competitors support it (default: `true`); `--nouse_bulkload` inserts initial records one by one instead.
 - `--timeout` and `--timeline_interval` require units (e.g., `600s`, `10m`, or `1h`); `--timeout` is one hour by default.
+- `--memory_timeline` outputs memory usage for each interval of `--timeline_interval`, which excludes memory used before constructing indexes (e.g., datasets). It disables transparent huge pages of the process, because the RSS grows in units of huge pages and hides memory allocated during measurement, and thus performance may differ from runs without it.
 
 Workload YAML files (e.g., [`workload/ycsb_c.yaml`](workload/ycsb_c.yaml)) specify operations, datasets, and initial records of benchmarks. See [`workload/README.md`](workload/README.md) for their settings and datasets.
 

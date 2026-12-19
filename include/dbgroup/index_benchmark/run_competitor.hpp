@@ -32,6 +32,7 @@
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/index.hpp"
+#include "dbgroup/index_benchmark/memory.hpp"
 #include "dbgroup/index_benchmark/runner.hpp"
 
 namespace dbgroup
@@ -86,12 +87,21 @@ RunCompetitor(  //
     return false;
   }
 
+  // read memory usage before construction to exclude datasets from memory timelines, and
+  // release memory freed in construction (e.g., buffers for bulkloading) before measurement
+  if (benchmark::flags::OutputsMemoryTimeline()) {
+    ReleaseFreeMemory();
+  }
+  const auto memory_baseline = benchmark::flags::ReadMemoryBaseline();
   Index_t index{config.page_size};
   index.Construct(op_engine, config.init_thread_num, config.use_bulkload,
                   benchmark::flags::GetAffinityPolicy());
+  if (memory_baseline) {
+    ReleaseFreeMemory();
+  }
 
   Builder builder{index, target_name, op_engine};
-  benchmark::flags::ApplyFlags(builder);
+  benchmark::flags::ApplyFlags(builder, memory_baseline);
   builder.SetWarmUpPhaseNum(op_engine.GetWarmUpPhaseNum());
   if (config.mem_usage) {
     if (Index_t::CanReportMemoryUsage()) {

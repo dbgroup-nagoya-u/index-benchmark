@@ -17,7 +17,7 @@ This directory has scripts to measure performance over parameters and to plot th
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
     - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E.
-    - [`timeline.yaml`](timeline.yaml): Zipf workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval`.
+    - [`timeline.yaml`](timeline.yaml): YCSB workloads A to E over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`page_size.yaml`](page_size.yaml): Zipf workloads of the B<sup>+</sup>-tree and the Bw-tree over page sizes and the number of threads (all the combinations).
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads and write ratios, which write current timestamps as keys like time-series data and scan the latest records.
@@ -74,7 +74,7 @@ mkdir -p bin/out
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
 - If a run fails, the script reports it and continues the others, and finally exits with an error.
 - An existing CSV file is not overwritten. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--vary skew -o bin/out/zipf.csv --append` to measure performance over skew parameters again).
-- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput and latency in each interval (e.g., `ThroughputTimeline` rows), which `zipf.yaml` does not need.
+- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput, latency, and memory usage in each interval (e.g., `ThroughputTimeline` and `MemoryTimeline` rows), which `ycsb.yaml` does not need.
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
@@ -110,7 +110,11 @@ Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`]
 
 # output a figure of throughput over time until the first worker finished
 ./bin/plot.py bin/out/timeline.csv -o throughput_time \
-  -y throughput -x time --trim-tail --where query=read write_ratio=0.05
+  -y throughput -x time --trim-tail --where workload=a
+
+# output a figure of memory usage over time
+./bin/plot.py bin/out/timeline.csv -o memory_time \
+  -y rss -x time --trim-tail --where workload=d
 ```
 
-Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). Results of `timeline.yaml` are drawn over time by `-x time`, where `QUANTILE` is one of those in its `target_latency`. See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.
+Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). Results of `timeline.yaml` are drawn over time by `-x time`, where `QUANTILE` is one of those in its `target_latency`, and `rss` draws memory usage of indexes (the resident set size without that before constructing indexes, such as datasets). See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.

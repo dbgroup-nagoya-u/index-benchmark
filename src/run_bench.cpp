@@ -37,6 +37,7 @@
 // local sources
 #include "dbgroup/index_benchmark/common.hpp"
 #include "dbgroup/index_benchmark/competitors.hpp"
+#include "dbgroup/index_benchmark/memory.hpp"
 #include "dbgroup/index_benchmark/runner.hpp"
 #include "dbgroup/index_benchmark/workload/construct_destruct_workload.hpp"
 #include "dbgroup/index_benchmark/workload/key_space.hpp"
@@ -210,6 +211,10 @@ main(  //
   absl::SetProgramUsageMessage("Measure throughput/latency of thread-safe indexes.\n" + usage);
   dbgroup::benchmark::flags::AddFlagsToHelp();
   const auto& args = absl::ParseCommandLine(argc, argv);
+  dbgroup::benchmark::flags::ValidateFlags();
+  if (dbgroup::benchmark::flags::OutputsMemoryTimeline()) {
+    dbgroup::index_bench::DisableHugePages();
+  }
   if (absl::GetFlag(FLAGS_list_competitors)) {
     for (const auto& name : dbgroup::index_bench::GetCompetitorNames()) {
       std::cout << name << "\n";
