@@ -99,9 +99,9 @@ class ALEXOLCWrapper
  * @tparam Key A class of keys.
  * @tparam Payload A class of payloads.
  * @tparam Comp A comparator class for keys (unused).
- * @warning ALEX-OLC does not work without bulkloading enough records: inserting
- * records into an empty or a small index (e.g., 1,000 records) spins forever or
- * loses some of the records. Use workloads that bulkload initial records.
+ * @note The original ALEX-OLC does not work without bulkloading enough records:
+ * inserting records into an empty or a small index spins forever or loses some
+ * of the records. `alex_olc.patch` fixes this and its concurrency control.
  * @note As in the original ALEX, each lookup increments a statistic counter of
  * its data node (`num_lookups_`) for the cost model, which causes contention on
  * the data node among threads. This limits the scalability of read-heavy

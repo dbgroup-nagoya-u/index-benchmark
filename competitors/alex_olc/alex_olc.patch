@@ -1,0 +1,761 @@
+Fix structural modifications and data node iterators of ALEX-OLC (the `alexolc` branch of https://github.com/cds-ruc/IndexRepo) for benchmarks.
+
+- expand_root: fill new child pointers before publishing them, because lookups
+  traverse the root node without locks and otherwise read uninitialized
+  pointers, and do not free the pointers that lookups may still read
+- expand_root: set the key ranges of new data nodes, without which a split
+  moves all the keys to its right node and lookups cannot find them
+- expand_root: partition the keys of the outermost data node by the
+  predictions of the new root node, so that lookups reach the moved keys even
+  if they lie on a boundary, and use the positions of the model as the key
+  ranges of the new data nodes (between the boundary keys and their previous
+  keys) instead of rounding them to keys or clamping them to the key domain,
+  because splits divide the ranges by the middle, which must match the
+  buckets of the parent
+- expand_root: lock the outermost data node and the model nodes on the path to
+  it, and replace them with new nodes instead of modifying them, because
+  concurrent inserts and splits otherwise modify the same nodes (e.g., a split
+  of the outermost node cannot find its parent after an expansion and spins
+  forever, or an insert from the old root node puts a key into a wrong node)
+- expand_root: always create a new root node instead of expanding the current
+  one in place, which breaks the local depths of its children (they are
+  relative to the number of pointers of the parent) and makes splits overwrite
+  pointers to wrong nodes
+- insert: check the key domain again after locking the superroot node, which
+  a concurrent expansion may have expanded, because the expansion factor
+  underflows otherwise (e.g., with unsigned keys)
+- insert/erase: update the root node when a resize replaces the root data
+  node, without which every insert into an empty index after the first one
+  retries forever on the old (locked) root node
+- insert: set the key range of the root data node by its keys before splitting
+  it, as bulk loading does, because an index built by inserts has no range
+- should_expand_right/left: avoid division by zero in an index built by
+  inserts, which has never resized its key domain
+- splits: keep the key ranges that partitioned the keys of new data nodes
+  instead of recomputing them by the parent model, whose rounding errors
+  otherwise put boundary keys out of the ranges of their nodes
+- splits: use the bucket of the traversal path, which may be corrected to an
+  adjacent leaf, instead of predicting it again, which otherwise overwrites
+  the pointers to the adjacent leaf
+- get_leaf/lock_parent_node: scale the tolerance of corrections also by the
+  intercept of a model, which grows with root expansions to the left and
+  dominates the rounding errors of predictions of small buckets
+- lock_and_correct_traversal_path: rebind a pointer instead of assigning to a
+  reference after `pop_back`, which otherwise leaves the traversal path
+  uncorrected, and descend into a subtree of an adjacent bucket to find an
+  adjacent leaf
+- Iterator: do not read beyond the bitmap when starting from the end of a data
+  node (e.g., when a split moves no keys to its right node)
+
+diff --git a/src/alex.h b/src/alex.h
+index 092bfe7..fb8f5f4 100644
+--- a/src/alex.h
++++ b/src/alex.h
+@@ -632,8 +632,12 @@ public:
+         // So we don't need to use std::round or std::lround.
+         int bucketID_prediction_rounded =
+             static_cast<int>(bucketID_prediction + 0.5);
++        // Scale the tolerance also by the intercept, which grows with root
++        // expansions to the left and dominates the rounding errors of
++        // predictions of small buckets.
+         double tolerance =
+-            10 * std::numeric_limits<double>::epsilon() * bucketID_prediction;
++            10 * std::numeric_limits<double>::epsilon() *
++            (bucketID_prediction + 2 * std::abs(node->model_.b_));
+         // https://stackoverflow.com/questions/17333/what-is-the-most-effective-way-for-float-and-double-comparison
+         if (std::abs(bucketID_prediction - bucketID_prediction_rounded) <=
+             tolerance) {
+@@ -1483,25 +1487,26 @@ public:
+       bool write_lock = false) const {
+     // Note that the target child node should be changed
+     if (left) {
+-      TraversalNode &tn = traversal_path.back();
+-      model_node_type *parent = tn.node;
++      // Use a pointer, which can be rebound after `pop_back`
++      TraversalNode *tn = &traversal_path.back();
++      model_node_type *parent = tn->node;
+       int repeats =
+           1 << (log_2_round_down(parent->num_children_) - leaf->local_depth_);
+       // First bucket whose pointer is to leaf
+-      int start_bucketID = tn.bucketID - (tn.bucketID % repeats);
++      int start_bucketID = tn->bucketID - (tn->bucketID % repeats);
+       if (start_bucketID == 0) {
+         // Traverse back up the traversal path to make correction
+         while (start_bucketID == 0) {
+           traversal_path.pop_back();
+           int local_depth = parent->local_depth_;
+-          tn = traversal_path.back();
+-          parent = tn.node;
++          tn = &traversal_path.back();
++          parent = tn->node;
+           repeats =
+               1 << (log_2_round_down(parent->num_children_) - local_depth);
+-          start_bucketID = tn.bucketID - (tn.bucketID % repeats);
++          start_bucketID = tn->bucketID - (tn->bucketID % repeats);
+         }
+         int correct_bucketID = start_bucketID - 1;
+-        tn.bucketID = correct_bucketID;
++        tn->bucketID = correct_bucketID;
+         AlexNode<T, P> *cur = parent->children_[correct_bucketID];
+         while (!cur->is_leaf_) {
+           auto node = static_cast<model_node_type *>(cur);
+@@ -1510,28 +1515,36 @@ public:
+         }
+         assert(cur == leaf->prev_leaf_);
+       } else {
+-        tn.bucketID = start_bucketID - 1;
++        tn->bucketID = start_bucketID - 1;
++        // The previous leaf may be in a subtree of the previous bucket
++        AlexNode<T, P> *cur = parent->children_[tn->bucketID];
++        while (!cur->is_leaf_) {
++          auto node = static_cast<model_node_type *>(cur);
++          traversal_path.push_back({node, node->num_children_ - 1});
++          cur = node->children_[node->num_children_ - 1];
++        }
+       }
+     } else {
+-      TraversalNode &tn = traversal_path.back();
+-      model_node_type *parent = tn.node;
++      // Use a pointer, which can be rebound after `pop_back`
++      TraversalNode *tn = &traversal_path.back();
++      model_node_type *parent = tn->node;
+       int repeats =
+           1 << (log_2_round_down(parent->num_children_) - leaf->local_depth_);
+       // First bucket whose pointer is not to leaf
+-      int end_bucketID = tn.bucketID - (tn.bucketID % repeats) + repeats;
++      int end_bucketID = tn->bucketID - (tn->bucketID % repeats) + repeats;
+       if (end_bucketID == parent->num_children_) {
+         // Traverse back up the traversal path to make correction
+         while (end_bucketID == parent->num_children_) {
+           traversal_path.pop_back();
+           int local_depth = parent->local_depth_;
+-          tn = traversal_path.back();
+-          parent = tn.node;
++          tn = &traversal_path.back();
++          parent = tn->node;
+           repeats =
+               1 << (log_2_round_down(parent->num_children_) - local_depth);
+-          end_bucketID = tn.bucketID - (tn.bucketID % repeats) + repeats;
++          end_bucketID = tn->bucketID - (tn->bucketID % repeats) + repeats;
+         }
+         int correct_bucketID = end_bucketID;
+-        tn.bucketID = correct_bucketID;
++        tn->bucketID = correct_bucketID;
+         AlexNode<T, P> *cur = parent->children_[correct_bucketID];
+         while (!cur->is_leaf_) {
+           auto node = static_cast<model_node_type *>(cur);
+@@ -1540,7 +1553,14 @@ public:
+         }
+         assert(cur == leaf->next_leaf_);
+       } else {
+-        tn.bucketID = end_bucketID;
++        tn->bucketID = end_bucketID;
++        // The next leaf may be in a subtree of the next bucket
++        AlexNode<T, P> *cur = parent->children_[tn->bucketID];
++        while (!cur->is_leaf_) {
++          auto node = static_cast<model_node_type *>(cur);
++          traversal_path.push_back({node, 0});
++          cur = node->children_[0];
++        }
+       }
+     }
+ 
+@@ -1656,8 +1676,10 @@ public:
+         // So we don't need to use std::round or std::lround.
+         int bucketID_prediction_rounded =
+             static_cast<int>(bucketID_prediction + 0.5);
++        // Use the same tolerance as `get_leaf`.
+         double tolerance =
+-            10 * std::numeric_limits<double>::epsilon() * bucketID_prediction;
++            10 * std::numeric_limits<double>::epsilon() *
++            (bucketID_prediction + 2 * std::abs(node->model_.b_));
+         // https://stackoverflow.com/questions/17333/what-is-the-most-effective-way-for-float-and-double-comparison
+         if (std::abs(bucketID_prediction - bucketID_prediction_rounded) <=
+             tolerance) {
+@@ -1762,7 +1784,9 @@ public:
+       istats_.num_keys_above_key_domain++;
+       if (should_expand_right()) {
+         if (superroot_->try_get_write_lock()) {
+-          if (should_expand_right()) {
++          // Check the key domain again, which a concurrent expansion may have
++          // expanded, because the expansion factor underflows otherwise.
++          if (key > istats_.key_domain_max_ && should_expand_right()) {
+             expand_root(key, false); // expand to the right
+           }
+           superroot_->release_write_lock();
+@@ -1772,7 +1796,9 @@ public:
+       istats_.num_keys_below_key_domain++;
+       if (should_expand_left()) {
+         if (superroot_->try_get_write_lock()) {
+-          if (should_expand_left()) {
++          // Check the key domain again, which a concurrent expansion may have
++          // expanded, because the expansion factor underflows otherwise.
++          if (key < istats_.key_domain_min_ && should_expand_left()) {
+             expand_root(key, true); // expand to the left
+           }
+           superroot_->release_write_lock();
+@@ -1829,6 +1855,11 @@ public:
+         for (int i = start_bucketID; i < end_bucketID; i++) {
+           parent->children_[i] = node;
+         }
++        // Update the root node if it is replaced (e.g., in an empty index).
++        if (parent == superroot_) {
++          root_node_ = node;
++          update_superroot_pointer();
++        }
+ 
+         // 4. Link to sibling node (Need redo upon reocvery)
+         link_resizing_data_nodes(leaf, node);
+@@ -1842,6 +1873,13 @@ public:
+         return true;
+       }
+ 
++      // The root data node of an index built by inserts has no key range,
++      // which splits require, so set it by its keys as bulk loading does.
++      if (leaf == root_node_) {
++        leaf->min_limit_ = static_cast<double>(leaf->first_key());
++        leaf->max_limit_ = static_cast<double>(leaf->last_key());
++      }
++
+       std::vector<fanout_tree::FTNode> used_fanout_tree_nodes;
+       int fanout_tree_depth = 1;
+       if (experimental_params_.splitting_policy_method == 0 || fail >= 2) {
+@@ -1898,6 +1936,11 @@ public:
+         for (int i = start_bucketID; i < end_bucketID; i++) {
+           parent->children_[i] = node;
+         }
++        // Update the root node if it is replaced (e.g., in an empty index).
++        if (parent == superroot_) {
++          root_node_ = node;
++          update_superroot_pointer();
++        }
+ 
+         // 4. Link to sibling node (Need redo upon reocvery)
+         link_resizing_data_nodes(leaf, node);
+@@ -2052,9 +2095,9 @@ public:
+     if (parent == superroot_) {
+       update_superroot_key_domain();
+     }
+-    int bucketID = parent->model_.predict(key);
+-    bucketID =
+-        std::min<int>(std::max<int>(bucketID, 0), parent->num_children_ - 1);
++    // Use the bucket of the traversal path, which may be corrected to an
++    // adjacent leaf, instead of predicting it again
++    int bucketID = traversal_path.back().bucketID;
+ 
+     int fanout = 1 << fanout_tree_depth;
+     int leaf_duplication =
+@@ -2085,11 +2128,8 @@ public:
+         right_leaf->level_ = static_cast<short>(new_node->level_ + 1);
+         left_leaf->local_depth_ = 1;
+         right_leaf->local_depth_ = 1;
+-        left_leaf->min_limit_ = (0 - new_node->model_.b_) / new_node->model_.a_;
+-        left_leaf->max_limit_ = (1 - new_node->model_.b_) / new_node->model_.a_;
+-        right_leaf->min_limit_ = left_leaf->max_limit_;
+-        right_leaf->max_limit_ =
+-            (2 - new_node->model_.b_) / new_node->model_.a_;
++        // Keep the key ranges that partitioned the keys, which may differ from
++        // those computed by the parent model by rounding errors.
+         new_node->children_[0] = left_leaf;
+         new_node->children_[1] = right_leaf;
+       } else {
+@@ -2103,11 +2143,10 @@ public:
+           child_node->local_depth_ = tree_node.level;
+           int child_node_repeats =
+               1 << (fanout_tree_depth - child_node->local_depth_);
+-          child_node->min_limit_ =
+-              (cur - new_node->model_.b_) / new_node->model_.a_;
+-          child_node->max_limit_ =
+-              (cur + child_node_repeats - new_node->model_.b_) /
+-              new_node->model_.a_;
++          // Keep the key ranges that partitioned the keys, which may differ
++          // from those computed by the parent model by rounding errors.
++          child_node->min_limit_ = tree_node.left_limit;
++          child_node->max_limit_ = tree_node.right_limit;
+           for (int i = cur; i < cur + child_node_repeats; ++i) {
+             new_node->children_[i] = child_node;
+           }
+@@ -2220,13 +2259,8 @@ public:
+         right_leaf->local_depth_ = leaf->local_depth_ + 1;
+         left_leaf->level_ = static_cast<short>(parent->level_ + 1);
+         right_leaf->level_ = static_cast<short>(parent->level_ + 1);
+-        left_leaf->min_limit_ =
+-            (start_bucketID - parent->model_.b_) / parent->model_.a_;
+-        left_leaf->max_limit_ =
+-            (mid_bucketID - parent->model_.b_) / parent->model_.a_;
+-        right_leaf->min_limit_ = left_leaf->max_limit_;
+-        right_leaf->max_limit_ =
+-            (end_bucketID - parent->model_.b_) / parent->model_.a_;
++        // Keep the key ranges that partitioned the keys, which may differ from
++        // those computed by the parent model by rounding errors.
+ 
+         for (int i = start_bucketID; i < mid_bucketID; i++) {
+           parent->children_[i] = left_leaf;
+@@ -2249,11 +2283,10 @@ public:
+           child_node->local_depth_ = leaf->local_depth_ + tree_node.level;
+           int child_node_repeats = 1
+                                    << (global_depth - child_node->local_depth_);
+-          child_node->min_limit_ =
+-              (cur - parent->model_.b_) / parent->model_.a_;
+-          child_node->max_limit_ =
+-              (cur + child_node_repeats - parent->model_.b_) /
+-              parent->model_.a_;
++          // Keep the key ranges that partitioned the keys, which may differ
++          // from those computed by the parent model by rounding errors.
++          child_node->min_limit_ = tree_node.left_limit;
++          child_node->max_limit_ = tree_node.right_limit;
+           cur += child_node_repeats;
+           if (left_leaf == nullptr) {
+             left_leaf = child_node;
+@@ -2306,26 +2339,30 @@ private:
+   // (2) above some minimum threshold and the number is much more than we would
+   // expect from randomness alone.
+   bool should_expand_right() const {
++    // Avoid division by zero in an index built by inserts, which has never
++    // resized its key domain.
++    int num_keys_at_last_resize =
++        std::max(istats_.num_keys_at_last_right_domain_resize, 1);
+     return (!root_node_->is_leaf_ &&
+             ((istats_.num_keys_above_key_domain >= kMinOutOfDomainKeys &&
+               istats_.num_keys_above_key_domain >=
+                   kOutOfDomainToleranceFactor *
+-                      (stats_.num_keys /
+-                           istats_.num_keys_at_last_right_domain_resize -
+-                       1)) ||
++                      (stats_.num_keys / num_keys_at_last_resize - 1)) ||
+              istats_.num_keys_above_key_domain >= kMaxOutOfDomainKeys));
+   }
+ 
+   // Similar to should_expand_right, but for insertions to the left of the key
+   // domain.
+   bool should_expand_left() const {
++    // Avoid division by zero in an index built by inserts, which has never
++    // resized its key domain.
++    int num_keys_at_last_resize =
++        std::max(istats_.num_keys_at_last_left_domain_resize, 1);
+     return (!root_node_->is_leaf_ &&
+             ((istats_.num_keys_below_key_domain >= kMinOutOfDomainKeys &&
+               istats_.num_keys_below_key_domain >=
+                   kOutOfDomainToleranceFactor *
+-                      (stats_.num_keys /
+-                           istats_.num_keys_at_last_left_domain_resize -
+-                       1)) ||
++                      (stats_.num_keys / num_keys_at_last_resize - 1)) ||
+              istats_.num_keys_below_key_domain >= kMaxOutOfDomainKeys));
+   }
+ 
+@@ -2397,16 +2434,41 @@ stop_cost =
+     ::dbgroup::index_bench::NullOut() << "Expanding the root" << std::endl;
+     auto root = static_cast<model_node_type *>(root_node_);
+ 
++    // Lock the model nodes on the path to the outermost data node from the
++    // root node and then the outermost data node, which this function
++    // replaces. Concurrent inserts may hold these locks while waiting for
++    // each other, so give up the expansion without any changes if one of the
++    // locks is held, and retry it in a later insert.
++    std::vector<model_node_type *> path;
++    AlexNode<T, P> *cur = root;
++    while (!cur->is_leaf_) {
++      auto node = static_cast<model_node_type *>(cur);
++      if (!node->try_get_write_lock()) {
++        for (model_node_type *locked : path) {
++          locked->release_write_lock();
++        }
++        return;
++      }
++      path.push_back(node);
++      cur = node->children_[expand_left ? 0 : node->num_children_ - 1];
++    }
++    auto outermost_node = static_cast<data_node_type *>(cur);
++    if (!outermost_node->try_get_lock()) {
++      for (model_node_type *locked : path) {
++        locked->release_write_lock();
++      }
++      return;
++    }
++
+     // Find the new bounds of the key domain.
+     // Need to be careful to avoid overflows in the key type.
+     T domain_size = istats_.key_domain_max_ - istats_.key_domain_min_;
+     int expansion_factor;
+     T new_domain_min = istats_.key_domain_min_;
+     T new_domain_max = istats_.key_domain_max_;
+-    data_node_type *outermost_node;
+     if (expand_left) {
+-      auto key_difference = static_cast<double>(istats_.key_domain_min_ -
+-                                                std::min(key, get_min_key()));
++      auto key_difference = static_cast<double>(
++          istats_.key_domain_min_ - std::min(key, outermost_node->first_key()));
+       expansion_factor = pow_2_round_up(static_cast<int>(
+           std::ceil((key_difference + domain_size) / domain_size)));
+       // Check for overflow. To avoid overflow on signed types while doing
+@@ -2423,10 +2485,9 @@ stop_cost =
+       }
+       istats_.num_keys_at_last_left_domain_resize = stats_.num_keys;
+       istats_.num_keys_below_key_domain = 0;
+-      outermost_node = first_data_node();
+     } else {
+-      auto key_difference = static_cast<double>(std::max(key, get_max_key()) -
+-                                                istats_.key_domain_max_);
++      auto key_difference = static_cast<double>(
++          std::max(key, outermost_node->last_key()) - istats_.key_domain_max_);
+       expansion_factor = pow_2_round_up(static_cast<int>(
+           std::ceil((key_difference + domain_size) / domain_size)));
+       // Check for overflow. To avoid overflow on signed types while doing
+@@ -2443,73 +2504,48 @@ stop_cost =
+       }
+       istats_.num_keys_at_last_right_domain_resize = stats_.num_keys;
+       istats_.num_keys_above_key_domain = 0;
+-      outermost_node = last_data_node();
+     }
+     assert(expansion_factor > 1);
+ 
+-    // Modify the root node appropriately
++    // Create a new root node whose child is a copy of the current root node.
++    // Do not expand the current root node in place, which changes the local
++    // depths of its children because they are relative to the number of
++    // pointers of the parent. Concurrent splits and resizes copy the local
++    // depths without locking the parent, and then overwrite wrong pointers.
++    // Fill new child pointers before publishing them, because lookups traverse
++    // the root node without locks.
+     int new_nodes_start; // index of first pointer to a new node
+     int new_nodes_end;   // exclusive
+-    if (static_cast<size_t>(root->num_children_) * expansion_factor <=
+-        static_cast<size_t>(derived_params_.max_fanout)) {
+-      // Expand root node
+-      stats_.num_model_node_expansions++;
+-      stats_.num_model_node_expansion_pointers += root->num_children_;
+-
+-      int new_num_children = root->num_children_ * expansion_factor;
+-      auto new_children = new (pointer_allocator().allocate(new_num_children))
+-          AlexNode<T, P> *[new_num_children];
+-      int copy_start;
+-      if (expand_left) {
+-        copy_start = new_num_children - root->num_children_;
+-        new_nodes_start = 0;
+-        new_nodes_end = copy_start;
+-        root->model_.b_ += new_num_children - root->num_children_;
+-      } else {
+-        copy_start = 0;
+-        new_nodes_start = root->num_children_;
+-        new_nodes_end = new_num_children;
+-      }
+-      for (int i = 0; i < root->num_children_; i++) {
+-        new_children[copy_start + i] = root->children_[i];
+-      }
+-      pointer_allocator().deallocate(root->children_, root->num_children_);
+-      root->children_ = new_children;
+-      root->num_children_ = new_num_children;
++    auto new_root = new (model_node_allocator().allocate(1))
++        model_node_type(static_cast<short>(root->level_ - 1), allocator_);
++    new_root->model_.a_ = root->model_.a_ / root->num_children_;
++    new_root->model_.b_ = root->model_.b_ / root->num_children_;
++    if (expand_left) {
++      new_root->model_.b_ += expansion_factor - 1;
++    }
++    new_root->num_children_ = expansion_factor;
++    new_root->children_ = new (pointer_allocator().allocate(expansion_factor))
++        AlexNode<T, P> *[expansion_factor];
++    if (expand_left) {
++      new_nodes_start = 0;
+     } else {
+-      // Create new root node
+-      auto new_root = new (model_node_allocator().allocate(1))
+-          model_node_type(static_cast<short>(root->level_ - 1), allocator_);
+-      new_root->model_.a_ = root->model_.a_ / root->num_children_;
+-      new_root->model_.b_ = root->model_.b_ / root->num_children_;
+-      if (expand_left) {
+-        new_root->model_.b_ += expansion_factor - 1;
+-      }
+-      new_root->num_children_ = expansion_factor;
+-      new_root->children_ = new (pointer_allocator().allocate(expansion_factor))
+-          AlexNode<T, P> *[expansion_factor];
+-      if (expand_left) {
+-        new_root->children_[expansion_factor - 1] = root;
+-        new_nodes_start = 0;
+-      } else {
+-        new_root->children_[0] = root;
+-        new_nodes_start = 1;
+-      }
+-      new_nodes_end = new_nodes_start + expansion_factor - 1;
+-      root_node_ = new_root;
+-      update_superroot_pointer();
+-      root = new_root;
++      new_nodes_start = 1;
+     }
++    new_nodes_end = new_nodes_start + expansion_factor - 1;
++    AlexNode<T, P> **new_children = new_root->children_;
++    int new_num_children = new_root->num_children_;
++    const LinearModel<T> &new_model = new_root->model_;
++    auto new_node_level = static_cast<short>(new_root->level_ + 1);
+     // Determine if new nodes represent a range outside the key type's domain.
+     // This happens when we're preventing overflows.
+     int in_bounds_new_nodes_start = new_nodes_start;
+     int in_bounds_new_nodes_end = new_nodes_end;
+     if (expand_left) {
+       in_bounds_new_nodes_start =
+-          std::max(new_nodes_start, root->model_.predict(new_domain_min));
++          std::max(new_nodes_start, new_model.predict(new_domain_min));
+     } else {
+       in_bounds_new_nodes_end =
+-          std::min(new_nodes_end, root->model_.predict(new_domain_max) + 1);
++          std::min(new_nodes_end, new_model.predict(new_domain_max) + 1);
+     }
+ 
+     // Fill newly created child pointers of the root node with new data nodes.
+@@ -2517,16 +2553,69 @@ stop_cost =
+     // pointers, where n is the number of pointers to existing nodes.
+     // Requires reassigning some keys from the outermost pre-existing data node
+     // to the new data nodes.
+-    int n = root->num_children_ - (new_nodes_end - new_nodes_start);
+-    assert(root->num_children_ % n == 0);
++    int n = new_num_children - (new_nodes_end - new_nodes_start);
++    assert(new_num_children % n == 0);
+     // auto new_node_duplication_factor =
+     //     static_cast<uint8_t>(log_2_round_down(n));
+     int new_local_depth =
+-        log_2_round_down(root->num_children_) - log_2_round_down(n);
++        log_2_round_down(new_num_children) - log_2_round_down(n);
++    // Partition the keys of the outermost node and set the key ranges of the
++    // new nodes by the smallest key whose prediction of the new root model is
++    // at least a given position, so that they match the traversal of lookups.
++    auto boundary_key = [&](int pos) -> T {
++      constexpr T kMin = std::numeric_limits<T>::lowest();
++      constexpr T kMax = std::numeric_limits<T>::max();
++      double x = (pos - new_model.b_) / new_model.a_;
++      if (!(x > static_cast<double>(kMin))) {
++        return kMin;
++      }
++      if (!(x < static_cast<double>(kMax))) {
++        return kMax;
++      }
++      auto key = static_cast<T>(x);
++      if constexpr (std::is_integral_v<T>) {
++        while (key > kMin && new_model.predict_double(key - 1) >= pos) {
++          key--;
++        }
++        while (key < kMax && new_model.predict_double(key) < pos) {
++          key++;
++        }
++      }
++      return key;
++    };
++    // Use the position of the new root model itself as a key range, because
++    // splits of the new nodes divide their key ranges by the middle, which
++    // must match the buckets of their parent. Keep it between the boundary key
++    // and its previous key, so that it partitions keys in the same way.
++    auto boundary_limit = [&](int pos) -> double {
++      double x = (pos - new_model.b_) / new_model.a_;
++      if (!(x > static_cast<double>(std::numeric_limits<T>::lowest())) ||
++          !(x < static_cast<double>(std::numeric_limits<T>::max()))) {
++        return x;
++      }
++      if constexpr (std::is_integral_v<T>) {
++        T key = boundary_key(pos);
++        auto hi = static_cast<double>(key);
++        auto lo = std::nextafter(static_cast<double>(key - 1), hi);
++        if (lo <= hi) {
++          return std::clamp(x, lo, hi);
++        }
++        return hi;
++      }
++      return x;
++    };
++    int remaining_left = 0;
++    int remaining_right = outermost_node->data_capacity_;
+     if (expand_left) {
+-      T left_boundary_value = istats_.key_domain_min_;
+-      int left_boundary = outermost_node->lower_bound(left_boundary_value);
+-      data_node_type *next = outermost_node;
++      remaining_left =
++          outermost_node->lower_bound(boundary_key(new_nodes_end));
++    } else {
++      remaining_right =
++          outermost_node->lower_bound(boundary_key(new_nodes_start));
++    }
++    if (expand_left) {
++      int left_boundary = remaining_left;
++      data_node_type *next = nullptr;
+       for (int i = new_nodes_end; i > new_nodes_start; i -= n) {
+         if (i <= in_bounds_new_nodes_start) {
+           // Do not initialize nodes that fall outside the key type's domain
+@@ -2536,25 +2625,26 @@ stop_cost =
+         if (i - n <= in_bounds_new_nodes_start) {
+           left_boundary = 0;
+         } else {
+-          left_boundary_value -= domain_size;
+-          left_boundary = outermost_node->lower_bound(left_boundary_value);
++          left_boundary = outermost_node->lower_bound(boundary_key(i - n));
+         }
+         data_node_type *new_node = bulk_load_leaf_node_from_existing(
+             outermost_node, left_boundary, right_boundary, true);
+-        new_node->level_ = static_cast<short>(root->level_ + 1);
++        new_node->level_ = new_node_level;
+         new_node->local_depth_ = new_local_depth;
++        // Set the key range of the new node, which a split requires.
++        new_node->min_limit_ = boundary_limit(i - n);
++        new_node->max_limit_ = boundary_limit(i);
+         if (next) {
+           next->prev_leaf_ = new_node;
+         }
+         new_node->next_leaf_ = next;
+         next = new_node;
+         for (int j = i - 1; j >= i - n; j--) {
+-          root->children_[j] = new_node;
++          new_children[j] = new_node;
+         }
+       }
+     } else {
+-      T right_boundary_value = istats_.key_domain_max_;
+-      int right_boundary = outermost_node->lower_bound(right_boundary_value);
++      int right_boundary = remaining_right;
+       data_node_type *prev = nullptr;
+       for (int i = new_nodes_start; i < new_nodes_end; i += n) {
+         if (i >= in_bounds_new_nodes_end) {
+@@ -2565,43 +2655,103 @@ stop_cost =
+         if (i + n >= in_bounds_new_nodes_end) {
+           right_boundary = outermost_node->data_capacity_;
+         } else {
+-          right_boundary_value += domain_size;
+-          right_boundary = outermost_node->lower_bound(right_boundary_value);
++          right_boundary = outermost_node->lower_bound(boundary_key(i + n));
+         }
+         data_node_type *new_node = bulk_load_leaf_node_from_existing(
+             outermost_node, left_boundary, right_boundary, true);
+-        new_node->level_ = static_cast<short>(root->level_ + 1);
++        new_node->level_ = new_node_level;
+         new_node->local_depth_ = new_local_depth;
++        // Set the key range of the new node, which a split requires.
++        new_node->min_limit_ = boundary_limit(i);
++        new_node->max_limit_ = boundary_limit(i + n);
+         if (prev) {
+           prev->next_leaf_ = new_node;
+         }
+         new_node->prev_leaf_ = prev;
+         prev = new_node;
+         for (int j = i; j < i + n; j++) {
+-          root->children_[j] = new_node;
++          new_children[j] = new_node;
+         }
+       }
+     }
+ 
+-    // Connect leaf nodes and remove reassigned keys from outermost pre-existing
++    // Replace the outermost data node with a locked one that has the remaining
++    // keys.
++    data_node_type *remaining_node = bulk_load_leaf_node_from_existing(
++        outermost_node, remaining_left, remaining_right, true);
++    remaining_node->get_lock();
++    remaining_node->level_ = outermost_node->level_;
++    remaining_node->local_depth_ = outermost_node->local_depth_;
++    if (expand_left) {
++      remaining_node->min_limit_ =
++          boundary_limit(new_nodes_end);
++      remaining_node->max_limit_ = outermost_node->max_limit_;
++    } else {
++      remaining_node->min_limit_ = outermost_node->min_limit_;
++      remaining_node->max_limit_ =
++          boundary_limit(new_nodes_start);
++    }
++    link_resizing_data_nodes(outermost_node, remaining_node);
++
++    // Replace the model nodes on the path with their copies that point to the
++    // replaced nodes. Operations that have reached the old nodes without
++    // locks retry from the root node, because the old nodes remain locked.
++    // Otherwise, for example, an insert that has started from the old root
++    // node inserts a key outside the current key domain into the remaining
++    // node, where lookups from the new root node cannot find the key.
++    AlexNode<T, P> *child = remaining_node;
++    AlexNode<T, P> *old_child = outermost_node;
++    for (auto it = path.rbegin(); it != path.rend(); ++it) {
++      model_node_type *node = *it;
++      auto copy =
++          new (model_node_allocator().allocate(1)) model_node_type(*node);
++      copy->reset_rw_lock();
++      int repeats = 1 << (log_2_round_down(copy->num_children_) -
++                          old_child->local_depth_);
++      int start = expand_left ? 0 : copy->num_children_ - repeats;
++      for (int i = start; i < start + repeats; i++) {
++        copy->children_[i] = child;
++      }
++      child = copy;
++      old_child = node;
++    }
++    // The copy of the old root node has one of the pointers of the new root
+     // node.
++    child->local_depth_ = log_2_round_down(expansion_factor);
++    new_children[expand_left ? expansion_factor - 1 : 0] = child;
++
++    // Connect leaf nodes.
+     if (expand_left) {
+-      outermost_node->erase_range(new_domain_min, istats_.key_domain_min_);
+       auto last_new_leaf =
+-          static_cast<data_node_type *>(root->children_[new_nodes_end - 1]);
+-      outermost_node->prev_leaf_ = last_new_leaf;
+-      last_new_leaf->next_leaf_ = outermost_node;
++          static_cast<data_node_type *>(new_children[new_nodes_end - 1]);
++      remaining_node->prev_leaf_ = last_new_leaf;
++      last_new_leaf->next_leaf_ = remaining_node;
+     } else {
+-      outermost_node->erase_range(istats_.key_domain_max_, new_domain_max,
+-                                  true);
+       auto first_new_leaf =
+-          static_cast<data_node_type *>(root->children_[new_nodes_start]);
+-      outermost_node->next_leaf_ = first_new_leaf;
+-      first_new_leaf->prev_leaf_ = outermost_node;
++          static_cast<data_node_type *>(new_children[new_nodes_start]);
++      remaining_node->next_leaf_ = first_new_leaf;
++      first_new_leaf->prev_leaf_ = remaining_node;
+     }
+ 
++    // Publish the new root node.
++    for (model_node_type *node : path) {
++      node->is_obsolete_ = true;
++    }
++    std::atomic_thread_fence(std::memory_order_release);
++    root_node_ = new_root;
++    update_superroot_pointer();
++
+     istats_.key_domain_min_ = new_domain_min;
+     istats_.key_domain_max_ = new_domain_max;
++
++    // Release the locks except for the replaced nodes, which are deleted after
++    // concurrent readers finish.
++    remaining_node->release_lock();
++    release_link_locks_for_resizing(remaining_node);
++    for (model_node_type *node : path) {
++      safe_delete_node(node);
++    }
++    safe_delete_node(outermost_node);
+   }
+ 
+   /*** Delete ***/
+@@ -2662,6 +2812,11 @@ public:
+       for (int i = start_bucketID; i < end_bucketID; i++) {
+         parent->children_[i] = node;
+       }
++      // Update the root node if it is replaced (e.g., in an empty index).
++      if (parent == superroot_) {
++        root_node_ = node;
++        update_superroot_pointer();
++      }
+ 
+       // 4. Link to sibling node (Need redo upon reocvery)
+       link_resizing_data_nodes(leaf, node);
+diff --git a/src/alex_nodes.h b/src/alex_nodes.h
+index 0c5ef0a..b440e43 100644
+--- a/src/alex_nodes.h
++++ b/src/alex_nodes.h
+@@ -731,6 +731,12 @@ public:
+     }
+ 
+     void initialize() {
++      // Do not read beyond the bitmap when starting from the end of the node
++      // (e.g., when a split moves no keys to its right node).
++      if (cur_idx_ >= node_->data_capacity_) {
++        cur_idx_ = -1;
++        return;
++      }
+       cur_bitmap_idx_ = cur_idx_ >> 6;
+       cur_bitmap_data_ = node_->bitmap_[cur_bitmap_idx_];
+ 

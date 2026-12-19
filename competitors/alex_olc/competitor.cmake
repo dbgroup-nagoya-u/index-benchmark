@@ -10,9 +10,10 @@ option(
   ON
 )
 
-# NOTE: ALEX-OLC does not work without bulkloading enough records (e.g., it
-# spins forever when inserting records into an empty index), so use workloads
-# that bulkload initial records and run only unit tests with bulkloading.
+# NOTE: the original ALEX-OLC does not work without bulkloading enough records
+# (e.g., it spins forever when inserting records into an empty index), and its
+# structural modifications break the index under concurrent inserts, which
+# `alex_olc.patch` fixes.
 #
 # NOTE: as in the original ALEX, each lookup updates a statistic counter of its
 # data node for the cost model, which causes contention among threads and limits
@@ -74,6 +75,20 @@ if(NOT CONTENT MATCHES "INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS")
   file(WRITE "${SOURCE_DIR}/alex_nodes.h" "${CONTENT}")
 endif()
 
+# fix structural modifications (see `alex_olc.patch`), which is also checked
+# separately to handle previously patched sources
+file(READ "${SOURCE_DIR}/alex.h" CONTENT)
+if(NOT CONTENT MATCHES "Scale the tolerance also by the intercept")
+  execute_process(
+    COMMAND git apply "${CMAKE_CURRENT_LIST_DIR}/alex_olc.patch"
+    WORKING_DIRECTORY "${${COMPETITOR}_SOURCE_DIR}"
+    RESULT_VARIABLE PATCH_RESULT
+  )
+  if(NOT PATCH_RESULT EQUAL 0)
+    message(FATAL_ERROR "[${COMPETITOR}] Failed to apply `alex_olc.patch`.")
+  endif()
+endif()
+
 #------------------------------------------------------------------------------#
 # Build targets
 #------------------------------------------------------------------------------#
@@ -108,5 +123,4 @@ index_bench_add_competitor(
   CLASS   "::dbgroup::index_bench::ALEXOLCWrapper"
   LIBRARY ${ORGANIZATION}::${COMPETITOR}
   TEST_KEYS UInt8  # variable-length keys are not supported
-  TEST_FILTER "*Bulkload*"  # other tests insert records into an empty index
 )
