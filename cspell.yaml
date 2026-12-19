@@ -73,6 +73,7 @@ words:
   - imdb
   - libglog
   - libgoogle
+  - libomp
   - libzstd
   - lnorm
   - lognormal
