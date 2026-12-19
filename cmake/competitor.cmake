@@ -52,6 +52,29 @@ macro(index_bench_competitor_option INDEX_BENCH_COMP_NAME INDEX_BENCH_COMP_DEFAU
 endmacro()
 
 #------------------------------------------------------------------------------#
+# Run a command quietly to prepare a competitor
+#------------------------------------------------------------------------------#
+# NOTE: the output of the command is shown only if it fails. Arguments of the
+# command must not include semicolons, which CMake regards as list separators.
+function(index_bench_execute_quietly INDEX_BENCH_COMP_NAME)
+  cmake_parse_arguments(PARSE_ARGV 1 EXEC "" "WORKING_DIRECTORY" "COMMAND")
+  if(NOT EXEC_COMMAND OR EXEC_UNPARSED_ARGUMENTS)
+    message(FATAL_ERROR "[index_bench_execute_quietly] Give only COMMAND and WORKING_DIRECTORY.")
+  endif()
+  execute_process(
+    COMMAND ${EXEC_COMMAND}
+    WORKING_DIRECTORY "${EXEC_WORKING_DIRECTORY}"
+    RESULT_VARIABLE RESULT
+    OUTPUT_VARIABLE OUTPUT
+    ERROR_VARIABLE OUTPUT # merged in the order of outputs
+  )
+  if(NOT RESULT EQUAL 0)
+    list(JOIN EXEC_COMMAND " " COMMAND_LINE)
+    message(FATAL_ERROR "[${INDEX_BENCH_COMP_NAME}] Failed to run `${COMMAND_LINE}`:\n${OUTPUT}")
+  endif()
+endfunction()
+
+#------------------------------------------------------------------------------#
 # Register a competitor
 #------------------------------------------------------------------------------#
 function(index_bench_add_competitor)

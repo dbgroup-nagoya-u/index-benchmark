@@ -17,27 +17,32 @@ FetchContent_Populate(${COMPETITOR})
 set(SOURCE_DIR "${${COMPETITOR}_SOURCE_DIR}")
 
 if(NOT EXISTS "${SOURCE_DIR}/config.h")
-  execute_process(
+  index_bench_execute_quietly(${COMPETITOR}
     COMMAND ./bootstrap.sh
     WORKING_DIRECTORY ${SOURCE_DIR}
   )
-  message(STATUS "[${COMPETITOR}] Bootstrap has finished.")
-
-  execute_process(
+  index_bench_execute_quietly(${COMPETITOR}
     COMMAND ./configure --disable-assertions
     WORKING_DIRECTORY ${SOURCE_DIR}
   )
-  message(STATUS "[${COMPETITOR}] Configuration has finished.")
 
-  execute_process(
-    COMMAND bash "-c" "sed -i 's/#define CACHE_LINE_SIZE \\([0-9]*\\)/constexpr unsigned long CACHE_LINE_SIZE = \\1;/' ${SOURCE_DIR}/config.h"
+  # use `constexpr` for `CACHE_LINE_SIZE`
+  file(READ "${SOURCE_DIR}/config.h" CONTENT)
+  string(REGEX REPLACE
+    "#define CACHE_LINE_SIZE ([0-9]+)"
+    "constexpr unsigned long CACHE_LINE_SIZE = \\1;"
+    CONTENT "${CONTENT}"
   )
-  message(STATUS "[${COMPETITOR}] Use `constexpr` for `CACHE_LINE_SIZE`.")
+  file(WRITE "${SOURCE_DIR}/config.h" "${CONTENT}")
 
-  execute_process(
-    COMMAND bash "-c" "sed -i '18i #include \"config.h\"' ${SOURCE_DIR}/compiler.hh"
+  # include config.h in compiler.hh
+  file(READ "${SOURCE_DIR}/compiler.hh" CONTENT)
+  string(REPLACE
+    "#define MASSTREE_COMPILER_HH 1\n"
+    "#define MASSTREE_COMPILER_HH 1\n#include \"config.h\"\n"
+    CONTENT "${CONTENT}"
   )
-  message(STATUS "[${COMPETITOR}] The header config.h has been added.")
+  file(WRITE "${SOURCE_DIR}/compiler.hh" "${CONTENT}")
 endif()
 
 #------------------------------------------------------------------------------#

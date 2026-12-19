@@ -21,8 +21,8 @@ FetchContent_Populate(${COMPETITOR})
 
 if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
   find_package(TBB REQUIRED)
-  find_package(PkgConfig REQUIRED)
-  pkg_check_modules(glog REQUIRED libglog)
+  find_package(PkgConfig REQUIRED QUIET)
+  pkg_check_modules(glog REQUIRED QUIET libglog)
 
   add_library(${COMPETITOR} INTERFACE)
   add_library(${ORGANIZATION}::${COMPETITOR} ALIAS ${COMPETITOR})
