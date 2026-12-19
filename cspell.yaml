@@ -35,10 +35,12 @@ overrides:
       - tsurugi
 words:
   - absl
+  - ALEXOLC
   - ARGN
   - basekit
   - blosc
   - bulkload
+  - bulkloaded
   - bulkloading
   - bytedelta
   - chrono
