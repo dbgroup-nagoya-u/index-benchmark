@@ -23,18 +23,27 @@ overrides:
       - /\\[A-Za-z]+/g
   - filename: competitors/**
     words:
+      - Atline
+      - fanout
       - globalepoch
       - iksuf
+      - Isaligned
+      - istats
       - kohler
       - ksuf
       - kvepoch
       - kvtimestamp
       - lcdf
+      - LZCNT
       - mrcu
+      - Nanosec
       - OMCS
+      - reocvery
+      - superroot
       - tsurugi
 words:
   - absl
+  - alexol
   - ALEXOLC
   - ARGN
   - basekit
@@ -46,32 +55,39 @@ words:
   - chrono
   - clocksource
   - constexpr
+  - cout
   - cpuid
   - cpus
   - ctest
   - dbgroup
   - endforeach
   - endfunction
+  - endl
   - endmacro
   - enwiki
   - getaffinity
   - glog
   - helpfull
   - helpshort
+  - ifndef
   - imdb
   - libglog
   - libgoogle
   - libzstd
   - lnorm
   - lognormal
+  - lround
   - malloc
   - masstree
   - mimalloc
+  - nextafter
   - nouse
+  - nullptr
   - numactl
   - oneapi
   - pyproject
   - pyyaml
+  - rbegin
   - rdtscp
   - sali
   - sosd
@@ -82,6 +98,7 @@ words:
   - TOUPPER
   - tput
   - Tsurugi
+  - underflows
   - unif
   - VARLEN
   - venv
