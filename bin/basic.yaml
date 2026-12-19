@@ -1,25 +1,32 @@
-# Measure the read-latest workload for each key distribution of datasets (see README.md). Workloads
-# A to C are omitted because zipf.yaml covers them with both scattered and clustered popular keys.
-# Paths are relative to this file.
+# Measure basic performance with five workloads derived from YCSB for each key distribution of
+# datasets, for both scattered and clustered popular keys (see README.md). Paths are relative to
+# this file.
 
 repeat: 5
 
+# competitors (names given by `run_bench --list_competitors`)
 competitors: [b_tree, art, alex_olc, sali]
 
+# CLI options of run_bench (a list is swept; omitted if null)
+num_thread: { divide_cpus: 8 }
 affinity: scatter
 page_size: 1024
 use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 
-num_thread: { divide_cpus: 8 }
-
+# workload parameters overriding the templates, which are output as CSV columns
 params:
   workload:
     template:
+      write_intensive: template/write_intensive.yaml
+      read_intensive: template/read_intensive.yaml
+      read_only: template/read_only.yaml
       read_latest: template/read_latest.yaml
+      scan_latest: template/scan_latest.yaml
   dataset:
-    values: # keys saved in advance (see README.md)
-      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the template
+    values:
+      # keys saved in advance (see README.md), whose short names fit x ticks of SVG figures
+      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the templates
       norm: { dataset.src.path: dataset/normal_uint64.b2f }
       lnorm: { dataset.src.path: dataset/lognormal_uint64.b2f }
   hot_keys:
@@ -27,10 +34,10 @@ params:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
       # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest are also concentrated on the tail)
+      # of read_latest and scan_latest are also concentrated on the tail)
       clustered: { dataset.has_locality: true }
   index_size:
-    path: initialization.num # keys of datasets are larger in read_latest
+    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
     values: [1e8]
   duration:
     path: operations.duration
