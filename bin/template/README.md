@@ -13,11 +13,11 @@ This file describes config files of [`measure.py`](../measure.py), workload temp
 
 ## Config Files
 
-A config file gives a workload YAML file as a template, workload parameters overriding the template, competitors, and CLI options of `run_bench` (e.g., [`zipf.yaml`](../zipf.yaml)). Paths are relative to the config file.
+A config file gives a workload YAML file as a template, workload parameters overriding the template, competitors, and CLI options of `run_bench`. Paths are relative to the config file.
 
 ```yaml
-template: template/zipf.yaml  # a workload YAML file used as a template
-repeat: 5                     # repeat each benchmark (default: 1)
+template: template/write_intensive.yaml  # a workload YAML file used as a template
+repeat: 5                       # repeat each benchmark (default: 1)
 
 competitors: [b_tree, bw_tree, art]  # names given by `run_bench --list_competitors`
 
@@ -62,23 +62,23 @@ Give fixed fields that may change results as parameters with a single value (e.g
 
 ### Switching Templates
 
-`template` in a parameter switches templates instead of `template` at the top level (e.g., [`basic.yaml`](../basic.yaml)). Its keys are values of the parameter.
+`template` in a parameter switches templates instead of `template` at the top level (e.g., [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml)). Its keys are values of the parameter.
 
 ```yaml
 params:
   workload:
     template:
-      d: template/read_latest.yaml  # add other workloads with their templates
+      a: template/write_intensive.yaml  # and the other workloads with their templates
   index_size:  # after workload, overriding fields of each template
     path: initialization.num
     values: [1e8]
 ```
 
-Parameters declared after it override fields of each template, so templates added to [`basic.yaml`](../basic.yaml) need the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because workload D has more keys in its dataset for inserts.
+Parameters declared after it override fields of each template, so templates added to [`basic.yaml`](../basic.yaml) need the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because `read_latest` and `scan_latest` have more keys in their datasets for inserts.
 
 ### Varying Parameters One at a Time
 
-Parameters and CLI options with `default` are varied one at a time, while the others are fixed to their defaults (e.g., [`zipf.yaml`](../zipf.yaml)). This measures performance over each of them in one config file, and outputs the results to the same CSV file.
+Parameters and CLI options with `default` are varied one at a time, while the others are fixed to their defaults. This measures performance over each of them in one config file, and outputs the results to the same CSV file.
 
 ```yaml
 num_thread: { values: { divide_cpus: 8 }, default: { max_cpus: true } }
@@ -103,12 +103,11 @@ params:
 
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
-- [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
-- [`read_latest.yaml`](read_latest.yaml): the read-latest workload of [`basic.yaml`](../basic.yaml), whose overridden fields are marked by comments.
+- [`write_intensive.yaml`](write_intensive.yaml) to [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records by permuting record IDs with the same effect, and `has_locality: true` makes them adjacent (`hot_keys` of the config files).
 
 ## Datasets
 
-The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which loads keys from `dataset/uniform_uint64.b2f`. Paths of datasets are relative to the current directory (i.e., the root of this repository), unlike `!include` tags. The config files (e.g., [`zipf.yaml`](../zipf.yaml)) switch the paths to those of other distributions by their `dataset` parameters (`dataset/normal_uint64.b2f` and `dataset/lognormal_uint64.b2f`). Files of [`dataset`](dataset) ending with `_src.yaml` generate the keys for each file by `save_dataset` with the default parameters of each distribution (see [`dataset/README.md`](../../dataset/README.md)).
+The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which loads keys from `dataset/uniform_uint64.b2f`. Paths of datasets are relative to the current directory (i.e., the root of this repository), unlike `!include` tags. The config files (e.g., [`basic.yaml`](../basic.yaml)) switch the paths to those of other distributions by their `dataset` parameters (`dataset/normal_uint64.b2f` and `dataset/lognormal_uint64.b2f`). Files of [`dataset`](dataset) ending with `_src.yaml` generate the keys for each file by `save_dataset` with the default parameters of each distribution (see [`dataset/README.md`](../../dataset/README.md)).
 
 ```bash
 ./build/release/save_dataset --seed 1 bin/template/dataset/uniform_src.yaml dataset/uniform_uint64.b2f
@@ -116,7 +115,7 @@ The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which load
 ./build/release/save_dataset --seed 1 bin/template/dataset/lognormal_src.yaml dataset/lognormal_uint64.b2f
 ```
 
-Each dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` can insert keys.
+Each dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` and `scan_latest` can insert keys.
 
 ## Output CSV Files
 

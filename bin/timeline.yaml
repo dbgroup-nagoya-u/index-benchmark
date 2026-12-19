@@ -1,11 +1,9 @@
-# Measure Zipf workloads over time under high load (as many threads as CPUs and the default skew
-# parameter of zipf.yaml), whose results are output to a CSV file separate from zipf.csv because
-# they include timelines (see README.md), for each key distribution of datasets and both scattered
-# (as YCSB) and clustered popular keys. Each combination is measured once, because averaging
-# repeated results for each interval blurs transient changes occurring at different times. Paths
-# are relative to this file.
+# Measure the workloads of basic.yaml over time under high load (as many threads as CPUs), whose
+# results are output to a CSV file separate from basic.csv because they include timelines (see
+# README.md), for each key distribution of datasets and both scattered (as YCSB) and clustered
+# popular keys. Each combination is measured once, because averaging repeated results for each
+# interval blurs transient changes occurring at different times. Paths are relative to this file.
 
-template: template/zipf.yaml
 repeat: 1
 
 # competitors (names given by `run_bench --list_competitors`)
@@ -20,30 +18,30 @@ timeout: 1m
 timeline_interval: 100ms # 100 intervals in a phase of 10 seconds
 target_latency: "0.5,0.99,0.9999" # output for each interval
 
-# workload parameters overriding the template, which are output as CSV columns
+# workload parameters overriding the templates as basic.yaml, which are output as CSV columns
 params:
+  workload:
+    template:
+      write_intensive: template/write_intensive.yaml
+      read_intensive: template/read_intensive.yaml
+      read_only: template/read_only.yaml
+      read_latest: template/read_latest.yaml
+      scan_latest: template/scan_latest.yaml
+  dataset:
+    values: # keys saved in advance (see README.md)
+      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the templates
+      norm: { dataset.src.path: dataset/normal_uint64.b2f }
+      lnorm: { dataset.src.path: dataset/lognormal_uint64.b2f }
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
       # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest are also concentrated on the tail)
+      # of read_latest and scan_latest are also concentrated on the tail)
       clustered: { dataset.has_locality: true }
   index_size:
-    path: dataset.num
+    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
     values: [1e8]
-  write_ratio:
-    path: operations.ratios.update_relevant
-    complement: operations.ratios.read
-    values: [0.05, 0.5]
-  skew:
-    path: operations.skew_parameter
-    values: [1.0]
   duration:
     path: operations.duration
     values: [10] # seconds of a phase
-  dataset:
-    values: # keys saved in advance (see README.md)
-      unif: { dataset.src.path: dataset/uniform_uint64.b2f } # as the template
-      norm: { dataset.src.path: dataset/normal_uint64.b2f }
-      lnorm: { dataset.src.path: dataset/lognormal_uint64.b2f }

@@ -55,7 +55,7 @@ Examples:
     --format pdf -o fig
 
   # all figures in a config file (see the README of cpp-benchmark-plot for its format)
-  %(prog)s --config bin/fig/zipf.yaml
+  %(prog)s --config bin/fig/basic.yaml
 """
 
 import sys

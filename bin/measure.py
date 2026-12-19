@@ -26,16 +26,16 @@ Parameters and CLI options with defaults are varied one at a time.
 
 Examples:
   # measure with a config file and output results to a CSV file
-  %(prog)s ./build/run_bench bin/zipf.yaml -o results.csv
+  %(prog)s ./build/run_bench bin/basic.yaml -o results.csv
 
   # add results to an existing CSV file (its header must match)
-  %(prog)s ./build/run_bench bin/zipf.yaml -o results.csv --append
+  %(prog)s ./build/run_bench bin/basic.yaml -o results.csv --append
 
   # show combinations and generated workloads without running benchmarks
-  %(prog)s ./build/run_bench bin/zipf.yaml --dry-run
+  %(prog)s ./build/run_bench bin/basic.yaml --dry-run
 
   # vary only some of parameters with defaults (e.g., skew parameters)
-  %(prog)s ./build/run_bench bin/zipf.yaml -o results.csv --vary skew
+  %(prog)s ./build/run_bench config.yaml -o results.csv --vary skew
 
   # a trial run with a small index and short phases, overriding values in the config file
   %(prog)s ./build/run_bench bin/basic.yaml -o trial.csv --set repeat=1 index_size=1e6 duration=1
