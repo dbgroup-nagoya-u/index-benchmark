@@ -16,7 +16,7 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`basic.yaml`](basic.yaml): basic performance over the number of threads with five workloads derived from YCSB (write-intensive, read-intensive, read-only, read-latest, and scan-latest ones; see [`workload/README.md`](../workload/README.md)) for each key distribution of datasets, for both popular keys scattered as YCSB (`hot_keys=scattered`) and clustered in adjacent leaf nodes (`hot_keys=clustered`).
-    - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` for each key distribution of datasets and both scattered and clustered popular keys.
+    - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline` for each key distribution of datasets and both scattered and clustered popular keys.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/basic.yaml`](fig/basic.yaml): figures of results by `basic.yaml`.
@@ -62,7 +62,7 @@ mkdir -p bin/out/raw
 - If a run fails, the script reports it and continues the others, and finally exits with an error.
 - Each CSV file is compressed into `.csv.zst` after all the runs are completed (e.g., `bin/out/raw/basic.csv.zst`) to keep raw data. `plot.py` reads both of them by the path without `.zst`, and `zstdcat` shows the compressed one.
 - An existing CSV file is not overwritten, including the compressed one. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--set workload=scan_latest -o bin/out/raw/basic.csv --append` to measure the scan-latest workload again).
-- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput and latency in each interval (e.g., `ThroughputTimeline` rows), which `basic.yaml` does not need.
+- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput, latency, and memory usage in each interval (e.g., `ThroughputTimeline` and `MemoryTimeline` rows), which `basic.yaml` does not need.
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
@@ -96,6 +96,10 @@ Output the figures listed in [`fig/basic.yaml`](fig/basic.yaml) and [`fig/timeli
 # output a figure of throughput over time until the first worker finished
 ./bin/plot.py bin/out/raw/timeline.csv -o throughput_time \
   -y throughput -x time --trim-tail --where workload=write_intensive dataset=unif hot_keys=scattered
+
+# output a figure of memory usage over time
+./bin/plot.py bin/out/raw/timeline.csv -o memory_time \
+  -y rss -x time --trim-tail --where workload=read_latest dataset=unif hot_keys=scattered
 ```
 
-Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). Results of `timeline.yaml` are drawn over time by `-x time`, where `QUANTILE` is one of those in its `target_latency`. See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.
+Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). Results of `timeline.yaml` are drawn over time by `-x time`, where `QUANTILE` is one of those in its `target_latency`, and `rss` draws memory usage of indexes (the resident set size without that before constructing indexes, such as datasets). See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.
