@@ -81,6 +81,7 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
 - `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `OFF`).
     - It supports only integer keys, and its structural modifications are fixed by `competitors/alex_olc/alex_olc.patch` (e.g., inserting records into an empty index spins forever without the patch).
     - Its lookups update per-node statistics as in the original ALEX, which limits the scalability of read-heavy workloads with clustered hot keys.
+    - Its wrapper implements forward scans by itself, because `range_scan_by_size` of ALEX-OLC retries forever on data nodes replaced by concurrent writes. Backward scans are not supported.
     - `INDEX_BENCH_ALEX_OLC_LOOKUP_STATS`: count lookups per data node for the cost model if `ON` (default: `ON`). If `OFF`, lookups do not update the statistics, but the cost model regards data nodes as write-only ones.
 - `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `OFF`).
     - It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.

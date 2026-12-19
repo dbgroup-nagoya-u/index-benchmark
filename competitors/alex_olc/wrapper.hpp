@@ -20,8 +20,11 @@
 // C++ standard libraries
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <queue>  // NOLINT(misc-include-cleaner): ALEX-OLC uses it without including
 #include <stdexcept>
 #include <tuple>
@@ -118,6 +121,8 @@ class ALEXOLCWrapper<Key, Payload, Comp>
 
   using Record = std::pair<Key, Payload>;
   using Index = ::alexol::Alex<Key, Payload, ::alexol::AlexCompare, std::allocator<Record>, false>;
+  using DataNode = typename Index::data_node_type;
+  using ScanKey = std::optional<std::tuple<Key, size_t, bool>>;
 
  public:
   /*##########################################################################*
@@ -132,6 +137,12 @@ class ALEXOLCWrapper<Key, Payload, Comp>
 
   /// @brief A buffer for receiving payloads from this index.
   using PayloadBuf = ::dbgroup::index_bench::PayloadBuf<Payload>;
+
+  /*##########################################################################*
+   * Public class declarations
+   *##########################################################################*/
+
+  class Iterator;
 
   /*##########################################################################*
    * Public constructors and assignment operators
@@ -175,6 +186,50 @@ class ALEXOLCWrapper<Key, Payload, Comp>
     if (!index_.get_payload(key, &payload)) return false;
     CopyToPayloadBuf(payload, out);
     return true;
+  }
+
+  /**
+   * @brief Perform a range scan with given keys.
+   *
+   * @param begin_key A begin key (scan from the head if empty).
+   * @param end_key An end key (scan to the tail if empty).
+   * @param limit The maximum number of records to be scanned.
+   * @return An iterator of scanned records.
+   * @note This wrapper copies records in batches, reading each data node
+   * optimistically, so a scan is atomic only within each data node.
+   */
+  auto
+  Scan(  //
+      const ScanKey& begin_key = std::nullopt,
+      const ScanKey& end_key = std::nullopt,
+      const size_t limit = kNoLimit)  //
+      -> Iterator
+  {
+    thread_local std::vector<Record> records = [] {
+      std::vector<Record> buf{};
+      buf.reserve(kScanSize);
+      return buf;
+    }();
+
+    std::optional<Key> e_key{};
+    auto e_closed = false;
+    if (end_key) {
+      const auto& [key, key_len, closed] = *end_key;
+      e_key.emplace(key);
+      e_closed = closed;
+    }
+
+    auto b_key = std::numeric_limits<Key>::lowest();
+    auto b_closed = true;
+    if (begin_key) {
+      const auto& [key, key_len, closed] = *begin_key;
+      b_key = key;
+      b_closed = closed;
+    }
+
+    const auto batch = std::min(limit, kScanSize);
+    ScanBatch(index_, b_key, b_closed, batch, records);
+    return Iterator{&index_, &records, e_key, e_closed, batch, limit - batch};
   }
 
   /**
@@ -286,7 +341,245 @@ class ALEXOLCWrapper<Key, Payload, Comp>
     index_.bulk_load(records.data(), static_cast<int>(records.size()));
   }
 
+  /*##########################################################################*
+   * Public class definitions
+   *##########################################################################*/
+
+  /**
+   * @brief A class for iterating scanned records.
+   *
+   */
+  class Iterator
+  {
+   public:
+    /*########################################################################*
+     * Public constructors and assignment operators
+     *########################################################################*/
+
+    constexpr Iterator() = default;
+
+    /**
+     * @param index The wrapped index for subsequent scans.
+     * @param records A buffer of scanned records.
+     * @param e_key An end key (scan to the tail if empty).
+     * @param e_closed A flag for including the end key.
+     * @param batch The number of records requested by the last scan.
+     * @param remain The remaining number of records to be scanned.
+     */
+    Iterator(  //
+        const Index* index,
+        std::vector<Record>* records,
+        const std::optional<Key> e_key,
+        const bool e_closed,
+        const size_t batch,
+        const size_t remain) noexcept
+        : index_{index}
+        , records_{records}
+        , e_key_{e_key}
+        , e_closed_{e_closed}
+        , batch_{batch}
+        , remain_{remain}
+    {
+    }
+
+    constexpr Iterator(Iterator&&) = default;
+    constexpr auto operator=(Iterator&&) -> Iterator& = default;
+
+    // forbid copying
+    Iterator(const Iterator&) = delete;
+    auto operator=(const Iterator&) -> Iterator& = delete;
+
+    /*########################################################################*
+     * Public destructors
+     *########################################################################*/
+
+    ~Iterator() = default;
+
+    /*########################################################################*
+     * Public operators for iterators
+     *########################################################################*/
+
+    /**
+     * @retval true if this iterator points to a record.
+     * @retval false otherwise.
+     */
+    explicit
+    operator bool()
+    {
+      if (!records_) return false;
+      while (true) {
+        const auto size = records_->size();
+        if (pos_ < size) [[likely]] {
+          if (!e_key_) return true;
+          const auto key = (*records_)[pos_].first;
+          return key < *e_key_ || (e_closed_ && key == *e_key_);
+        }
+        if (size < batch_ || remain_ == 0) return false;
+
+        const auto key = records_->back().first;
+        batch_ = std::min(remain_, kScanSize);
+        remain_ -= batch_;
+        ScanBatch(*index_, key, index::kOpen, batch_, *records_);
+        pos_ = 0;
+      }
+    }
+
+    /**
+     * @brief Advance this iterator.
+     *
+     */
+    constexpr void
+    operator++() noexcept
+    {
+      ++pos_;
+    }
+
+    /**
+     * @retval 1st: The key of the current record.
+     * @retval 2nd: The payload of the current record.
+     */
+    auto
+    operator*() const noexcept  //
+        -> std::pair<Key, Payload>
+    {
+      return (*records_)[pos_];
+    }
+
+    /*########################################################################*
+     * Public APIs
+     *########################################################################*/
+
+    /**
+     * @return The key of the current record.
+     */
+    [[nodiscard]]
+    auto
+    GetKey() const noexcept  //
+        -> Key
+    {
+      return (*records_)[pos_].first;
+    }
+
+    /**
+     * @return The payload of the current record.
+     */
+    [[nodiscard]]
+    auto
+    GetPayload() const noexcept  //
+        -> Payload
+    {
+      return (*records_)[pos_].second;
+    }
+
+   private:
+    /*########################################################################*
+     * Internal member variables
+     *########################################################################*/
+
+    /// @brief The wrapped index for subsequent scans.
+    const Index* index_{};
+
+    /// @brief A buffer of scanned records.
+    std::vector<Record>* records_{};
+
+    /// @brief The position of the current record.
+    size_t pos_{};
+
+    /// @brief An end key (scan to the tail if empty).
+    std::optional<Key> e_key_{};
+
+    /// @brief A flag for including the end key.
+    bool e_closed_{};
+
+    /// @brief The number of records requested by the last scan.
+    size_t batch_{};
+
+    /// @brief The remaining number of records to be scanned.
+    size_t remain_{};
+  };
+
  private:
+  /*##########################################################################*
+   * Internal constants
+   *##########################################################################*/
+
+  /// @brief The maximum number of records copied by one batch of a scan.
+  static constexpr size_t kScanSize = 128;
+
+  /// @brief A dummy limit for scanning all the records.
+  static constexpr size_t kNoLimit = std::numeric_limits<size_t>::max();
+
+  /*##########################################################################*
+   * Internal utilities
+   *##########################################################################*/
+
+  /**
+   * @brief Copy records in ascending order of their keys into a buffer.
+   *
+   * ALEX-OLC's `range_scan_by_size` retries reading a data node until its
+   * version is unchanged, but a data node replaced by a resize or a split stays
+   * locked, so the retries never finish. This function instead traverses the
+   * index again from the last copied key, as lookups do, if a data node is
+   * locked or modified during reading it.
+   *
+   * @param index The wrapped index.
+   * @param begin_key A begin key.
+   * @param closed A flag for including the begin key.
+   * @param num The maximum number of records to be copied.
+   * @param records A buffer for receiving copied records.
+   */
+  static void
+  ScanBatch(  //
+      const Index& index,
+      Key begin_key,
+      bool closed,
+      const size_t num,
+      std::vector<Record>& records)
+  {
+    records.clear();
+    if (num == 0) return;
+
+    const typename Index::EpochGuard guard{};
+    DataNode* leaf = nullptr;
+    auto from_root = true;
+    while (records.size() < num) {
+      if (from_root) {
+        leaf = index.get_leaf(begin_key);
+        if (!leaf) continue;
+      }
+      uint32_t version{};
+      if (leaf->test_lock_set(version)) {
+        from_root = true;
+        continue;
+      }
+
+      // copy the records in the data node, skipping gaps
+      const auto size = records.size();
+      const auto cap = leaf->data_capacity_;
+      for (auto pos = from_root ? leaf->lower_bound(begin_key) : 0;  //
+           pos < cap && records.size() < num; ++pos) {
+        if (!leaf->check_exists(pos)) continue;
+        const auto key = leaf->key_slots_[pos];
+        if (key < begin_key || (!closed && key == begin_key)) continue;
+        records.emplace_back(key, leaf->payload_slots_[pos]);
+      }
+      auto* next = leaf->next_leaf_;
+      if (leaf->test_lock_version_change(version)) {
+        records.erase(records.begin() + static_cast<std::ptrdiff_t>(size), records.end());
+        from_root = true;
+        continue;
+      }
+
+      if (records.size() > size) {
+        begin_key = records.back().first;
+        closed = false;
+      }
+      if (!next) break;
+      leaf = next;
+      from_root = false;
+    }
+  }
+
   /*##########################################################################*
    * Internal member variables
    *##########################################################################*/
