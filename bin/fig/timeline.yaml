@@ -129,6 +129,17 @@ figures:
       op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
+  # memory usage over time (indexes without datasets)
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/timeline/{hot_keys}/{dataset}/{workload}/memory
+    y: rss
+    x: time
+    foreach:
+      hot_keys: [scattered, clustered]
+      dataset: [unif, norm, lnorm]
+      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+
+  #-----------------------------------------------------------------------------
   # a legend shared among the figures
   #-----------------------------------------------------------------------------
   - output: ../out/fig/timeline/legend_line

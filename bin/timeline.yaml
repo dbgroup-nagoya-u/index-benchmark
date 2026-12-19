@@ -7,7 +7,7 @@
 repeat: 1
 
 # competitors (names given by `run_bench --list_competitors`)
-competitors: [alex_olc, sali]
+competitors: [b_tree, art, alex_olc, sali]
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }
@@ -17,6 +17,7 @@ use_bulkload: true # build initial indexes by bulkloading if possible
 timeout: 1m
 timeline_interval: 100ms # 100 intervals in a phase of 10 seconds
 target_latency: "0.5,0.99,0.9999" # output for each interval
+memory_timeline: true # memory usage at the end of each interval
 
 # workload parameters overriding the templates as basic.yaml, which are output as CSV columns
 params:
