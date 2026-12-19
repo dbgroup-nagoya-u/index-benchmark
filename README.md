@@ -30,7 +30,7 @@ We use [mimalloc](https://github.com/microsoft/mimalloc) for efficient memory al
 
 #### Preparation for Existing Implementations
 
-Yakushima uses Threading Building Blocks of [Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit.html), so please [prepare Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/docs/oneapi-toolkit/installation-guide-linux/latest/overview.html) in advance if you want to compare it. If you prefer to install oneTBB separately, you can install the following package instead of `intel-basekit`:
+Yakushima, ALEX-OLC, and SALI use Threading Building Blocks of [Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit.html), so please [prepare Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/docs/oneapi-toolkit/installation-guide-linux/latest/overview.html) in advance if you want to compare them. If you prefer to install oneTBB separately, you can install the following package instead of `intel-basekit`:
 
 ```bash
 sudo apt install intel-oneapi-tbb-devel
@@ -46,6 +46,12 @@ You also need the following package for Masstree-&beta; (`autoconf`).
 
 ```bash
 sudo apt install autoconf
+```
+
+You also need the following package for SALI built by Clang (`libomp-dev` for the OpenMP header, which GCC has by itself).
+
+```bash
+sudo apt install libomp-dev
 ```
 
 ### Build Options
