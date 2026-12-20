@@ -1,17 +1,18 @@
-# Measure basic performance with five workloads derived from YCSB, for both scattered and clustered
-# popular keys (see README.md). Paths are relative to this file.
+# Measure YCSB workloads by switching templates (see README.md), where the read-only workload is
+# excluded because it does not acquire locks. Paths are relative to this file.
 
 repeat: 5
 
-# competitors: the final versions of B+-trees and X-InsDel with OMCS and Opt. for reference (see
-# fig/opt_lock.yaml), where replace SIX (Opt.) with the best version with Opt. in the ablation
-# studies by stream.yaml
+# competitors: B+-trees for each lock protocol with OMCS, and X-SMO, X-InsDel, and X-NoMask with
+# OptiQL (see fig/opt_lock.yaml and fig/labels.yaml for their display names)
 competitors:
   - b_tree_six_omcs
-  - b_tree_insdel_optiql
-  - b_tree_six_opt
+  - b_tree_smo_omcs
   - b_tree_insdel_omcs
-  - b_tree_insdel_opt
+  - b_tree_no_mask_omcs
+  - b_tree_smo_optiql
+  - b_tree_insdel_optiql
+  - b_tree_no_mask_optiql
 
 affinity: scatter
 page_size: 1024
@@ -25,7 +26,6 @@ params:
     template:
       write_intensive: template/write_intensive.yaml
       read_intensive: template/read_intensive.yaml
-      read_only: template/read_only.yaml
       read_latest: template/read_latest.yaml
       scan_latest: template/scan_latest.yaml
   hot_keys:

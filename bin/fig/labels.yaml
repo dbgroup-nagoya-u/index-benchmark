@@ -1,20 +1,19 @@
 # Display names of competitors, whose order fixes their styles among figures. Styles are repeated
-# every eight series, so all the B+-trees come first not to share styles in the same figures
-# (e.g., all of them in timeline.yaml), in the order of the following comparisons:
-#   1. ablation studies: SIX vs X-SMO vs X-InsDel with OMCS and with Opt.
-#   2. existing locks vs ours: OMCS vs OptiQL (vs Opt.) with X-InsDel
-#   3. final versions: SIX (OMCS) vs X-InsDel (OptiQL) vs one with Opt. (vs X-InsDel)
-# The ninth and later series, which are not measured in this branch, share styles with the first
-# ones.
+# every eight series, so the B+-trees measured in this branch come first in the order of
+# opt_lock.yaml not to share styles in the same figures. The other series, which are not
+# measured in this branch, share styles with the first ones.
 
 series:
   b_tree_six_omcs: SIX (OMCS)
+  b_tree_smo_omcs: X-SMO (OMCS)
+  b_tree_insdel_omcs: X-InsDel (OMCS)
+  b_tree_no_mask_omcs: X-NoMask (OMCS)
+  b_tree_smo_optiql: X-SMO (OptiQL)
   b_tree_insdel_optiql: X-InsDel (OptiQL)
+  b_tree_no_mask_optiql: X-NoMask (OptiQL)
   b_tree_six_opt: SIX (Opt.)
   b_tree_smo_opt: X-SMO (Opt.)
   b_tree_insdel_opt: X-InsDel (Opt.)
-  b_tree_smo_omcs: X-SMO (OMCS)
-  b_tree_insdel_omcs: X-InsDel (OMCS)
   bw_tree: Bw-tree
   art: ART
   masstree_beta: Masstree-β

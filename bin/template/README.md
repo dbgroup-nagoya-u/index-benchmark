@@ -123,7 +123,7 @@ params:
 
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
-- [`write_intensive.yaml`](write_intensive.yaml), [`read_intensive.yaml`](read_intensive.yaml), [`read_only.yaml`](read_only.yaml), [`read_latest.yaml`](read_latest.yaml), and [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records with the same effect, and `has_locality: true` makes them adjacent (`hot_keys` of the config files).
+- [`write_intensive.yaml`](write_intensive.yaml) to [`scan_latest.yaml`](scan_latest.yaml): workloads derived from YCSB, whose overridden fields are marked by comments ([`basic.yaml`](../basic.yaml) uses the write-intensive one, and [`timeline.yaml`](../timeline.yaml) uses all but the read-only one).
 - [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
 
 ## Datasets

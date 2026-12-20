@@ -118,6 +118,11 @@ index_bench_fetch_b_tree(
   GIT_TAG "39836dfe8499645be19065eb1cc6809b95bb0803" # eval/x-lock-smo-mask
 )
 
+index_bench_fetch_b_tree(
+  VARIANT x_lock_no_mask
+  GIT_TAG "f7547f8c180812d4c39c0a64fdab31c5e4e70436" # eval/x-lock-no-mask
+)
+
 #------------------------------------------------------------------------------#
 # Register this competitor
 #------------------------------------------------------------------------------#
@@ -211,4 +216,26 @@ index_bench_add_b_tree(
   LABEL   "dbgroup::b_tree<X+SMOMask, OptimisticLock>"
   LOCK    "::dbgroup::lock::OptimisticLock"
   VARIANT x_lock_smo_mask
+)
+
+index_bench_add_b_tree(
+  NAME    b_tree_smo_optiql
+  LABEL   "dbgroup::b_tree<X+SMOMask, OptiQL>"
+  LOCK    "::dbgroup::lock::OptiQL"
+  VARIANT x_lock_smo_mask
+)
+
+# X locks without version masks
+index_bench_add_b_tree(
+  NAME    b_tree_no_mask_omcs
+  LABEL   "dbgroup::b_tree<X+NoMask, OMCSLock>"
+  LOCK    "::dbgroup::lock::OMCSLock"
+  VARIANT x_lock_no_mask
+)
+
+index_bench_add_b_tree(
+  NAME    b_tree_no_mask_optiql
+  LABEL   "dbgroup::b_tree<X+NoMask, OptiQL>"
+  LOCK    "::dbgroup::lock::OptiQL"
+  VARIANT x_lock_no_mask
 )

@@ -1,6 +1,6 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
-# in ../README.md (paths are relative to this file). Figures are output separately for scattered and
-# clustered popular keys.
+# in ../README.md (paths are relative to this file). the read-only workload is excluded (see
+# ../basic.yaml).
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
@@ -18,7 +18,7 @@ figures:
       num_thread<=: $cpus
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+      workload: [write_intensive, read_intensive, read_latest, scan_latest]
   - output: ../out/fig/basic/{hot_keys}/{workload}/latency_box
     kind: box
     y: latency
@@ -29,7 +29,7 @@ figures:
       op!=: Total
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+      workload: [write_intensive, read_intensive, read_latest, scan_latest]
   - output: ../out/fig/basic/{hot_keys}/{workload}/latency_{op}
     y: latency:{op}
     yunit: us
@@ -40,15 +40,6 @@ figures:
       hot_keys: [scattered, clustered]
       workload: [write_intensive, read_intensive]
       op: [Read, Update]
-  - output: ../out/fig/basic/{hot_keys}/read_only/latency_Read
-    y: latency:Read
-    yunit: us
-    x: percentile
-    where:
-      workload: read_only
-      num_thread: $cpus
-    foreach:
-      hot_keys: [scattered, clustered]
   - output: ../out/fig/basic/{hot_keys}/read_latest/latency_{op}
     y: latency:{op}
     yunit: us
