@@ -212,10 +212,3 @@ index_bench_add_b_tree(
   LOCK    "::dbgroup::lock::OptimisticLock"
   VARIANT x_lock_smo_mask
 )
-
-index_bench_add_b_tree(
-  NAME    b_tree_smo_optiql
-  LABEL   "dbgroup::b_tree<X+SMOMask, OptiQL>"
-  LOCK    "::dbgroup::lock::OptiQL"
-  VARIANT x_lock_smo_mask
-)
