@@ -2,15 +2,14 @@
 # ../basic.yaml, which are output to ../out/raw/stream.csv and ../out/raw/basic.csv by the steps in
 # ../README.md (paths are relative to this file). Figures are output for each of the following
 # comparisons:
-#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel vs X-NoMask with OMCS
-#      (ablation_omcs)
-#   2. OMCS vs OptiQL by ../basic.yaml: the versions in the ablation studies, and X-SMO, X-InsDel,
-#      and X-NoMask with OptiQL in workloads other than read-only C (final)
+#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs)
+#   2. OMCS vs OptiQL by ../basic.yaml: the versions in the ablation studies and X-NoMask with OMCS,
+#      and X-SMO, X-InsDel, and X-NoMask with OptiQL in write_intensive (comparison)
 # Write ratios of ../stream.yaml are fixed to 0.5 (a half of threads write and the others scan the
 # latest records). Figures with a fixed number of threads use a half of CPUs (`$cpus/2`, i.e.,
 # only physical cores with SMT), because queue locks are unstable with more threads due to
-# resource exhaustion; percentile latency by ../stream.yaml is also plotted with all CPUs
-# (`latency_half_*` and `latency_all_*`) to show the instability.
+# resource exhaustion; percentile latency is also plotted with all CPUs (`latency_half_*` and
+# `latency_all_*`) to show the instability, where those by ../basic.yaml exclude X-NoMask.
 
 csv: ../out/raw/stream.csv
 labels: labels.yaml
@@ -28,13 +27,7 @@ figures:
     svg:
       xtick_stride: 2 # the same ticks among SVG figures
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_no_mask_omcs,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
       num_thread<=: $cpus
   - output: ../out/fig/opt_lock/ablation_omcs/throughput_{op}
     y: throughput:{op}
@@ -42,13 +35,7 @@ figures:
     svg:
       xtick_stride: 2
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_no_mask_omcs,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
       num_thread<=: $cpus
     foreach:
       op: [ScanBegin, Write]
@@ -60,13 +47,7 @@ figures:
     svg:
       xtick_stride: 2
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_no_mask_omcs,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
       num_thread<=: $cpus
     foreach:
       op: [ScanBegin, Write]
@@ -75,13 +56,7 @@ figures:
     yunit: us
     x: percentile
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_no_mask_omcs,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
       num_thread: $cpus/2
     foreach:
       op: [ScanBegin, Write]
@@ -90,13 +65,7 @@ figures:
     yunit: us
     x: percentile
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_no_mask_omcs,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
       num_thread: $cpus
     foreach:
       op: [ScanBegin, Write]
@@ -104,19 +73,13 @@ figures:
     y: throughput
     x: num_thread
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_no_mask_omcs,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
     legend_only: true
 
   #-----------------------------------------------------------------------------
   # 2. OMCS vs OptiQL
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/opt_lock/final/{workload}/throughput
+  - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/throughput
     csv: ../out/raw/basic.csv
     y: throughput
     x: num_thread
@@ -133,11 +96,35 @@ figures:
           b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
+      workload: write_intensive
       num_thread<=: $cpus
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_latest, scan_latest]
-  - output: ../out/fig/opt_lock/final/{workload}/latency_box
+  - output: ../out/fig/opt_lock/comparison/{hot_keys}/latency_p99_{op}
+    csv: ../out/raw/basic.csv
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true # differences under high contention
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      impl:
+        [
+          b_tree_six_omcs,
+          b_tree_smo_omcs,
+          b_tree_insdel_omcs,
+          b_tree_no_mask_omcs,
+          b_tree_smo_optiql,
+          b_tree_insdel_optiql,
+          b_tree_no_mask_optiql,
+        ]
+      workload: write_intensive
+      num_thread<=: $cpus
+    foreach:
+      hot_keys: [scattered, clustered]
+      op: [Read, Update]
+  - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_half_box
     csv: ../out/raw/basic.csv
     kind: box
     y: latency
@@ -154,12 +141,72 @@ figures:
           b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
+      workload: write_intensive
       num_thread: $cpus/2
       op!=: Total
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_latest, scan_latest]
-  - output: ../out/fig/opt_lock/final/legend_line
+  - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_all_box
+    csv: ../out/raw/basic.csv
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      impl:
+        [
+          b_tree_six_omcs,
+          b_tree_smo_omcs,
+          b_tree_insdel_omcs,
+          b_tree_no_mask_omcs,
+          b_tree_smo_optiql,
+          b_tree_insdel_optiql,
+          b_tree_no_mask_optiql,
+        ]
+      workload: write_intensive
+      num_thread: $cpus
+      op!=: Total
+    foreach:
+      hot_keys: [scattered, clustered]
+  - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_half_{op}
+    csv: ../out/raw/basic.csv
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      impl:
+        [
+          b_tree_six_omcs,
+          b_tree_smo_omcs,
+          b_tree_insdel_omcs,
+          b_tree_smo_optiql,
+          b_tree_insdel_optiql,
+        ]
+      workload: write_intensive
+      num_thread: $cpus/2
+    foreach:
+      hot_keys: [scattered, clustered]
+      op: [Read, Update]
+  - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_all_{op}
+    csv: ../out/raw/basic.csv
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      impl:
+        [
+          b_tree_six_omcs,
+          b_tree_smo_omcs,
+          b_tree_insdel_omcs,
+          b_tree_smo_optiql,
+          b_tree_insdel_optiql,
+        ]
+      workload: write_intensive
+      num_thread: $cpus
+    foreach:
+      hot_keys: [scattered, clustered]
+      op: [Read, Update]
+  - output: ../out/fig/opt_lock/comparison/legend_line
     csv: ../out/raw/basic.csv
     y: throughput
     x: num_thread
@@ -177,7 +224,7 @@ figures:
       workload: write_intensive
       hot_keys: scattered
     legend_only: true
-  - output: ../out/fig/opt_lock/final/legend_box
+  - output: ../out/fig/opt_lock/comparison/legend_box
     csv: ../out/raw/basic.csv
     kind: box
     y: latency

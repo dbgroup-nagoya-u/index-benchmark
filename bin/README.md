@@ -15,12 +15,11 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`plot.py`](plot.py): converts CSV files into SVG or PDF figures.
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
-    - [`basic.yaml`](basic.yaml): YCSB workloads A, B, D, and E (read-only C is excluded) for B<sup>+</sup>-trees with each lock protocol and OMCS, and X-SMO, X-InsDel, and X-NoMask with OptiQL.
+    - [`basic.yaml`](basic.yaml): the write-intensive workload derived from YCSB (see [`workload/README.md`](../workload/README.md)) for B<sup>+</sup>-trees with each lock protocol and OMCS, and X-SMO, X-InsDel, and X-NoMask with OptiQL, for both popular keys scattered as YCSB (`hot_keys=scattered`) and clustered in adjacent leaf nodes (`hot_keys=clustered`).
     - [`timeline.yaml`](timeline.yaml): the write-intensive, read-intensive, read-latest, and scan-latest workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols with OMCS, which write current timestamps as keys like time-series data and scan the latest records (write ratios are fixed to 0.5).
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
-    - [`fig/basic.yaml`](fig/basic.yaml): figures of results by `basic.yaml`.
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig/opt_lock.yaml`](fig/opt_lock.yaml): figures comparing lock protocols and lock classes of B<sup>+</sup>-trees by results of `stream.yaml` and `basic.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
@@ -71,20 +70,19 @@ mkdir -p bin/out/raw
 `--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` and `duration` in seconds are parameters of all the sample config files). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[write_intensive, read_latest]` or `query=read`).
 
 ```bash
-# a trial run of basic.yaml with 1e6 records and phases of one second
+# a trial run of the write-intensive workload with 1e6 records and phases of one second
 ./bin/measure.py ./build/release/run_bench bin/basic.yaml -o bin/out/raw/trial.csv \
   --set repeat=1 index_size=1e6 duration=1 'num_thread=[1, 2]'
 ```
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), and [`fig/opt_lock.yaml`](fig/opt_lock.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `num_thread=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=b_tree_insdel_optiql` for the numbers of threads of X-InsDel (OptiQL), titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/timeline.yaml`](fig/timeline.yaml) and [`fig/opt_lock.yaml`](fig/opt_lock.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `num_thread=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=b_tree_insdel_optiql` for the numbers of threads of X-InsDel (OptiQL), titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
-# output all the figures in the config files to bin/out/fig/{basic,timeline,opt_lock}
+# output all the figures in the config files to bin/out/fig/{timeline,opt_lock}
 # (`--only TEXT` selects those whose output paths contain the text), and tables of their statistics
 # to bin/out/tab/{csv,md} and summaries of the environment of measurement to bin/out/env
-./bin/plot.py --config bin/fig/basic.yaml
 ./bin/plot.py --config bin/fig/timeline.yaml
 ./bin/plot.py --config bin/fig/opt_lock.yaml
 
