@@ -6,6 +6,7 @@ series:
   art: ART
   masstree_beta: Masstree-β
   yakushima: yakushima
+  masstree: Masstree
   skip_list: Skip list
 
 # Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
