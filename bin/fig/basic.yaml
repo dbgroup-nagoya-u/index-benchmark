@@ -1,13 +1,16 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
 # in ../README.md (paths are relative to this file). The scan-latest workload is excluded, because
 # Masstree does not support scans. Figures are output separately for scattered and clustered
-# popular keys.
+# popular keys. Masstrees of dbgroup are compared with the others only in the latest version with
+# SIX locks (see masstree.yaml for comparisons among their versions).
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
+where: # conditions of all the figures
+  impl: [b_tree, masstree_beta, yakushima, masstree_six_omcs, masstree_six_opt]
 
 figures:
   - output: ../out/fig/basic/{hot_keys}/{workload}/throughput

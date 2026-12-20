@@ -30,7 +30,7 @@ We use [mimalloc](https://github.com/microsoft/mimalloc) for efficient memory al
 
 #### Preparation for Existing Implementations
 
-Yakushima uses Threading Building Blocks of [Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit.html), so please [prepare Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/docs/oneapi-toolkit/installation-guide-linux/latest/overview.html) in advance if you want to compare it. If you prefer to install oneTBB separately, you can install the following package instead of `intel-basekit`:
+Yakushima uses Threading Building Blocks of [Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit.html), so please [prepare Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/docs/oneapi-toolkit/installation-guide-linux/latest/overview.html) in advance or turn off `INDEX_BENCH_BUILD_YAKUSHIMA`. If you prefer to install oneTBB separately, you can install the following package instead of `intel-basekit`:
 
 ```bash
 sudo apt install intel-oneapi-tbb-devel
@@ -66,7 +66,7 @@ sudo apt install autoconf
 
 #### Benchmarking Targets
 
-We reimplement the following indexes as competitors in benchmarks, and their options are `ON` by default.
+The following indexes are compared in benchmarks, and their options are `ON` by default.
 
 - `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with a B<sup>+</sup>-tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_BW_TREE`: build a benchmarker with a Bw-tree if `ON` (default: `ON`).
@@ -74,12 +74,9 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
 - `INDEX_BENCH_BUILD_MASSTREE`: build a benchmarker with Masstree if `ON` (default: `ON`).
     - Its repository is private, so fetching it requires SSH access to GitHub. It does not support scan operations, and thus workloads with scans skip it.
     - It is registered for each lock protocol (`six`: SIX locks in the latest version, `smo` and `insdel`: X locks with the SMO and insert/delete masks for evaluation) and lock class (`omcs`: `OMCSLock` and `opt`: `OptimisticLock`) as `masstree_<protocol>_<lock>` (e.g., `--masstree_six_omcs`).
-
-##### Optional Benchmarking Targets
-
-- `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree-&beta; if `ON` (default: `OFF`).
+- `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree-&beta; if `ON` (default: `ON`).
     - The reference implementation of Masstree by the authors of the original paper.
-- `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `OFF`).
+- `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `ON`).
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
 
 ##### Adding Benchmarking Targets

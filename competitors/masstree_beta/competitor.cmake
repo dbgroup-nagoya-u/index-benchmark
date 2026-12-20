@@ -2,7 +2,7 @@ set(ORGANIZATION "kohler")
 set(COMPETITOR "masstree_beta")
 string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
-index_bench_competitor_option(${COMPETITOR} OFF)
+index_bench_competitor_option(${COMPETITOR} ON)
 
 #------------------------------------------------------------------------------#
 # Configuration

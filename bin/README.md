@@ -16,14 +16,14 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`basic.yaml`](basic.yaml): four workloads derived from YCSB for Masstrees with each lock protocol and lock class with both scattered and clustered popular keys (`hot_keys`), where the scan-latest workload is excluded because Masstree does not support scans.
+    - [`basic.yaml`](basic.yaml): four workloads derived from YCSB for Masstrees with each lock protocol and lock class, a B<sup>+</sup>-tree, Masstree-&beta;, and Yakushima with both scattered and clustered popular keys (`hot_keys`), where the scan-latest workload is excluded because Masstree does not support scans.
     - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols and the comparison of lock classes of Masstrees, which write current timestamps as keys like time-series data (only writes, because Masstree does not support scans).
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.
-    - [`fig/basic.yaml`](fig/basic.yaml): figures of results by `basic.yaml`.
+    - [`fig/basic.yaml`](fig/basic.yaml): figures comparing Masstrees with SIX locks and the others by results of `basic.yaml`.
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
     - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing lock protocols and lock classes of Masstrees by results of `stream.yaml` and `basic.yaml`.

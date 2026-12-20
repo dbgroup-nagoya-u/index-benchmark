@@ -5,7 +5,7 @@
 repeat: 5
 
 # competitors: Masstrees for each lock protocol with OMCS and Opt. (see fig/masstree.yaml and
-# fig/labels.yaml for their display names)
+# fig/labels.yaml for their display names) and others as baselines
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
@@ -13,6 +13,9 @@ competitors:
   - masstree_smo_opt
   - masstree_insdel_omcs
   - masstree_insdel_opt
+  - b_tree
+  - masstree_beta
+  - yakushima
 
 affinity: scatter
 page_size: 1024
