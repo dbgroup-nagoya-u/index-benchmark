@@ -14,10 +14,10 @@ This file describes config files of [`measure.py`](../measure.py), workload temp
 
 ## Config Files
 
-A config file gives a workload YAML file as a template, workload parameters overriding the template, competitors, and CLI options of `run_bench` (e.g., [`zipf.yaml`](../zipf.yaml)). Paths are relative to the config file.
+A config file gives a workload YAML file as a template, workload parameters overriding the template, competitors, and CLI options of `run_bench` (e.g., [`stream.yaml`](../stream.yaml)). Paths are relative to the config file.
 
 ```yaml
-template: template/zipf.yaml  # a workload YAML file used as a template
+template: template/write_intensive.yaml  # a workload YAML file used as a template
 repeat: 5                     # repeat each benchmark (default: 1)
 
 competitors: [b_tree, bw_tree, art]  # names given by `run_bench --list_competitors`
@@ -98,7 +98,7 @@ Parameters declared after it override fields of each template, so the templates 
 
 ### Varying Parameters One at a Time
 
-Parameters and CLI options with `default` are varied one at a time, while the others are fixed to their defaults (e.g., [`zipf.yaml`](../zipf.yaml)). This measures performance over each of them in one config file, and outputs the results to the same CSV file.
+Parameters and CLI options with `default` are varied one at a time, while the others are fixed to their defaults. This measures performance over each of them in one config file, and outputs the results to the same CSV file.
 
 ```yaml
 num_thread: { values: { divide_cpus: 8 }, default: { max_cpus: true } }
@@ -123,9 +123,7 @@ params:
 
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
-- [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
 - [`write_intensive.yaml`](write_intensive.yaml), [`read_intensive.yaml`](read_intensive.yaml), [`read_only.yaml`](read_only.yaml), [`read_latest.yaml`](read_latest.yaml), and [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records with the same effect, and `has_locality: true` makes them adjacent (`hot_keys` of the config files).
-- [`construct.yaml`](construct.yaml) and [`destruct.yaml`](destruct.yaml): construct and destruct workloads of [`construct.yaml`](../construct.yaml), where `index_size` is the number of keys to be inserted or deleted (`dataset.num`).
 - [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
 
 ## Datasets

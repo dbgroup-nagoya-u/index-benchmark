@@ -3,14 +3,15 @@
 
 repeat: 5
 
-# competitors: the final versions of B+-trees and other indexes (see fig/opt_lock.yaml), where
-# replace SIX (Opt.) with the best version with Opt. in the ablation studies by zipf.yaml
+# competitors: the final versions of B+-trees and X-InsDel with OMCS and Opt. for reference (see
+# fig/opt_lock.yaml), where replace SIX (Opt.) with the best version with Opt. in the ablation
+# studies by stream.yaml
 competitors:
   - b_tree_six_omcs
   - b_tree_insdel_optiql
   - b_tree_six_opt
-  - bw_tree
-  - art
+  - b_tree_insdel_omcs
+  - b_tree_insdel_opt
 
 affinity: scatter
 page_size: 1024
