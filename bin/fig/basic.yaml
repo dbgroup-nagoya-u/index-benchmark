@@ -1,6 +1,7 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
-# in ../README.md (paths are relative to this file). Figures are output separately for scattered and
-# clustered popular keys.
+# in ../README.md (paths are relative to this file). The scan-latest workload is excluded, because
+# Masstree does not support scans. Figures are output separately for scattered and clustered
+# popular keys.
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
@@ -18,7 +19,7 @@ figures:
       num_thread<=: $cpus
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+      workload: [write_intensive, read_intensive, read_only, read_latest]
   - output: ../out/fig/basic/{hot_keys}/{workload}/latency_box
     kind: box
     y: latency
@@ -29,7 +30,7 @@ figures:
       op!=: Total
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+      workload: [write_intensive, read_intensive, read_only, read_latest]
   - output: ../out/fig/basic/{hot_keys}/{workload}/latency_{op}
     y: latency:{op}
     yunit: us
@@ -59,16 +60,6 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
       op: [Read, Insert]
-  - output: ../out/fig/basic/{hot_keys}/scan_latest/latency_{op}
-    y: latency:{op}
-    yunit: us
-    x: percentile
-    where:
-      workload: scan_latest
-      num_thread: $cpus
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Scan, Insert]
   - output: ../out/fig/basic/legend_line
     y: throughput
     x: num_thread

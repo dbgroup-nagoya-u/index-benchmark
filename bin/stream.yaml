@@ -1,18 +1,23 @@
-# Measure timestamp workloads over the number of threads and write ratios, which write current
-# timestamps as keys like time-series data and scan the latest records (see README.md). Each of
-# the parameters with `default` is varied in turn, while the others are fixed to their defaults.
-# Paths are relative to this file.
+# Measure timestamp workloads over the number of threads for the ablation studies of lock
+# protocols and the comparison of lock classes (see fig/masstree.yaml and README.md), which write
+# current timestamps as keys like time-series data. Only writes (i.e., inserts of new keys) are
+# measured, because Masstree does not support scans. Paths are relative to this file.
 
 template: template/stream.yaml
 repeat: 5
 
-# competitors (names given by `run_bench --list_competitors`)
-competitors: [b_tree, bw_tree, art]
+# competitors: Masstrees for each lock protocol with OMCS and Opt. (see fig/labels.yaml for their
+# display names)
+competitors:
+  - masstree_six_omcs
+  - masstree_six_opt
+  - masstree_smo_omcs
+  - masstree_smo_opt
+  - masstree_insdel_omcs
+  - masstree_insdel_opt
 
 # CLI options of run_bench (a list is swept; omitted if null)
-num_thread:
-  values: { divide_cpus: 8, min: 2 } # writes and scans are assigned to threads
-  default: { max_cpus: true }
+num_thread: { divide_cpus: 8 }
 affinity: scatter
 page_size: 1024
 use_bulkload: true # build initial indexes by bulkloading if possible
@@ -26,9 +31,8 @@ params:
   write_ratio: # the rest are scans of the latest records
     path: operations.ratios.write
     complement: operations.ratios.scan_begin
-    values: { start: 0.0, stop: 1.0, step: 0.1 }
-    default: [0.5, 1.0] # writes with scans, and only writes
-  reversed: # descending timestamps, which `scan_begin` requires to read the latest records
+    values: [1.0] # only writes without scans
+  reversed: # descending timestamps as the other configs of timestamp workloads
     path: reversed
     values: [true]
   duration:

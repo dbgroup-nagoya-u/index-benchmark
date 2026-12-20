@@ -16,19 +16,17 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`basic.yaml`](basic.yaml): basic performance over the number of threads with five workloads derived from YCSB (write-intensive, read-intensive, read-only, read-latest, and scan-latest ones; see [`workload/README.md`](../workload/README.md)), for both popular keys scattered as YCSB (`hot_keys=scattered`) and clustered in adjacent leaf nodes (`hot_keys=clustered`).
+    - [`basic.yaml`](basic.yaml): four workloads derived from YCSB for Masstrees with each lock protocol and lock class with both scattered and clustered popular keys (`hot_keys`), where the scan-latest workload is excluded because Masstree does not support scans.
     - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
-    - [`page_size.yaml`](page_size.yaml): Zipf workloads of the B<sup>+</sup>-tree and the Bw-tree over page sizes and the number of threads (all the combinations).
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
-    - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads and write ratios, which write current timestamps as keys like time-series data and scan the latest records.
+    - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols and the comparison of lock classes of Masstrees, which write current timestamps as keys like time-series data (only writes, because Masstree does not support scans).
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.
     - [`fig/basic.yaml`](fig/basic.yaml): figures of results by `basic.yaml`.
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
-    - [`fig/page_size.yaml`](fig/page_size.yaml): figures of results by `page_size.yaml`, whose lines show page sizes of each competitor.
     - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
-    - [`fig/stream.yaml`](fig/stream.yaml): figures of results by `stream.yaml`.
+    - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing lock protocols and lock classes of Masstrees by results of `stream.yaml` and `basic.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 
 ## Steps
@@ -49,7 +47,7 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/raw/zipf.csv`, those of `basic.yaml` to `bin/out/raw/basic.csv`, those of `timeline.yaml` to `bin/out/raw/timeline.csv`, those of `page_size.yaml` to `bin/out/raw/page_size.csv`, those of `construct.yaml` to `bin/out/raw/construct.csv`, and those of `stream.yaml` to `bin/out/raw/stream.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/raw/zipf.csv`, those of `basic.yaml` to `bin/out/raw/basic.csv`, those of `timeline.yaml` to `bin/out/raw/timeline.csv`, those of `construct.yaml` to `bin/out/raw/construct.csv`, and those of `stream.yaml` to `bin/out/raw/stream.csv`.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
@@ -63,8 +61,6 @@ mkdir -p bin/out/raw
   -o bin/out/raw/basic.csv 2> bin/out/raw/basic.log
 ./bin/measure.py ./build/release/run_bench bin/timeline.yaml \
   -o bin/out/raw/timeline.csv 2> bin/out/raw/timeline.log
-./bin/measure.py ./build/release/run_bench bin/page_size.yaml \
-  -o bin/out/raw/page_size.csv 2> bin/out/raw/page_size.log
 ./bin/measure.py ./build/release/run_bench bin/construct.yaml \
   -o bin/out/raw/construct.csv 2> bin/out/raw/construct.log
 ./bin/measure.py ./build/release/run_bench bin/stream.yaml \
@@ -90,18 +86,17 @@ mkdir -p bin/out/raw
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/page_size.yaml`](fig/page_size.yaml), [`fig/construct.yaml`](fig/construct.yaml), and [`fig/stream.yaml`](fig/stream.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), and [`fig/masstree.yaml`](fig/masstree.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_six_omcs` for the numbers of threads of Masstree with SIX locks and OMCS, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
-# output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,page_size,construct,stream}
+# output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,construct,masstree}
 # (`--only TEXT` selects those whose output paths contain the text), and tables of their statistics
 # to bin/out/tab/{csv,md} and summaries of the environment of measurement to bin/out/env
 ./bin/plot.py --config bin/fig/zipf.yaml
 ./bin/plot.py --config bin/fig/basic.yaml
 ./bin/plot.py --config bin/fig/timeline.yaml
-./bin/plot.py --config bin/fig/page_size.yaml
 ./bin/plot.py --config bin/fig/construct.yaml
-./bin/plot.py --config bin/fig/stream.yaml
+./bin/plot.py --config bin/fig/masstree.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/raw/zipf.csv -o throughput \

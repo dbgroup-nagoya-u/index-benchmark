@@ -1,17 +1,18 @@
 # Display names of competitors, whose order fixes their styles among figures.
 
 series:
-  b_tree: B⁺-tree
-  bw_tree: Bw-tree
-  art: ART
-  masstree_beta: Masstree-β
-  yakushima: yakushima
+  # all the Masstrees first so that they do not share styles
   masstree_six_omcs: Masstree (SIX, OMCS)
   masstree_six_opt: Masstree (SIX, Opt.)
   masstree_smo_omcs: Masstree (X-SMO, OMCS)
   masstree_smo_opt: Masstree (X-SMO, Opt.)
   masstree_insdel_omcs: Masstree (X-InsDel, OMCS)
   masstree_insdel_opt: Masstree (X-InsDel, Opt.)
+  b_tree: B⁺-tree
+  bw_tree: Bw-tree
+  art: ART
+  masstree_beta: Masstree-β
+  yakushima: yakushima
 
 # Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
 # in config files of figures) and PDF ones use only for labels longer than the axes.

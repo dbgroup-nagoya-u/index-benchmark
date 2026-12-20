@@ -1,9 +1,18 @@
-# Measure basic performance with five workloads derived from YCSB, for both scattered and clustered
-# popular keys (see README.md). Paths are relative to this file.
+# Measure basic performance with four workloads derived from YCSB, for both scattered and clustered
+# popular keys (see README.md), where the scan-latest workload is excluded because Masstree does
+# not support scans. Paths are relative to this file.
 
 repeat: 5
 
-competitors: [b_tree, bw_tree, art]
+# competitors: Masstrees for each lock protocol with OMCS and Opt. (see fig/masstree.yaml and
+# fig/labels.yaml for their display names)
+competitors:
+  - masstree_six_omcs
+  - masstree_six_opt
+  - masstree_smo_omcs
+  - masstree_smo_opt
+  - masstree_insdel_omcs
+  - masstree_insdel_opt
 
 affinity: scatter
 page_size: 1024
@@ -19,16 +28,15 @@ params:
       read_intensive: template/read_intensive.yaml
       read_only: template/read_only.yaml
       read_latest: template/read_latest.yaml
-      scan_latest: template/scan_latest.yaml
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
       # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest and scan_latest are also concentrated on the tail)
+      # of read_latest are also concentrated on the tail)
       clustered: { dataset.has_locality: true }
   index_size:
-    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
+    path: initialization.num # keys of datasets are larger in read_latest
     values: [1e8]
   duration:
     path: operations.duration
