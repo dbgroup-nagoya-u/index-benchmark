@@ -1,7 +1,8 @@
 # Typical figures of results by ../timeline.yaml, which are output to ../out/raw/timeline.csv by the
 # steps in ../README.md (paths are relative to this file). `trim_tail` removes intervals after the
-# first worker finished, where the remaining workers run with lower contention. the read-only
-# workload is excluded (see ../basic.yaml).
+# first worker finished, where the remaining workers run with lower contention. The read-only
+# workload is excluded because it does not acquire locks. Figures are output separately for
+# scattered and clustered popular keys.
 
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
