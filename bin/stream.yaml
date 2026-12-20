@@ -1,21 +1,17 @@
 # Measure timestamp workloads over the number of threads for the ablation studies of lock
-# protocols and the comparison of lock classes with X-InsDel (see fig/opt_lock.yaml and
-# README.md), which write current timestamps as keys like time-series data and scan the latest
-# records. Paths are relative to this file.
+# protocols (see fig/opt_lock.yaml and README.md), which write current timestamps as keys like
+# time-series data and scan the latest records. Paths are relative to this file.
 
 template: template/stream.yaml
 repeat: 5
 
-# competitors: B+-trees for each lock protocol with OMCS and Opt. (ablation studies), and X-InsDel
-# with OptiQL (existing locks vs ours); see fig/labels.yaml for their display names
+# competitors: B+-trees for each lock protocol with OMCS (see fig/labels.yaml for their display
+# names)
 competitors:
   - b_tree_six_omcs
-  - b_tree_six_opt
   - b_tree_smo_omcs
-  - b_tree_smo_opt
   - b_tree_insdel_omcs
-  - b_tree_insdel_opt
-  - b_tree_insdel_optiql
+  - b_tree_no_mask_omcs
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { divide_cpus: 8, min: 2 } # writes and scans are assigned to threads

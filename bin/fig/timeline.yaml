@@ -1,7 +1,7 @@
 # Typical figures of results by ../timeline.yaml, which are output to ../out/raw/timeline.csv by the
 # steps in ../README.md (paths are relative to this file). `trim_tail` removes intervals after the
-# first worker finished, where the remaining workers run with lower contention. Figures are output
-# separately for scattered and clustered popular keys.
+# first worker finished, where the remaining workers run with lower contention. the read-only
+# workload is excluded (see ../basic.yaml).
 
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
@@ -21,7 +21,7 @@ figures:
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+      workload: [write_intensive, read_intensive, read_latest, scan_latest]
   - output: ../out/fig/timeline/{hot_keys}/{workload}/throughput_{op}
     y: throughput:{op}
     x: time
@@ -58,15 +58,6 @@ figures:
       hot_keys: [scattered, clustered]
       workload: [write_intensive, read_intensive]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/read_only/latency_p99_Read
-    y: latency:Read:0.99
-    yunit: us
-    logy: true
-    x: time
-    where:
-      workload: read_only
-    foreach:
-      hot_keys: [scattered, clustered]
   - output: ../out/fig/timeline/{hot_keys}/read_latest/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
@@ -96,7 +87,7 @@ figures:
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+      workload: [write_intensive, read_intensive, read_latest, scan_latest]
 
   #-----------------------------------------------------------------------------
   # a legend shared among the figures

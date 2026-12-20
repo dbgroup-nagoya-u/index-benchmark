@@ -15,9 +15,9 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`plot.py`](plot.py): converts CSV files into SVG or PDF figures.
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
-    - [`basic.yaml`](basic.yaml): five workloads derived from YCSB for the final versions of B<sup>+</sup>-trees and X-InsDel with OMCS and Opt.
-    - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
-    - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols and the comparison of lock classes with X-InsDel, which write current timestamps as keys like time-series data and scan the latest records (write ratios are fixed to 0.5).
+    - [`basic.yaml`](basic.yaml): YCSB workloads A, B, D, and E (read-only C is excluded) for B<sup>+</sup>-trees with each lock protocol and OMCS, and X-SMO, X-InsDel, and X-NoMask with OptiQL.
+    - [`timeline.yaml`](timeline.yaml): the write-intensive, read-intensive, read-latest, and scan-latest workloads over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
+    - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols with OMCS, which write current timestamps as keys like time-series data and scan the latest records (write ratios are fixed to 0.5).
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/basic.yaml`](fig/basic.yaml): figures of results by `basic.yaml`.
@@ -68,7 +68,7 @@ mkdir -p bin/out/raw
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
-`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` and `duration` in seconds are parameters of all the sample config files). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[write_intensive, read_only]` or `query=read`).
+`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` and `duration` in seconds are parameters of all the sample config files). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[write_intensive, read_latest]` or `query=read`).
 
 ```bash
 # a trial run of basic.yaml with 1e6 records and phases of one second
@@ -78,7 +78,7 @@ mkdir -p bin/out/raw
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), and [`fig/opt_lock.yaml`](fig/opt_lock.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `num_thread=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=b_tree_insdel_opt` for the numbers of threads of X-InsDel (Opt.), titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), and [`fig/opt_lock.yaml`](fig/opt_lock.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `num_thread=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=b_tree_insdel_optiql` for the numbers of threads of X-InsDel (OptiQL), titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
 # output all the figures in the config files to bin/out/fig/{basic,timeline,opt_lock}

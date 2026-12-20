@@ -1,23 +1,22 @@
-# Measure the workloads of basic.yaml over time under high load (as many threads as CPUs), whose
-# results are output to a CSV file separate from basic.csv because they include timelines (see
-# README.md).
-# Memory usage of indexes is also output for each interval, which is measured without datasets
-# and transparent huge pages (see `--memory_timeline` in ../README.md).
-# Each combination is measured once, because averaging repeated results for each interval blurs
-# transient changes occurring at different times. Paths are relative to this file.
+# Measure the write-intensive, read-intensive, read-latest, and scan-latest workloads over time
+# under high load (as many threads as CPUs), whose results are output to a CSV file separate from
+# basic.csv because they include timelines (see README.md). Memory usage of indexes is also output
+# for each interval, which is measured without datasets and transparent huge pages (see
+# `--memory_timeline` in ../README.md). Each combination is measured once, because averaging
+# repeated results for each interval blurs transient changes occurring at different times. Paths
+# are relative to this file.
 
 repeat: 1
 
-# competitors: B+-trees for each lock protocol and lock class (see fig/labels.yaml for their display
-# names)
+# competitors: the same as basic.yaml (see fig/labels.yaml for their display names)
 competitors:
   - b_tree_six_omcs
-  - b_tree_six_opt
   - b_tree_smo_omcs
-  - b_tree_smo_opt
   - b_tree_insdel_omcs
-  - b_tree_insdel_opt
+  - b_tree_no_mask_omcs
+  - b_tree_smo_optiql
   - b_tree_insdel_optiql
+  - b_tree_no_mask_optiql
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }
@@ -35,7 +34,6 @@ params:
     template:
       write_intensive: template/write_intensive.yaml
       read_intensive: template/read_intensive.yaml
-      read_only: template/read_only.yaml
       read_latest: template/read_latest.yaml
       scan_latest: template/scan_latest.yaml
   hot_keys:
