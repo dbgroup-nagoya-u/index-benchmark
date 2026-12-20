@@ -75,6 +75,7 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
     - It does not support backward scans, and thus workloads with `scan_end` skip it.
 - `INDEX_BENCH_BUILD_MASSTREE`: build a benchmarker with Masstree if `ON` (default: `ON`).
     - Its repository is private, so fetching it requires SSH access to GitHub. It does not support scan operations, and thus workloads with scans skip it.
+    - It is registered for each lock protocol (`six`: SIX locks in the latest version, `smo` and `insdel`: X locks with the SMO and insert/delete masks for evaluation) and lock class (`omcs`: `OMCSLock` and `opt`: `OptimisticLock`) as `masstree_<protocol>_<lock>` (e.g., `--masstree_six_omcs`).
 
 ##### Features of Our Indexes
 
