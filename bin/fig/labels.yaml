@@ -6,6 +6,7 @@ series:
   art: ART
   masstree_beta: Masstree-β
   yakushima: yakushima
+  masstree: Masstree
 
 # Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
 # in config files of figures) and PDF ones use only for labels longer than the axes.

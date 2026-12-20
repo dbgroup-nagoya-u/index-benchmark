@@ -19,4 +19,4 @@ index_bench_add_competitor(
 )
 ```
 
-Registered competitors are automatically added to the CLI options and unit tests (`<name>_single_thread_test` and `<name>_multi_thread_test`). Our indexes (i.e., `b_tree`, `bw_tree`, and `art`) are tested with [index-fixtures](https://github.com/dbgroup-nagoya-u/index-fixtures) in their own repositories, so they use `NO_TEST` to skip the unit tests in this repository.
+Registered competitors are automatically added to the CLI options and unit tests (`<name>_single_thread_test` and `<name>_multi_thread_test`). Our indexes (i.e., `b_tree`, `bw_tree`, `art`, and `masstree`) are tested with [index-fixtures](https://github.com/dbgroup-nagoya-u/index-fixtures) in their own repositories, so they use `NO_TEST` to skip the unit tests in this repository.
