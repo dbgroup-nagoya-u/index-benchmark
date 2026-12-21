@@ -9,17 +9,13 @@ repeat: 5
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
-  - masstree_smo_omcs
-  - masstree_smo_opt
-  - masstree_insdel_omcs
-  - masstree_insdel_opt
   - b_tree
   - masstree_beta
   - yakushima
 
 affinity: scatter
 page_size: 1024
-use_bulkload: true # build initial indexes by bulkloading if possible
+use_bulkload: false # the existing methods do not have bulkload APIs
 timeout: 1m
 
 num_thread: { divide_cpus: 8 }
