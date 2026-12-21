@@ -2,9 +2,10 @@
 # ../basic.yaml, which are output to ../out/raw/stream.csv and ../out/raw/basic.csv by the steps in
 # ../README.md (paths are relative to this file). Figures are output for each of the following
 # comparisons:
-#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs)
-#   2. OMCS vs OptiQL by ../basic.yaml: the versions in the ablation studies and X-NoMask with OMCS,
-#      and X-SMO, X-InsDel, and X-NoMask with OptiQL in write_intensive (comparison)
+#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs), whose
+#      labels are given by labels_ablation.yaml to color the lock protocols differently
+#   2. OMCS vs OptiQL by ../basic.yaml: SIX and X-NoMask with OMCS and X-SMO and X-NoMask with
+#      OptiQL in write_intensive (comparison)
 # Write ratios of ../stream.yaml are fixed to 0.5 (a half of threads write and the others scan the
 # latest records). Figures with a fixed number of threads use a half of CPUs (`$cpus/2`, i.e.,
 # only physical cores with SMT), because queue locks are unstable with more threads due to
@@ -22,6 +23,7 @@ figures:
   # 1. ablation studies with OMCS
   #-----------------------------------------------------------------------------
   - output: ../out/fig/opt_lock/ablation_omcs/throughput
+    labels: labels_ablation.yaml
     y: throughput
     x: num_thread
     svg:
@@ -30,6 +32,7 @@ figures:
       impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
       num_thread<=: $cpus
   - output: ../out/fig/opt_lock/ablation_omcs/throughput_{op}
+    labels: labels_ablation.yaml
     y: throughput:{op}
     x: num_thread
     svg:
@@ -40,6 +43,7 @@ figures:
     foreach:
       op: [ScanBegin, Write]
   - output: ../out/fig/opt_lock/ablation_omcs/latency_p99_{op}
+    labels: labels_ablation.yaml
     y: latency:{op}:0.99
     yunit: us
     logy: true # differences under high contention
@@ -52,6 +56,7 @@ figures:
     foreach:
       op: [ScanBegin, Write]
   - output: ../out/fig/opt_lock/ablation_omcs/latency_half_{op}
+    labels: labels_ablation.yaml
     y: latency:{op}
     yunit: us
     x: percentile
@@ -61,6 +66,7 @@ figures:
     foreach:
       op: [ScanBegin, Write]
   - output: ../out/fig/opt_lock/ablation_omcs/latency_all_{op}
+    labels: labels_ablation.yaml
     y: latency:{op}
     yunit: us
     x: percentile
@@ -70,6 +76,7 @@ figures:
     foreach:
       op: [ScanBegin, Write]
   - output: ../out/fig/opt_lock/ablation_omcs/legend
+    labels: labels_ablation.yaml
     y: throughput
     x: num_thread
     where:
@@ -89,11 +96,8 @@ figures:
       impl:
         [
           b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
           b_tree_no_mask_omcs,
           b_tree_smo_optiql,
-          b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
       workload: write_intensive
@@ -112,11 +116,8 @@ figures:
       impl:
         [
           b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
           b_tree_no_mask_omcs,
           b_tree_smo_optiql,
-          b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
       workload: write_intensive
@@ -134,11 +135,8 @@ figures:
       impl:
         [
           b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
           b_tree_no_mask_omcs,
           b_tree_smo_optiql,
-          b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
       workload: write_intensive
@@ -156,11 +154,8 @@ figures:
       impl:
         [
           b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
           b_tree_no_mask_omcs,
           b_tree_smo_optiql,
-          b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
       workload: write_intensive
@@ -174,14 +169,7 @@ figures:
     yunit: us
     x: percentile
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_smo_optiql,
-          b_tree_insdel_optiql,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_optiql]
       workload: write_intensive
       num_thread: $cpus/2
     foreach:
@@ -193,14 +181,7 @@ figures:
     yunit: us
     x: percentile
     where:
-      impl:
-        [
-          b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
-          b_tree_smo_optiql,
-          b_tree_insdel_optiql,
-        ]
+      impl: [b_tree_six_omcs, b_tree_smo_optiql]
       workload: write_intensive
       num_thread: $cpus
     foreach:
@@ -214,11 +195,8 @@ figures:
       impl:
         [
           b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
           b_tree_no_mask_omcs,
           b_tree_smo_optiql,
-          b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
       workload: write_intensive
@@ -233,11 +211,8 @@ figures:
       impl:
         [
           b_tree_six_omcs,
-          b_tree_smo_omcs,
-          b_tree_insdel_omcs,
           b_tree_no_mask_omcs,
           b_tree_smo_optiql,
-          b_tree_insdel_optiql,
           b_tree_no_mask_optiql,
         ]
       workload: write_intensive

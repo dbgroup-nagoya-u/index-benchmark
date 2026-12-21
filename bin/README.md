@@ -23,6 +23,7 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig/opt_lock.yaml`](fig/opt_lock.yaml): figures comparing lock protocols and lock classes of B<sup>+</sup>-trees by results of `stream.yaml` and `basic.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
+- [`fig/labels_ablation.yaml`](fig/labels_ablation.yaml): display names of B+-trees for the ablation studies in `fig/opt_lock.yaml`, which are grouped by lock protocols instead of lock classes.
 
 ## Steps
 
