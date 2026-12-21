@@ -1,9 +1,7 @@
-# Display names of competitors, whose order fixes their styles among figures.
+# Display names of competitors, whose order fixes their styles among figures. Styles are repeated
+# every 16 series, so all the competitors below have distinct styles.
 
 series:
-  # competitors in ycsb.yaml first so that those in the same figures do not share styles, where
-  # b_tree, masstree_beta, and yakushima share ones with masstree_smo_opt, masstree_insdel_omcs,
-  # and masstree_insdel_opt, respectively, but are not compared directly (see fig_*.yaml)
   b_tree: B⁺-tree (SIX, OMCS)
   masstree_beta: Masstree-β
   yakushima: yakushima
