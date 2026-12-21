@@ -2,9 +2,10 @@
 # ../basic.yaml, which are output to ../out/raw/stream.csv and ../out/raw/basic.csv by the steps in
 # ../README.md (paths are relative to this file). Figures are output for each of the following
 # comparisons:
-#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs) and
-#      with Opt. (ablation_opt)
-#   2. all the versions by ../basic.yaml in workloads other than scan_latest (basic)
+#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel vs X (without masks) with OMCS
+#      (ablation_omcs) and with Opt. (ablation_opt)
+#   2. SIX and X (without masks) with the others by ../basic.yaml in workloads other than
+#      scan_latest (basic)
 # ../stream.yaml measures only writes (inserts of the current timestamps), because Masstree does not
 # support scans. Figures with a fixed number of threads use a half of CPUs (`$cpus/2`, i.e., only
 # physical cores with SMT), because queue locks are unstable with more threads due to resource
@@ -25,7 +26,15 @@ figures:
       xtick_stride: 2
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       num_thread<=: $cpus
     foreach:
       hot_keys: [scattered, clustered]
@@ -37,7 +46,15 @@ figures:
     x: op
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       num_thread: $cpus/2
       op!=: Total
     foreach:
@@ -49,7 +66,15 @@ figures:
     x: percentile
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       num_thread: $cpus/2
     foreach:
       hot_keys: [scattered, clustered]
@@ -61,7 +86,15 @@ figures:
     x: percentile
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       workload: read_only
       num_thread: $cpus/2
     foreach:
@@ -72,7 +105,15 @@ figures:
     x: percentile
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       workload: read_latest
       num_thread: $cpus/2
     foreach:
@@ -84,7 +125,15 @@ figures:
     x: percentile
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       num_thread: $cpus
     foreach:
       hot_keys: [scattered, clustered]
@@ -96,7 +145,15 @@ figures:
     x: percentile
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       workload: read_only
       num_thread: $cpus
     foreach:
@@ -107,7 +164,15 @@ figures:
     x: percentile
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       workload: read_latest
       num_thread: $cpus
     foreach:
@@ -118,7 +183,15 @@ figures:
     x: num_thread
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       workload: write_intensive
       hot_keys: scattered
     legend_only: true
@@ -128,7 +201,15 @@ figures:
     x: op
     where:
       impl:
-        [b_tree, masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+        [
+          b_tree,
+          masstree_beta,
+          yakushima,
+          masstree_six_opt,
+          masstree_six_omcs,
+          masstree_nomask_opt,
+          masstree_nomask_omcs,
+        ]
       workload: write_intensive
       hot_keys: scattered
       num_thread: $cpus/2

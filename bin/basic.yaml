@@ -4,11 +4,13 @@
 
 repeat: 5
 
-# competitors: Masstrees for each lock protocol with OMCS and Opt. (see fig/masstree.yaml and
-# fig/labels.yaml for their display names) and others as baselines
+# competitors: Masstrees with SIX locks and X locks without masks with OMCS and Opt. (see
+# fig/masstree.yaml and fig/labels.yaml for their display names) and others as baselines
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
+  - masstree_nomask_omcs
+  - masstree_nomask_opt
   - b_tree
   - masstree_beta
   - yakushima
