@@ -1,18 +1,23 @@
-# Display names of competitors, whose order fixes their styles among figures. Styles are repeated
-# every 16 series, so all the competitors below have distinct styles. The B+-trees measured in
-# this branch come first in the order of opt_lock.yaml.
+# Display names of competitors, whose order fixes their styles among figures. B+-trees measured
+# in this branch are grouped by lock classes, so that those in a group share a color and differ in
+# markers and hatches. Styles are repeated every 16 entries, so all the competitors below have
+# distinct styles.
 
 series:
-  b_tree_six_omcs: SIX (OMCS)
-  b_tree_smo_omcs: X-SMO (OMCS)
-  b_tree_insdel_omcs: X-InsDel (OMCS)
-  b_tree_no_mask_omcs: X-NoMask (OMCS)
-  b_tree_smo_optiql: X-SMO (OptiQL)
-  b_tree_insdel_optiql: X-InsDel (OptiQL)
-  b_tree_no_mask_optiql: X-NoMask (OptiQL)
-  b_tree_six_opt: SIX (Opt.)
-  b_tree_smo_opt: X-SMO (Opt.)
-  b_tree_insdel_opt: X-InsDel (Opt.)
+  b_tree_optiql:
+    b_tree_no_mask_optiql: X-NoMask (OptiQL)
+    b_tree_insdel_optiql: X-InsDel (OptiQL)
+    b_tree_smo_optiql: X-SMO (OptiQL)
+  b_tree_opt:
+    b_tree_insdel_opt: X-InsDel (Opt.)
+    b_tree_smo_opt: X-SMO (Opt.)
+    b_tree_six_opt: SIX (Opt.)
+  b_tree_omcs:
+    b_tree_no_mask_omcs: X-NoMask (OMCS)
+    b_tree_insdel_omcs: X-InsDel (OMCS)
+    b_tree_smo_omcs: X-SMO (OMCS)
+    b_tree_six_omcs: SIX (OMCS)
+  # not candidates in comparison
   bw_tree: Bw-tree
   art: ART
   masstree_beta: Masstree-β
@@ -25,3 +30,8 @@ abbreviations:
   number of: "#"
   throughput: tput.
   latency: lat.
+
+# Styles starting from SIX (OMCS) to emphasize it by the first style (i.e., blue with circles),
+# which is drawn over the others in figures as the last of the competitors compared.
+styles:
+  first: b_tree_six_omcs
