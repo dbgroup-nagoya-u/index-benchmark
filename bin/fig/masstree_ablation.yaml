@@ -12,10 +12,10 @@
 # to show the instability.
 
 csv: ../out/raw/stream.csv
-labels: labels.yaml
+labels: labels_ablation.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
-  abbreviate: true # by abbreviations in labels.yaml
+  abbreviate: true # by abbreviations in labels_ablation.yaml
 
 figures:
   #-----------------------------------------------------------------------------

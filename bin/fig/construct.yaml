@@ -1,12 +1,14 @@
 # Typical figures of results by ../construct.yaml, which are output to ../out/raw/construct.csv by
 # the steps in ../README.md (paths are relative to this file). `$cpus` selects results with as many
-# threads as CPUs available in measurement.
+# threads as CPUs available in measurement. B⁺-trees are measured but not plotted.
 
 csv: ../out/raw/construct.csv
 labels: labels.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
+where: # conditions of all the figures
+  impl!=: b_tree
 
 figures:
   #-----------------------------------------------------------------------------

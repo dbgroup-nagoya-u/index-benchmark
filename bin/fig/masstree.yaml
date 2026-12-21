@@ -5,7 +5,7 @@
 #   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel vs X (without masks) with OMCS
 #      (ablation_omcs) and with Opt. (ablation_opt)
 #   2. SIX and X (without masks) with the others by ../basic.yaml in workloads other than
-#      scan_latest (basic)
+#      scan_latest (basic), where B⁺-trees are measured but not plotted
 # ../stream.yaml measures only writes (inserts of the current timestamps), because Masstree does not
 # support scans. Figures with a fixed number of threads use a half of CPUs (`$cpus/2`, i.e., only
 # physical cores with SMT), because queue locks are unstable with more threads due to resource
@@ -27,7 +27,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -47,7 +46,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -67,7 +65,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -87,7 +84,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -106,7 +102,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -126,7 +121,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -146,7 +140,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -165,7 +158,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -184,7 +176,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
@@ -202,7 +193,6 @@ figures:
     where:
       impl:
         [
-          b_tree,
           masstree_beta,
           yakushima,
           masstree_six_opt,
