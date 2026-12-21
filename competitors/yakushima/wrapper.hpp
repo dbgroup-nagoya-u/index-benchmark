@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <bit>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <new>
@@ -33,7 +34,9 @@
 #include <vector>
 
 // external libraries
+#include <interior_node.h>
 #include <kvs.h>
+#include <link_or_value.h>
 #include <scheme.h>
 
 // our libraries
@@ -293,17 +296,34 @@ class YakushimaWrapper
   /**
    * @retval 1st: The used size of this index in bytes.
    * @retval 2nd: The allocated size of this index in bytes.
+   * @note The used size of each node excludes its empty slots of child pointers
+   * or records, and variable-length values and key suffixes are regarded as
+   * fully used.
    */
   auto
   MemoryUsage()  //
       -> std::pair<size_t, size_t>
   {
+    constexpr auto kInSlotSize = sizeof(std::uintptr_t);
+    constexpr auto kInSlotNum = yakushima::interior_node::child_length;
+    constexpr auto kBnSlotSize = sizeof(yakushima::link_or_value);
+    constexpr auto kBnSlotNum = yakushima::key_slice_length;
+
     size_t total_used{};
     size_t total_alloc{};
     const auto& usage = yakushima::mem_usage(kTableName);
-    for (const auto& [_, used, allocated] : usage) {
-      total_used += used;
-      total_alloc += allocated;
+    for (const auto& layer : usage) {
+      for (const auto& in : layer.in_stack) {
+        const auto empty = in.in_count * kInSlotNum - in.in_used_child;
+        total_used += in.in_allocated_mem - empty * kInSlotSize;
+        total_alloc += in.in_allocated_mem;
+      }
+      const auto empty = layer.bn_count * kBnSlotNum - layer.bn_used_lv;
+      total_used += layer.bn_allocated_mem - empty * kBnSlotSize;
+      total_alloc += layer.bn_allocated_mem;
+      const auto values = layer.vv_allocated_mem + layer.sv_allocated_mem;
+      total_used += values;
+      total_alloc += values;
     }
     return {total_used, total_alloc};
   }

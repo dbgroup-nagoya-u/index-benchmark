@@ -11,7 +11,7 @@ index_bench_competitor_option(${COMPETITOR} OFF)
 FetchContent_Declare(
   ${COMPETITOR}
   GIT_REPOSITORY "https://github.com/project-tsurugi/yakushima"
-  GIT_TAG "c584ca806f9d440ff895887916438c00064dc6e5" # latest at Mar 25, 2026
+  GIT_TAG "fe330a54d9fea1e51c8c36260db0334d8c7532cd" # Dec 6, 2026
 )
 FetchContent_Populate(${COMPETITOR})
 
