@@ -10,12 +10,11 @@ repeat: 5
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
-  - masstree_smo_omcs
-  - masstree_smo_opt
-  - masstree_insdel_omcs
-  - masstree_insdel_opt
   - masstree_nomask_omcs
   - masstree_nomask_opt
+  - b_tree
+  - masstree_beta
+  - yakushima
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread:
@@ -23,7 +22,7 @@ num_thread:
   default: { max_cpus: true }
 affinity: scatter
 page_size: 1024
-use_bulkload: true # build initial indexes of destruct workloads by bulkloading if possible
+use_bulkload: false # build initial indexes of destruct workloads by bulkloading if possible
 timeout: 10m # each run processes all the keys instead of running for a fixed duration
 
 # workload parameters overriding the templates, which are output as CSV columns
