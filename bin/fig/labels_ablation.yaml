@@ -1,0 +1,31 @@
+# Display names of Masstrees for ablation studies (masstree_ablation.yaml), whose order fixes
+# their styles among figures. Unlike labels.yaml grouping them by lock classes, they are grouped by
+# lock protocols, so that each figure comparing the protocols with a lock class has distinct colors
+# and each protocol has the same color with both the lock classes. The order follows labels.yaml,
+# so that SIX is drawn over the others as the last of them.
+
+series:
+  masstree_nomask:
+    masstree_nomask_opt: Masstree (X, Opt.)
+    masstree_nomask_omcs: Masstree (X, OMCS)
+  masstree_insdel:
+    masstree_insdel_opt: Masstree (X-InsDel, Opt.)
+    masstree_insdel_omcs: Masstree (X-InsDel, OMCS)
+  masstree_smo:
+    masstree_smo_opt: Masstree (X-SMO, Opt.)
+    masstree_smo_omcs: Masstree (X-SMO, OMCS)
+  masstree_six:
+    masstree_six_opt: Masstree (SIX, Opt.)
+    masstree_six_omcs: Masstree (SIX, OMCS)
+
+# Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
+# in config files of figures) and PDF ones use only for labels longer than the axes.
+abbreviations:
+  number of: "#"
+  throughput: tput.
+  latency: lat.
+
+# Styles starting from Masstree (SIX, OMCS) to emphasize it by the first style (i.e., blue with
+# circles) as in labels.yaml.
+styles:
+  first: masstree_six_omcs

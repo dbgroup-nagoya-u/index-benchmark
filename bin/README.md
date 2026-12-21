@@ -28,6 +28,7 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
     - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing lock protocols and lock classes of Masstrees by results of `stream.yaml` and `basic.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
+- [`fig/labels_ablation.yaml`](fig/labels_ablation.yaml): display names of Masstrees for `fig/masstree_ablation.yaml`, which are grouped by lock protocols instead of lock classes.
 
 ## Steps
 

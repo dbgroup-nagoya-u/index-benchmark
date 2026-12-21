@@ -1,18 +1,22 @@
-# Display names of competitors, whose order fixes their styles among figures. Styles are repeated
-# every 16 series, so all the competitors below have distinct styles.
+# Display names of competitors, whose order fixes their styles among figures. Masstrees are grouped
+# by lock classes, so that those in a group share a color and differ in markers and hatches. Styles
+# are repeated every 16 entries, so all the competitors below have distinct styles.
 
 series:
-  b_tree: B⁺-tree (SIX, OMCS)
   masstree_beta: Masstree-β
   yakushima: yakushima
-  masstree_six_omcs: Masstree (SIX, OMCS)
-  masstree_six_opt: Masstree (SIX, Opt.)
-  masstree_nomask_omcs: Masstree (X, OMCS)
-  masstree_nomask_opt: Masstree (X, Opt.)
-  masstree_smo_omcs: Masstree (X-SMO, OMCS)
-  masstree_smo_opt: Masstree (X-SMO, Opt.)
-  masstree_insdel_omcs: Masstree (X-InsDel, OMCS)
-  masstree_insdel_opt: Masstree (X-InsDel, Opt.)
+  masstree_opt:
+    masstree_nomask_opt: Masstree (X, Opt.)
+    masstree_insdel_opt: Masstree (X-InsDel, Opt.)
+    masstree_smo_opt: Masstree (X-SMO, Opt.)
+    masstree_six_opt: Masstree (SIX, Opt.)
+  masstree_omcs:
+    masstree_nomask_omcs: Masstree (X, OMCS)
+    masstree_insdel_omcs: Masstree (X-InsDel, OMCS)
+    masstree_smo_omcs: Masstree (X-SMO, OMCS)
+    masstree_six_omcs: Masstree (SIX, OMCS)
+  # not candidates in comparison
+  b_tree: B⁺-tree (SIX, OMCS)
   bw_tree: Bw-tree
   art: ART
 
@@ -22,3 +26,8 @@ abbreviations:
   number of: "#"
   throughput: tput.
   latency: lat.
+
+# Styles starting from Masstree (SIX, OMCS) to emphasize it by the first style (i.e., blue with
+# circles), which is drawn over the others in figures as the last of the competitors compared.
+styles:
+  first: masstree_six_omcs
