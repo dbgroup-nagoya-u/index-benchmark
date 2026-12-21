@@ -17,6 +17,8 @@ competitors:
   - masstree_smo_opt
   - masstree_insdel_omcs
   - masstree_insdel_opt
+  - masstree_nomask_omcs
+  - masstree_nomask_opt
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }

@@ -122,6 +122,11 @@ index_bench_fetch_masstree(
   GIT_TAG "2e6f860ad8f12f047eedfac56f3ec7b0038d2e65" # eval/x-lock-smo-mask
 )
 
+index_bench_fetch_masstree(
+  VARIANT x_no_mask
+  GIT_TAG "972e481d9b29b750ce1c3ab222adc84466aa5b8c" # eval/x-no-mask
+)
+
 #------------------------------------------------------------------------------#
 # Register this competitor
 #------------------------------------------------------------------------------#
@@ -208,4 +213,19 @@ index_bench_add_masstree(
   LABEL   "dbgroup::masstree<X+InsDelMask, OptimisticLock>"
   LOCK    "::dbgroup::lock::OptimisticLock"
   VARIANT x_lock_insdel_mask
+)
+
+# X locks without masks
+index_bench_add_masstree(
+  NAME    masstree_nomask_omcs
+  LABEL   "dbgroup::masstree<X, OMCSLock>"
+  LOCK    "::dbgroup::lock::OMCSLock"
+  VARIANT x_no_mask
+)
+
+index_bench_add_masstree(
+  NAME    masstree_nomask_opt
+  LABEL   "dbgroup::masstree<X, OptimisticLock>"
+  LOCK    "::dbgroup::lock::OptimisticLock"
+  VARIANT x_no_mask
 )

@@ -2,8 +2,8 @@
 # ../basic.yaml, which are output to ../out/raw/stream.csv and ../out/raw/basic.csv by the steps in
 # ../README.md (paths are relative to this file). Figures are output for each of the following
 # comparisons:
-#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs) and
-#      with Opt. (ablation_opt)
+#   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel vs X (without masks) with OMCS
+#      (ablation_omcs) and with Opt. (ablation_opt)
 #   2. all the versions by ../basic.yaml in workloads other than scan_latest (basic)
 # ../stream.yaml measures only writes (inserts of the current timestamps), because Masstree does not
 # support scans. Figures with a fixed number of threads use a half of CPUs (`$cpus/2`, i.e., only
@@ -27,7 +27,13 @@ figures:
     svg:
       xtick_stride: 2 # the same ticks among SVG figures
     where:
-      impl: [masstree_six_omcs, masstree_smo_omcs, masstree_insdel_omcs]
+      impl:
+        [
+          masstree_six_omcs,
+          masstree_smo_omcs,
+          masstree_insdel_omcs,
+          masstree_nomask_omcs,
+        ]
       num_thread<=: $cpus
   - output: ../out/fig/masstree/ablation_omcs/latency_p99
     y: latency:Write:0.99
@@ -37,27 +43,51 @@ figures:
     svg:
       xtick_stride: 2
     where:
-      impl: [masstree_six_omcs, masstree_smo_omcs, masstree_insdel_omcs]
+      impl:
+        [
+          masstree_six_omcs,
+          masstree_smo_omcs,
+          masstree_insdel_omcs,
+          masstree_nomask_omcs,
+        ]
       num_thread<=: $cpus
   - output: ../out/fig/masstree/ablation_omcs/latency_half
     y: latency:Write
     yunit: us
     x: percentile
     where:
-      impl: [masstree_six_omcs, masstree_smo_omcs, masstree_insdel_omcs]
+      impl:
+        [
+          masstree_six_omcs,
+          masstree_smo_omcs,
+          masstree_insdel_omcs,
+          masstree_nomask_omcs,
+        ]
       num_thread: $cpus/2
   - output: ../out/fig/masstree/ablation_omcs/latency_all
     y: latency:Write
     yunit: us
     x: percentile
     where:
-      impl: [masstree_six_omcs, masstree_smo_omcs, masstree_insdel_omcs]
+      impl:
+        [
+          masstree_six_omcs,
+          masstree_smo_omcs,
+          masstree_insdel_omcs,
+          masstree_nomask_omcs,
+        ]
       num_thread: $cpus
   - output: ../out/fig/masstree/ablation_omcs/legend
     y: throughput
     x: num_thread
     where:
-      impl: [masstree_six_omcs, masstree_smo_omcs, masstree_insdel_omcs]
+      impl:
+        [
+          masstree_six_omcs,
+          masstree_smo_omcs,
+          masstree_insdel_omcs,
+          masstree_nomask_omcs,
+        ]
     legend_only: true
 
   #-----------------------------------------------------------------------------
@@ -69,7 +99,13 @@ figures:
     svg:
       xtick_stride: 2
     where:
-      impl: [masstree_six_opt, masstree_smo_opt, masstree_insdel_opt]
+      impl:
+        [
+          masstree_six_opt,
+          masstree_smo_opt,
+          masstree_insdel_opt,
+          masstree_nomask_opt,
+        ]
       num_thread<=: $cpus
   - output: ../out/fig/masstree/ablation_opt/latency_p99
     y: latency:Write:0.99
@@ -79,25 +115,49 @@ figures:
     svg:
       xtick_stride: 2
     where:
-      impl: [masstree_six_opt, masstree_smo_opt, masstree_insdel_opt]
+      impl:
+        [
+          masstree_six_opt,
+          masstree_smo_opt,
+          masstree_insdel_opt,
+          masstree_nomask_opt,
+        ]
       num_thread<=: $cpus
   - output: ../out/fig/masstree/ablation_opt/latency_half
     y: latency:Write
     yunit: us
     x: percentile
     where:
-      impl: [masstree_six_opt, masstree_smo_opt, masstree_insdel_opt]
+      impl:
+        [
+          masstree_six_opt,
+          masstree_smo_opt,
+          masstree_insdel_opt,
+          masstree_nomask_opt,
+        ]
       num_thread: $cpus/2
   - output: ../out/fig/masstree/ablation_opt/latency_all
     y: latency:Write
     yunit: us
     x: percentile
     where:
-      impl: [masstree_six_opt, masstree_smo_opt, masstree_insdel_opt]
+      impl:
+        [
+          masstree_six_opt,
+          masstree_smo_opt,
+          masstree_insdel_opt,
+          masstree_nomask_opt,
+        ]
       num_thread: $cpus
   - output: ../out/fig/masstree/ablation_opt/legend
     y: throughput
     x: num_thread
     where:
-      impl: [masstree_six_opt, masstree_smo_opt, masstree_insdel_opt]
+      impl:
+        [
+          masstree_six_opt,
+          masstree_smo_opt,
+          masstree_insdel_opt,
+          masstree_nomask_opt,
+        ]
     legend_only: true

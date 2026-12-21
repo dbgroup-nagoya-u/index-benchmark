@@ -2,12 +2,15 @@
 
 series:
   # competitors in ycsb.yaml first so that those in the same figures do not share styles, where
-  # b_tree and masstree_insdel_opt share one but are not compared directly (see ycsb.yaml)
+  # b_tree, masstree_beta, and yakushima share ones with masstree_smo_opt, masstree_insdel_omcs,
+  # and masstree_insdel_opt, respectively, but are not compared directly (see fig_*.yaml)
   b_tree: B⁺-tree (SIX, OMCS)
   masstree_beta: Masstree-β
   yakushima: yakushima
   masstree_six_omcs: Masstree (SIX, OMCS)
   masstree_six_opt: Masstree (SIX, Opt.)
+  masstree_nomask_omcs: Masstree (X, OMCS)
+  masstree_nomask_opt: Masstree (X, Opt.)
   masstree_smo_omcs: Masstree (X-SMO, OMCS)
   masstree_smo_opt: Masstree (X-SMO, Opt.)
   masstree_insdel_omcs: Masstree (X-InsDel, OMCS)
