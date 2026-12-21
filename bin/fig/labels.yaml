@@ -1,7 +1,6 @@
 # Display names of competitors, whose order fixes their styles among figures. Styles are repeated
-# every eight series, so the B+-trees measured in this branch come first in the order of
-# opt_lock.yaml not to share styles in the same figures. The other series, which are not
-# measured in this branch, share styles with the first ones.
+# every 16 series, so all the competitors below have distinct styles. The B+-trees measured in
+# this branch come first in the order of opt_lock.yaml.
 
 series:
   b_tree_six_omcs: SIX (OMCS)
