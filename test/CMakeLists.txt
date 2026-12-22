@@ -11,6 +11,9 @@ set(DBGROUP_TEST_DISABLE_RECORD_MERGING ON CACHE BOOL "" FORCE)
 # the maximum number of threads to perform unit tests (used by index_fixtures)
 set(DBGROUP_TEST_THREAD_NUM "8" CACHE STRING "The maximum number of threads for unit testing.")
 
+# instrument our library in addition to unit tests if sanitizers are used
+set(DBGROUP_TEST_SANITIZER_TARGETS ${PROJECT_NAME})
+
 FetchContent_Declare(
   index_fixtures
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/index-fixtures"
