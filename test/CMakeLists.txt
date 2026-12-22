@@ -17,6 +17,7 @@ FetchContent_Declare(
   GIT_TAG "846a78d38b2982d7e041143261dd4d7f2372ddfb" # v0.6.0
 )
 FetchContent_MakeAvailable(index_fixtures)
+index_bench_suppress_warnings(googletest) # fetched by index-fixtures if not installed
 
 #------------------------------------------------------------------------------#
 # Build Unit Tests

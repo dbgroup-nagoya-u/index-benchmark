@@ -66,6 +66,9 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/cpu.cmake")
 # Configurations
 #------------------------------------------------------------------------------#
 
+# utilities for external libraries
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/external.cmake")
+
 # use our utility
 FetchContent_Declare(
   cpp-utility
@@ -79,7 +82,7 @@ set(CPP_BENCH_BUILD_ABSL_FLAGS ON)
 FetchContent_Declare(
   cpp-benchmark
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-benchmark"
-  GIT_TAG "a356d5490b6f7fbd22ffc356323bf21b88b3e54c" # develop (after v2.12.0)
+  GIT_TAG "7220a63fd5598a2aab1cea9595124c2526306306" # develop (after v2.12.0)
 )
 FetchContent_MakeAvailable(cpp-benchmark)
 
@@ -91,6 +94,7 @@ FetchContent_Declare(
   GIT_TAG        "56e3bb550c91fd7005566f19c079cb7a503223cf" # v0.9.0
 )
 FetchContent_MakeAvailable(yaml-cpp)
+index_bench_suppress_warnings(yaml-cpp)
 
 # use Zstandard and Blosc2 to compress datasets
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/compression.cmake")

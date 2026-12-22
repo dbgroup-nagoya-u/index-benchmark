@@ -32,7 +32,7 @@ if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
   target_compile_options(${COMPETITOR} INTERFACE
     -fsized-deallocation
   )
-  target_include_directories(${COMPETITOR} INTERFACE
+  target_include_directories(${COMPETITOR} SYSTEM INTERFACE
     "${yakushima_SOURCE_DIR}/include"
     ${glog_INCLUDE_DIRS}
   )

@@ -34,9 +34,8 @@ if(${INDEX_BENCH_USE_BLOSC2})
   FetchContent_MakeAvailable(blosc2)
   unset(CMAKE_MESSAGE_LOG_LEVEL)
 
-  # Blosc2 enables compiler warnings by itself, so suppress them in its sources
-  # (including bundled libraries such as zlib-ng) to keep our build logs clean
-  target_compile_options(blosc2_static PRIVATE -w)
+  # this includes bundled libraries such as zlib-ng
+  index_bench_suppress_warnings(blosc2)
 
   # Blosc2 sets its version only in its own scope, so read it from its header
   file(

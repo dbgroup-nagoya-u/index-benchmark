@@ -18,7 +18,13 @@ else()
     GIT_REPOSITORY "https://github.com/microsoft/mimalloc"
     GIT_TAG "1c842769cd1ef35f044f659804806505b58f0b48" # v3.7.1
   )
+
+  # suppress verbose messages of mimalloc (warnings and errors are still shown, and
+  # `--log-level` overrides this setting)
+  set(CMAKE_MESSAGE_LOG_LEVEL WARNING)
   FetchContent_MakeAvailable(mimalloc)
+  unset(CMAKE_MESSAGE_LOG_LEVEL)
+  index_bench_suppress_warnings(mimalloc)
 
   # mimalloc sets its version only in its own scope, so read it in a function scope
   function(dbgroup_get_mimalloc_version OUT_VAR)
