@@ -19,6 +19,13 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(index_fixtures)
 index_bench_suppress_warnings(googletest) # fetched by index-fixtures if not installed
 
+# index-fixtures instruments our libraries if `DBGROUP_TEST_SANITIZER` is set, so
+# link sanitizer runtimes to benchmarks, which do not link index-fixtures
+get_target_property(INDEX_BENCH_SANITIZER_FLAGS index_fixtures INTERFACE_LINK_OPTIONS)
+if(INDEX_BENCH_SANITIZER_FLAGS)
+  target_link_options(${PROJECT_NAME} INTERFACE ${INDEX_BENCH_SANITIZER_FLAGS})
+endif()
+
 #------------------------------------------------------------------------------#
 # Build Unit Tests
 #------------------------------------------------------------------------------#
