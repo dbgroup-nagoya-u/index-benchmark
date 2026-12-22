@@ -4,6 +4,10 @@ enabledFileTypes:
   ignore: false
 useGitignore: true
 ignorePaths:
+  - .clang-format
+  - .clang-tidy
+  - .gitignore
+  - .vscode
   - cspell.yaml
 ignoreRegExpList:
   - /#include\s*[<"][^>"]*[>"]/g
@@ -31,6 +35,7 @@ overrides:
       - tsurugi
 words:
   - absl
+  - ARGN
   - basekit
   - blosc
   - bulkload
@@ -47,8 +52,6 @@ words:
   - endfunction
   - endmacro
   - enwiki
-  - flagfile
-  - fromenv
   - getaffinity
   - glog
   - helpfull
@@ -58,7 +61,6 @@ words:
   - libgoogle
   - libzstd
   - lognormal
-  - logx
   - malloc
   - masstree
   - mimalloc
@@ -72,12 +74,10 @@ words:
   - stddev
   - STREQUAL
   - strerror
-  - taskset
+  - SUBDIRS
   - TOUPPER
   - tput
-  - tryfromenv
   - Tsurugi
-  - undefok
   - VARLEN
   - venv
   - vlmeta

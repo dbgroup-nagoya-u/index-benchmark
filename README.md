@@ -22,6 +22,8 @@ cd <path_to_your_workspace>
 git clone https://github.com/dbgroup-nagoya-u/index-benchmark.git
 ```
 
+CMake fetches the other dependencies during the configuration: [cpp-utility](https://github.com/dbgroup-nagoya-u/cpp-utility), [cpp-benchmark](https://github.com/dbgroup-nagoya-u/cpp-benchmark) with [Abseil](https://abseil.io/), [yaml-cpp](https://github.com/jbeder/yaml-cpp), index implementations to be compared, and [index-fixtures](https://github.com/dbgroup-nagoya-u/index-fixtures) with [GoogleTest](https://github.com/google/googletest) for unit tests.
+
 #### Using An Efficient Memory Allocator
 
 We use [mimalloc](https://github.com/microsoft/mimalloc) for efficient memory allocation in release builds by default (see `INDEX_BENCH_OVERRIDE_MIMALLOC`). If mimalloc is not [installed](https://github.com/microsoft/mimalloc#macos-linux-bsd-etc), CMake fetches and builds it from GitHub.
@@ -84,6 +86,12 @@ Each benchmarking target (i.e., a competitor) has its own directory in [`competi
 #### Build Options for Unit Testing
 
 - `INDEX_BENCH_BUILD_TESTS`: build unit tests if `ON` (default: `OFF`).
+- `DBGROUP_TEST_THREAD_NUM`: the maximum number of threads to perform unit tests (default: `8`).
+- `DBGROUP_TEST_SANITIZER`: sanitizers for unit tests and their dependencies (default: `none`). Do not use them with mimalloc, which is enabled in release builds by default.
+    - `thread`: use ThreadSanitizer. We recommend Clang 18 or later.
+    - `address`: use AddressSanitizer and UndefinedBehaviorSanitizer.
+
+Please refer to [index-fixtures](https://github.com/dbgroup-nagoya-u/index-fixtures?tab=readme-ov-file#build-options) for more build options.
 
 ### Build and Run Unit Tests
 
