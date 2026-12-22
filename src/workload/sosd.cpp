@@ -161,7 +161,7 @@ ReadRawKeys(  //
   ParallelFor(key_num, thread_num, [&](const size_t begin, const size_t end) {
     std::ifstream in{path, std::ios::binary};
     in.seekg(static_cast<std::streamoff>(kSOSDHeaderSize + (begin * sizeof(T))));
-    if (!in.read(reinterpret_cast<char*>(&keys[begin]),
+    if (!in.read(reinterpret_cast<char*>(keys.data() + begin),
                  static_cast<std::streamsize>((end - begin) * sizeof(T)))) {
       throw std::runtime_error{"The dataset cannot be read: " + path.string()};
     }
