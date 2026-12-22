@@ -17,5 +17,5 @@ package = false  # the scripts are run as they are
 
 [tool.uv.sources]
 # the same commit as GIT_TAG of cpp-benchmark in CMakeLists.txt (develop after v2.12.0)
-cpp-benchmark-measure = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", rev = "be2bc06aef483332844012f3b1f378efb1dae2ad", subdirectory = "tools/measure" }
-cpp-benchmark-plot = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", rev = "be2bc06aef483332844012f3b1f378efb1dae2ad", subdirectory = "tools/plot" }
+cpp-benchmark-measure = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", rev = "af68b9ed1f26e4e7f6f4237c8bf176c0c2ecc477", subdirectory = "tools/measure" }
+cpp-benchmark-plot = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git", rev = "af68b9ed1f26e4e7f6f4237c8bf176c0c2ecc477", subdirectory = "tools/plot" }
