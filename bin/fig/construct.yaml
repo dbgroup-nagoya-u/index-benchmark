@@ -8,7 +8,7 @@ legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 where: # conditions of all the figures
-  impl!=: b_tree
+  impl: [masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
 
 figures:
   #-----------------------------------------------------------------------------
@@ -40,8 +40,20 @@ figures:
       order: [sorted, random]
 
   #-----------------------------------------------------------------------------
-  # latency with all the threads
+  # latency
   #-----------------------------------------------------------------------------
+  - output: ../out/fig/construct/{workload}/{order}/latency_box
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      partitioned: false
+      num_thread: $cpus
+      op!=: Total
+    foreach:
+      workload: [construct, destruct]
+      order: [sorted, random]
   - output: ../out/fig/construct/{workload}/{order}/latency
     y: latency:Total
     yunit: us
@@ -49,6 +61,28 @@ figures:
     where:
       partitioned: false
       num_thread: $cpus
+    foreach:
+      workload: [construct, destruct]
+      order: [sorted, random]
+  - output: ../out/fig/construct/{workload}/{order}/half_cores/latency_box
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      partitioned: false
+      num_thread: $cpus/2
+      op!=: Total
+    foreach:
+      workload: [construct, destruct]
+      order: [sorted, random]
+  - output: ../out/fig/construct/{workload}/{order}/half_cores/latency
+    y: latency:Total
+    yunit: us
+    x: percentile
+    where:
+      partitioned: false
+      num_thread: $cpus/2
     foreach:
       workload: [construct, destruct]
       order: [sorted, random]

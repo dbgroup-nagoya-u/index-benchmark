@@ -26,7 +26,8 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`fig/basic.yaml`](fig/basic.yaml): figures comparing Masstrees with SIX locks and the others by results of `basic.yaml`.
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
-    - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing lock protocols and lock classes of Masstrees by results of `stream.yaml` and `basic.yaml`.
+    - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing Masstrees with SIX locks and the others in four workloads derived from YCSB (other than the scan-latest one) by results of `basic.yaml`, including latency with all CPUs and a half of them.
+    - [`fig/masstree_ablation.yaml`](fig/masstree_ablation.yaml): figures of the ablation studies of lock protocols of Masstrees with each lock class by results of `stream.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 - [`fig/labels_ablation.yaml`](fig/labels_ablation.yaml): display names of Masstrees for `fig/masstree_ablation.yaml`, which are grouped by lock protocols instead of lock classes.
 
@@ -87,7 +88,7 @@ mkdir -p bin/out/raw
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), and [`fig/masstree.yaml`](fig/masstree.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_six_omcs` for the numbers of threads of Masstree with SIX locks and OMCS, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), [`fig/masstree.yaml`](fig/masstree.yaml), and [`fig/masstree_ablation.yaml`](fig/masstree_ablation.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_six_omcs` for the numbers of threads of Masstree with SIX locks and OMCS, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
 # output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,construct,masstree}
@@ -98,6 +99,7 @@ Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`
 ./bin/plot.py --config bin/fig/timeline.yaml
 ./bin/plot.py --config bin/fig/construct.yaml
 ./bin/plot.py --config bin/fig/masstree.yaml
+./bin/plot.py --config bin/fig/masstree_ablation.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/raw/zipf.csv -o throughput \

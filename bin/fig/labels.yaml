@@ -5,18 +5,10 @@
 series:
   masstree_beta: Masstree-β
   yakushima: yakushima
-  masstree_opt:
-    masstree_nomask_opt: Masstree (X, Opt.)
-    masstree_insdel_opt: Masstree (X-InsDel, Opt.)
-    masstree_smo_opt: Masstree (X-SMO, Opt.)
-    masstree_six_opt: Masstree (SIX, Opt.)
-  masstree_omcs:
-    masstree_nomask_omcs: Masstree (X, OMCS)
-    masstree_insdel_omcs: Masstree (X-InsDel, OMCS)
-    masstree_smo_omcs: Masstree (X-SMO, OMCS)
-    masstree_six_omcs: Masstree (SIX, OMCS)
+  masstree_six_opt: Masstree (OptBackoff)
+  masstree_six_omcs: Masstree (OMCS)
   # not candidates in comparison
-  b_tree: B⁺-tree (SIX, OMCS)
+  b_tree: B⁺-tree (OMCS)
   bw_tree: Bw-tree
   art: ART
 
