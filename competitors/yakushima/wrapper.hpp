@@ -24,7 +24,6 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
-#include <new>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -38,6 +37,7 @@
 #include <kvs.h>
 #include <link_or_value.h>
 #include <scheme.h>
+#include <tree_instance.h>
 
 // our libraries
 #include <dbgroup/index/utility.hpp>
@@ -94,11 +94,16 @@ class YakushimaWrapper
   /**
    * @brief Initialize yakushima and create a storage.
    *
+   * @throw std::runtime_error if the created storage is not found.
    */
   YakushimaWrapper()
   {
     yakushima::init();
     yakushima::create_storage(kTableName);
+    // NOTE: keep the storage to avoid searching for it by name in every operation
+    if (yakushima::find_storage(kTableName, &storage_) != status::OK) {
+      throw std::runtime_error{"Yakushima cannot create a storage."};
+    }
   }
 
   YakushimaWrapper(const YakushimaWrapper&) = delete;
@@ -171,7 +176,7 @@ class YakushimaWrapper
     // get a value/size pair
     const auto& bin_key = GetBinKey(key, key_len);
     std::pair<Payload*, size_t> ret{};
-    const auto rc = yakushima::get(kTableName, bin_key, ret);
+    const auto rc = yakushima::get(storage_, bin_key, ret);
     if (rc != status::OK) return false;
 
     // copy a gotten value if exist
@@ -205,11 +210,11 @@ class YakushimaWrapper
     // NOTE: yakushima regards zero as no limit, so skip scanning explicitly
     const auto batch = std::min(limit, kScanSize);
     if (batch > 0) {
-      yakushima::scan(kTableName, b_key, b_flg, e_key, e_flg,  //
+      yakushima::scan(storage_, b_key, b_flg, e_key, e_flg,  //
                       records, nullptr, batch);
     }
 
-    return Iterator{&records, std::move(e_key), e_flg, batch, limit - batch};
+    return Iterator{storage_, &records, std::move(e_key), e_flg, batch, limit - batch};
   }
 
   /**
@@ -233,7 +238,7 @@ class YakushimaWrapper
     // put a key/value pair
     const auto& bin_key = GetBinKey(key, key_len);
     auto* value_v = const_cast<Payload*>(&payload);
-    yakushima::put(token_, kTableName, bin_key, value_v);
+    yakushima::put(token_, storage_, bin_key, value_v, false);
   }
 
   /**
@@ -261,9 +266,7 @@ class YakushimaWrapper
     // put a key/value pair
     const auto& bin_key = GetBinKey(key, key_len);
     auto* value_v = const_cast<Payload*>(&payload);
-    const auto rc = yakushima::put(token_, kTableName, bin_key, value_v, sizeof(Payload),
-                                   static_cast<Payload**>(nullptr),
-                                   static_cast<std::align_val_t>(alignof(Payload)), true);
+    const auto rc = yakushima::put(token_, storage_, bin_key, value_v, true);
     if (rc == status::OK) return true;
     CopyDummyToPayloadBuf(old);
     return false;
@@ -288,7 +291,7 @@ class YakushimaWrapper
       -> bool
   {
     const auto& bin_key = GetBinKey(key, key_len);
-    if (yakushima::remove(token_, kTableName, bin_key) != status::OK) return false;
+    if (yakushima::remove(token_, storage_, bin_key) != status::OK) return false;
     CopyDummyToPayloadBuf(old);
     return true;
   }
@@ -346,6 +349,7 @@ class YakushimaWrapper
     constexpr Iterator() = default;
 
     /**
+     * @param storage A storage to be scanned.
      * @param records A buffer of scanned records.
      * @param e_key An end key.
      * @param e_flg The type of the end key.
@@ -353,12 +357,14 @@ class YakushimaWrapper
      * @param remain The remaining number of records to be scanned.
      */
     constexpr Iterator(  //
+        yakushima::tree_instance* storage,
         std::vector<ScanRecord>* records,
         std::string e_key,
         const yakushima::scan_endpoint e_flg,
         const size_t batch,
         const size_t remain) noexcept
-        : records_{records}
+        : storage_{storage}
+        , records_{records}
         , e_key_{std::move(e_key)}
         , e_flg_{e_flg}
         , batch_{batch}
@@ -401,7 +407,7 @@ class YakushimaWrapper
         records_->clear();
         batch_ = std::min(remain_, kScanSize);
         remain_ -= batch_;
-        yakushima::scan(kTableName, key, yakushima::scan_endpoint::EXCLUSIVE,  //
+        yakushima::scan(storage_, key, yakushima::scan_endpoint::EXCLUSIVE,  //
                         e_key_, e_flg_, *records_, nullptr, batch_);
         pos_ = 0;
       }
@@ -459,6 +465,9 @@ class YakushimaWrapper
     /*########################################################################*
      * Internal member variables
      *########################################################################*/
+
+    /// @brief A storage to be scanned.
+    yakushima::tree_instance* storage_{};
 
     /// @brief A buffer of scanned records.
     std::vector<ScanRecord>* records_{};
@@ -540,6 +549,13 @@ class YakushimaWrapper
 
   /// @brief A session token for each worker thread.
   inline static thread_local Token token_{};
+
+  /*##########################################################################*
+   * Internal member variables
+   *##########################################################################*/
+
+  /// @brief A storage for benchmarking.
+  yakushima::tree_instance* storage_{};
 };
 
 }  // namespace dbgroup::index_bench
