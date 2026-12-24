@@ -1,10 +1,10 @@
-# YCSB workload D for ../ycsb.yaml, which overrides the fields marked below
+# Scan-latest workload of ../basic.yaml and ../timeline.yaml, whose marked fields are overridden
 
 workload: zipf
 
 operations:
-  ratios: { read: 0.95, insert_relevant: 0.05 }
-  scan_size: null
+  ratios: { scan: 0.95, insert_relevant: 0.05 }
+  scan_size: { min: 1, max: 100 }
   per_thread: false
   key_distribution: latest
   skew_parameter: 1.0
@@ -13,7 +13,7 @@ operations:
 dataset:
   <<: !include dataset/uniform.yaml
   num: 2e8  # keys for initial records and inserts
-  has_locality: false
+  has_locality: false  # hot_keys
 
 initialization:
   num: 1e8  # index_size

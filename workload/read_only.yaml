@@ -1,14 +1,12 @@
-# YCSB workload C for ../ycsb.yaml, which overrides the fields marked below
-
 workload: zipf
 
 operations:
   ratios: { read: 1.0 }
   scan_size: null
   per_thread: false
-  key_distribution: scrambled_zipfian
+  key_distribution: zipfian  # popular records are scattered if has_locality is false
   skew_parameter: 1.0
-  duration: 10  # duration
+  duration: 10
 
 dataset:
   <<: !include dataset/uniform.yaml
@@ -16,4 +14,4 @@ dataset:
   has_locality: false
 
 initialization:
-  num: 1e8  # index_size (up to dataset.num)
+  num: all

@@ -4,18 +4,26 @@
 
 | File | Workload | Operations |
 |:--|:--|:--|
-| [`ycsb_a.yaml`](ycsb_a.yaml) | `zipf` | 50% reads and 50% updates (YCSB-A) |
-| [`ycsb_b.yaml`](ycsb_b.yaml) | `zipf` | 95% reads and 5% updates (YCSB-B) |
-| [`ycsb_c.yaml`](ycsb_c.yaml) | `zipf` | 100% reads (YCSB-C) |
-| [`ycsb_d.yaml`](ycsb_d.yaml) | `zipf` | 95% reads of the latest records and 5% inserts (YCSB-D) |
-| [`ycsb_e.yaml`](ycsb_e.yaml) | `zipf` | 95% scans and 5% inserts (YCSB-E) |
+| [`write_intensive.yaml`](write_intensive.yaml) | `zipf` | 50% reads and 50% updates |
+| [`read_intensive.yaml`](read_intensive.yaml) | `zipf` | 95% reads and 5% updates |
+| [`read_only.yaml`](read_only.yaml) | `zipf` | 100% reads |
+| [`read_latest.yaml`](read_latest.yaml) | `zipf` | 95% reads of the latest records and 5% inserts |
+| [`scan_latest.yaml`](scan_latest.yaml) | `zipf` | 95% scans of 1 to 100 records from the latest ones and 5% inserts |
 | [`insert_stream.yaml`](insert_stream.yaml) | `timestamp` | 100% writes of timestamps |
 | [`scan_stream.yaml`](scan_stream.yaml) | `timestamp` | scans of 1 to 100 latest records and writes of timestamps by a half of threads each |
 | [`construct.yaml`](construct.yaml) | `construct` | inserts of all the keys into an empty index |
 | [`destruct.yaml`](destruct.yaml) | `destruct` | deletes of all the keys from a full index |
 
+The first five workloads are derived from the YCSB workloads A to E in this order, but they do not reproduce YCSB exactly:
+
+- `scan_latest.yaml` starts scans from the latest records, while YCSB-E selects records regardless of their insertion order.
+- Zipf distributions have a skew of 1.0 instead of 0.99.
+- `dataset.has_locality` selects whether popular records are scattered over all the keys as YCSB (`false`, the default of the samples) or adjacent (`true`). With `true`, `read_latest.yaml` and `scan_latest.yaml` also insert records at the tail of keys, and their initial records are the smallest keys of a dataset.
+
+Give one of them to `run_bench` as follows:
+
 ```bash
-./build/release/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
+./build/release/run_bench --bw_tree --num_thread 8 workload/read_only.yaml
 ```
 
 - [Workload Types](#workload-types)
@@ -117,7 +125,7 @@ Keys of `uniform` accept unsigned integers (e.g., `0x7FFFFFFFFFFF`) or real numb
 
 ### Including YAML Files
 
-Workload YAML files can include other YAML files by `!include` tags, whose paths are relative to the including files, and merge included mappings by merge keys (`<<`), where keys written beside them take precedence. For example, [`dataset`](dataset) has `dataset` sections of each distribution with default parameters (2e8 keys), and a workload can use one of them as follows (see [`ycsb_a.yaml`](ycsb_a.yaml)).
+Workload YAML files can include other YAML files by `!include` tags, whose paths are relative to the including files, and merge included mappings by merge keys (`<<`), where keys written beside them take precedence. For example, [`dataset`](dataset) has `dataset` sections of each distribution with default parameters (2e8 keys), and a workload can use one of them as follows (see [`write_intensive.yaml`](write_intensive.yaml)).
 
 ```yaml
 dataset:
@@ -145,7 +153,7 @@ Duplicate keys are removed with a warning, and unsorted keys are rejected. If a 
 `save_dataset` saves integer keys of a workload YAML file (generated keys or keys loaded from another dataset) as an SOSD dataset, which is compressed by Blosc2 with shuffle, bytedelta, and Zstandard if the output path ends with `.b2frame` or `.b2f`. Saving generated keys skips their generation in later benchmarks, and the same `--seed` reproduces the keys that `run_bench` generates.
 
 ```bash
-./build/release/save_dataset --seed 1 workload/ycsb_c.yaml dataset/uniform_100M_uint64.b2frame
+./build/release/save_dataset --seed 1 workload/read_only.yaml dataset/uniform_100M_uint64.b2frame
 ```
 
 ### Text Datasets

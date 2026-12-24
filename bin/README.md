@@ -16,15 +16,15 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`ycsb.yaml`](ycsb.yaml): YCSB workloads A to E.
-    - [`timeline.yaml`](timeline.yaml): YCSB workloads A to E over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
+    - [`basic.yaml`](basic.yaml): basic performance over the number of threads with five workloads derived from YCSB (write-intensive, read-intensive, read-only, read-latest, and scan-latest ones; see [`workload/README.md`](../workload/README.md)), for both popular keys scattered as YCSB (`hot_keys=scattered`) and clustered in adjacent leaf nodes (`hot_keys=clustered`).
+    - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`page_size.yaml`](page_size.yaml): Zipf workloads of the B<sup>+</sup>-tree and the Bw-tree over page sizes and the number of threads (all the combinations).
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads and write ratios, which write current timestamps as keys like time-series data and scan the latest records.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig_zipf.yaml`](fig_zipf.yaml): figures of results by `zipf.yaml`.
-    - [`fig_ycsb.yaml`](fig_ycsb.yaml): figures of results by `ycsb.yaml`.
+    - [`fig_basic.yaml`](fig_basic.yaml): figures of results by `basic.yaml`.
     - [`fig_timeline.yaml`](fig_timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig_page_size.yaml`](fig_page_size.yaml): figures of results by `page_size.yaml`, whose lines show page sizes of each competitor.
     - [`fig_construct.yaml`](fig_construct.yaml): figures of results by `construct.yaml`.
@@ -49,7 +49,7 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `ycsb.yaml` to `bin/out/ycsb.csv`, those of `timeline.yaml` to `bin/out/timeline.csv`, those of `page_size.yaml` to `bin/out/page_size.csv`, those of `construct.yaml` to `bin/out/construct.csv`, and those of `stream.yaml` to `bin/out/stream.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/zipf.csv`, those of `basic.yaml` to `bin/out/basic.csv`, those of `timeline.yaml` to `bin/out/timeline.csv`, those of `page_size.yaml` to `bin/out/page_size.csv`, those of `construct.yaml` to `bin/out/construct.csv`, and those of `stream.yaml` to `bin/out/stream.csv`.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
@@ -59,8 +59,8 @@ Check the number of runs first, which helps to estimate the total time of measur
 mkdir -p bin/out
 ./bin/measure.py ./build/release/run_bench bin/zipf.yaml \
   -o bin/out/zipf.csv 2> bin/out/zipf.log
-./bin/measure.py ./build/release/run_bench bin/ycsb.yaml \
-  -o bin/out/ycsb.csv 2> bin/out/ycsb.log
+./bin/measure.py ./build/release/run_bench bin/basic.yaml \
+  -o bin/out/basic.csv 2> bin/out/basic.log
 ./bin/measure.py ./build/release/run_bench bin/timeline.yaml \
   -o bin/out/timeline.csv 2> bin/out/timeline.log
 ./bin/measure.py ./build/release/run_bench bin/page_size.yaml \
@@ -74,27 +74,27 @@ mkdir -p bin/out
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
 - If a run fails, the script reports it and continues the others, and finally exits with an error.
 - An existing CSV file is not overwritten. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--vary skew -o bin/out/zipf.csv --append` to measure performance over skew parameters again).
-- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput, latency, and memory usage in each interval (e.g., `ThroughputTimeline` and `MemoryTimeline` rows), which `ycsb.yaml` does not need.
+- Results of `timeline.yaml` are output to a separate CSV file, because they include throughput, latency, and memory usage in each interval (e.g., `ThroughputTimeline` and `MemoryTimeline` rows), which `basic.yaml` does not need.
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
 
-`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` is a parameter of all the sample config files, and `duration` in seconds is that of those other than `construct.yaml`). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[a, c]` or `query=read`).
+`--set NAME=VALUE` overrides values in a config file without editing it, which helps trial runs with small indexes and short phases (`index_size` is a parameter of all the sample config files, and `duration` in seconds is that of those other than `construct.yaml`). Parameters with `default` are fixed to the given values, and those switching templates or operations are given some of their names (e.g., `workload=[read_only, scan_latest]` or `query=read`).
 
 ```bash
-# a trial run of YCSB workloads with 1e6 records and phases of one second
-./bin/measure.py ./build/release/run_bench bin/ycsb.yaml -o bin/out/trial.csv \
+# a trial run of basic.yaml with 1e6 records and phases of one second
+./bin/measure.py ./build/release/run_bench bin/basic.yaml -o bin/out/trial.csv \
   --set repeat=1 index_size=1e6 duration=1 'num_thread=[1, 2]'
 ```
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`](fig_ycsb.yaml), [`fig_timeline.yaml`](fig_timeline.yaml), [`fig_page_size.yaml`](fig_page_size.yaml), [`fig_construct.yaml`](fig_construct.yaml), and [`fig_stream.yaml`](fig_stream.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_basic.yaml`](fig_basic.yaml), [`fig_timeline.yaml`](fig_timeline.yaml), [`fig_page_size.yaml`](fig_page_size.yaml), [`fig_construct.yaml`](fig_construct.yaml), and [`fig_stream.yaml`](fig_stream.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
-# output all the figures in the config files to bin/out/fig/{zipf,ycsb,timeline,page_size,construct,stream}
+# output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,page_size,construct,stream}
 # (`--only TEXT` selects those whose output paths contain the text)
 ./bin/plot.py --config bin/fig_zipf.yaml
-./bin/plot.py --config bin/fig_ycsb.yaml
+./bin/plot.py --config bin/fig_basic.yaml
 ./bin/plot.py --config bin/fig_timeline.yaml
 ./bin/plot.py --config bin/fig_page_size.yaml
 ./bin/plot.py --config bin/fig_construct.yaml
@@ -110,11 +110,11 @@ Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_ycsb.yaml`]
 
 # output a figure of throughput over time until the first worker finished
 ./bin/plot.py bin/out/timeline.csv -o throughput_time \
-  -y throughput -x time --trim-tail --where workload=a
+  -y throughput -x time --trim-tail --where workload=write_intensive hot_keys=scattered
 
 # output a figure of memory usage over time
 ./bin/plot.py bin/out/timeline.csv -o memory_time \
-  -y rss -x time --trim-tail --where workload=d
+  -y rss -x time --trim-tail --where workload=read_latest hot_keys=scattered
 ```
 
 Metrics for `-y` are `throughput[:OP]`, `latency[:OP]:QUANTILE` (e.g., `latency:Read:0.99`), `latency[:OP]` (distributions with `-x percentile` or `--kind box`), and `memory[:Used|Allocated]` (with `mem_usage: true` in a config file). Results of `timeline.yaml` are drawn over time by `-x time`, where `QUANTILE` is one of those in its `target_latency`, and `rss` draws memory usage of indexes (the resident set size without that before constructing indexes, such as datasets). See `./bin/plot.py --help` and [the README of cpp-benchmark-plot](https://github.com/dbgroup-nagoya-u/cpp-benchmark/blob/main/tools/plot/README.md) for all the options and config files of figures.

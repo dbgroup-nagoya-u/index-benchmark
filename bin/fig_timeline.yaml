@@ -1,6 +1,7 @@
 # Typical figures of results by timeline.yaml, which are output to out/timeline.csv by the steps in
 # README.md (paths are relative to this file). `trim_tail` removes intervals after the first
-# worker finished, where the remaining workers run with lower contention.
+# worker finished, where the remaining workers run with lower contention. Figures are output
+# separately for scattered and clustered popular keys.
 
 csv: out/timeline.csv
 labels: labels.yaml
@@ -15,77 +16,87 @@ figures:
   #-----------------------------------------------------------------------------
   # throughput over time
   #-----------------------------------------------------------------------------
-  - output: out/fig/timeline/throughput_{workload}
+  - output: out/fig/timeline/{hot_keys}/throughput_{workload}
     y: throughput
     x: time
     foreach:
-      workload: [a, b, c, d, e]
-  - output: out/fig/timeline/throughput_{op}_{workload}
+      hot_keys: [scattered, clustered]
+      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
+  - output: out/fig/timeline/{hot_keys}/throughput_{op}_{workload}
     y: throughput:{op}
     x: time
     foreach:
-      workload: [a, b]
+      hot_keys: [scattered, clustered]
+      workload: [write_intensive, read_intensive]
       op: [Read, Update]
-  - output: out/fig/timeline/throughput_{op}_d
+  - output: out/fig/timeline/{hot_keys}/throughput_{op}_read_latest
     y: throughput:{op}
     x: time
     where:
-      workload: d
+      workload: read_latest
     foreach:
+      hot_keys: [scattered, clustered]
       op: [Read, Insert]
-  - output: out/fig/timeline/throughput_{op}_e
+  - output: out/fig/timeline/{hot_keys}/throughput_{op}_scan_latest
     y: throughput:{op}
     x: time
     where:
-      workload: e
+      workload: scan_latest
     foreach:
+      hot_keys: [scattered, clustered]
       op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
   # latency over time
   #-----------------------------------------------------------------------------
-  - output: out/fig/timeline/latency_p99_{op}_{workload}
+  - output: out/fig/timeline/{hot_keys}/latency_p99_{op}_{workload}
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
     foreach:
-      workload: [a, b]
+      hot_keys: [scattered, clustered]
+      workload: [write_intensive, read_intensive]
       op: [Read, Update]
-  - output: out/fig/timeline/latency_p99_Read_c
+  - output: out/fig/timeline/{hot_keys}/latency_p99_Read_read_only
     y: latency:Read:0.99
     yunit: us
     logy: true
     x: time
     where:
-      workload: c
-  - output: out/fig/timeline/latency_p99_{op}_d
+      workload: read_only
+    foreach:
+      hot_keys: [scattered, clustered]
+  - output: out/fig/timeline/{hot_keys}/latency_p99_{op}_read_latest
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
     where:
-      workload: d
+      workload: read_latest
     foreach:
+      hot_keys: [scattered, clustered]
       op: [Read, Insert]
-  - output: out/fig/timeline/latency_p99_{op}_e
+  - output: out/fig/timeline/{hot_keys}/latency_p99_{op}_scan_latest
     y: latency:{op}:0.99
     yunit: us
     logy: true
     x: time
     where:
-      workload: e
+      workload: scan_latest
     foreach:
+      hot_keys: [scattered, clustered]
       op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
   # memory usage over time (indexes without datasets)
   #-----------------------------------------------------------------------------
-  - output: out/fig/timeline/memory_{workload}
+  - output: out/fig/timeline/{hot_keys}/memory_{workload}
     y: rss
     x: time
     foreach:
-      workload: [a, b, c, d, e]
+      hot_keys: [scattered, clustered]
+      workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
 
   #-----------------------------------------------------------------------------
   # a legend shared among the figures
@@ -94,5 +105,6 @@ figures:
     y: throughput
     x: time
     where:
-      workload: a
+      workload: write_intensive
+      hot_keys: scattered
     legend_only: true

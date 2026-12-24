@@ -117,10 +117,10 @@ The following command displays available indexes (i.e., the names of their CLI o
 ./build/release/run_bench --list_competitors
 ```
 
-For example, if you want to measure Bw-tree's throughput in the YCSB-C workload with 8 threads, execute the following command:
+For example, if you want to measure Bw-tree's throughput in the read-only workload with 8 threads, execute the following command:
 
 ```bash
-./build/release/run_bench --bw_tree --num_thread 8 workload/ycsb_c.yaml
+./build/release/run_bench --bw_tree --num_thread 8 workload/read_only.yaml
 ```
 
 We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags), which is fetched with [cpp-benchmark](https://github.com/dbgroup-nagoya-u/cpp-benchmark) during the build. The common options of benchmarks (`--num_thread`, `--timeout`, `--seed`, `--affinity`, `--timeline_interval`, `--target_latency`, `--memory_timeline`, and `--csv`) are those of cpp-benchmark. Note the following points:
@@ -131,7 +131,7 @@ We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags),
 - `--timeout` and `--timeline_interval` require units (e.g., `600s`, `10m`, or `1h`); `--timeout` is one hour by default.
 - `--memory_timeline` outputs memory usage for each interval of `--timeline_interval`, which excludes memory used before constructing indexes (e.g., datasets). It disables transparent huge pages of the process, because the RSS grows in units of huge pages and hides memory allocated during measurement, and thus performance may differ from runs without it.
 
-Workload YAML files (e.g., [`workload/ycsb_c.yaml`](workload/ycsb_c.yaml)) specify operations, datasets, and initial records of benchmarks. See [`workload/README.md`](workload/README.md) for their settings and datasets.
+Workload YAML files (e.g., [`workload/read_only.yaml`](workload/read_only.yaml)) specify operations, datasets, and initial records of benchmarks. See [`workload/README.md`](workload/README.md) for their settings and datasets.
 
 We prepare scripts in `bin` directory to measure performance over a variety of parameters with workload templates and to plot the results (see [`bin/README.md`](bin/README.md)).
 

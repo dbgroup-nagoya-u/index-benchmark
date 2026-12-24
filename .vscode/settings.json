@@ -79,7 +79,7 @@
       // "--masstree_beta",
       // "--yakushima",
       "--num_thread=1",
-      "${workspaceRoot}/workload/ycsb_a.yaml",
+      "${workspaceRoot}/workload/write_intensive.yaml",
     ],
     "MIMode": "gdb",
     "miDebuggerPath": "/usr/bin/gdb",

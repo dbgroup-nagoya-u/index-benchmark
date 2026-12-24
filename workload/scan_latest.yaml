@@ -4,7 +4,7 @@ operations:
   ratios: { scan: 0.95, insert_relevant: 0.05 }
   scan_size: { min: 1, max: 100 }
   per_thread: false
-  key_distribution: scrambled_zipfian
+  key_distribution: latest
   skew_parameter: 1.0
   duration: 10
 

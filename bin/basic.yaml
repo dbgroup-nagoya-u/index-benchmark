@@ -1,0 +1,35 @@
+# Measure basic performance with five workloads derived from YCSB, for both scattered and clustered
+# popular keys (see README.md). Paths are relative to this file.
+
+repeat: 5
+
+competitors: [b_tree, bw_tree, art]
+
+affinity: scatter
+page_size: 1024
+use_bulkload: true # build initial indexes by bulkloading if possible
+timeout: 1m
+
+num_thread: { divide_cpus: 8 }
+
+params:
+  workload:
+    template:
+      write_intensive: template/write_intensive.yaml
+      read_intensive: template/read_intensive.yaml
+      read_only: template/read_only.yaml
+      read_latest: template/read_latest.yaml
+      scan_latest: template/scan_latest.yaml
+  hot_keys:
+    values:
+      # popular records are scattered over all the keys by permuting record IDs
+      scattered: { dataset.has_locality: false } # as YCSB and the templates
+      # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
+      # of read_latest and scan_latest are also concentrated on the tail)
+      clustered: { dataset.has_locality: true }
+  index_size:
+    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
+    values: [1e8]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase
