@@ -82,6 +82,8 @@ PROFILE = Profile(
         "partitioned": "Partitioned keys",
         "reversed": "Reversed timestamps",
     },
+    # scans divided by their positions are not distinguished in figures
+    op_labels={"ScanBegin": "Scan", "ScanEnd": "Scan"},
     metrics=[
         # memory usage output by `run_bench` with `--mem_usage`
         Metric(
