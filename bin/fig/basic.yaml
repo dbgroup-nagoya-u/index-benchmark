@@ -6,6 +6,7 @@
 csv: ../out/raw/basic.csv
 labels: labels.yaml
 legend: none
+ablation: true # distinguish variants of ALEX-OLC, which share a color
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 

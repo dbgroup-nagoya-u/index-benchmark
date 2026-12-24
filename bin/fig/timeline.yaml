@@ -6,6 +6,7 @@
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
 legend: none
+ablation: true # distinguish variants of ALEX-OLC, which share a color
 trim_tail: true
 xtick_stride: 10 # the same ticks among figures (every second in intervals of 100 ms)
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`

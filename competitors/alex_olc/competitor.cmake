@@ -4,12 +4,6 @@ string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
 index_bench_competitor_option(${COMPETITOR} OFF)
 
-option(
-  INDEX_BENCH_ALEX_OLC_LOOKUP_STATS
-  "Count lookups per data node of ALEX-OLC for its cost model"
-  ON
-)
-
 # NOTE: the original ALEX-OLC does not work without bulkloading enough records
 # (e.g., it spins forever when inserting records into an empty index), and its
 # structural modifications break the index under concurrent inserts, which
@@ -17,9 +11,9 @@ option(
 #
 # NOTE: as in the original ALEX, each lookup updates a statistic counter of its
 # data node for the cost model, which causes contention among threads and limits
-# the scalability of read-heavy workloads with clustered hot keys. Turn off
-# `INDEX_BENCH_ALEX_OLC_LOOKUP_STATS` to disable the counter, although the cost
-# model then regards data nodes as write-only ones.
+# the scalability of read-heavy workloads with clustered hot keys. A variant
+# without the counter (`alex_olc_no_stats`) is thus also registered to compare
+# them, although its cost model regards data nodes as write-only ones.
 
 #------------------------------------------------------------------------------#
 # Configuration
@@ -63,20 +57,8 @@ if(NOT EXISTS "${PATCHED_FLAG}")
   message(STATUS "[${COMPETITOR}] The fetched sources have been patched.")
 endif()
 
-# make the lookup counter of data nodes switchable by a macro (this is checked
-# separately from the above patches to handle previously patched sources)
-file(READ "${SOURCE_DIR}/alex_nodes.h" CONTENT)
-if(NOT CONTENT MATCHES "INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS")
-  string(REGEX REPLACE
-    "\n([ ]*)num_lookups_\\+\\+;"
-    "\n#ifndef INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS\n\\1num_lookups_++;\n#endif"
-    CONTENT "${CONTENT}"
-  )
-  file(WRITE "${SOURCE_DIR}/alex_nodes.h" "${CONTENT}")
-endif()
-
-# fix structural modifications (see `alex_olc.patch`), which is also checked
-# separately to handle previously patched sources
+# fix structural modifications (see `alex_olc.patch`), which is checked separately
+# from the above patches to handle previously patched sources
 file(READ "${SOURCE_DIR}/alex.h" CONTENT)
 if(NOT CONTENT MATCHES "Scale the tolerance also by the intercept")
   execute_process(
@@ -88,6 +70,43 @@ if(NOT CONTENT MATCHES "Scale the tolerance also by the intercept")
     message(FATAL_ERROR "[${COMPETITOR}] Failed to apply `alex_olc.patch`.")
   endif()
 endif()
+
+# define functions and variables in the headers as inline ones to include them in
+# multiple sources, which does not change already patched sources
+foreach(HEADER "alex_base.h" "alex_fanout_tree.h" "util.h")
+  file(READ "${SOURCE_DIR}/${HEADER}" CONTENT)
+  string(REGEX REPLACE
+    "\n((void|bool|int) (align_z?alloc|cpu_supports_bmi|msleep|collect_used_nodes)\\(|double k[A-Za-z]+Weight =)"
+    "\ninline \\1"
+    PATCHED_CONTENT "${CONTENT}"
+  )
+  if(NOT "${PATCHED_CONTENT}" STREQUAL "${CONTENT}")
+    file(WRITE "${SOURCE_DIR}/${HEADER}" "${PATCHED_CONTENT}")
+  endif()
+endforeach()
+
+#------------------------------------------------------------------------------#
+# Generate a variant without lookup statistics
+#------------------------------------------------------------------------------#
+# The patched headers are copied with the namespace `alexol` renamed into
+# `alexol_no_stats` to coexist with the original ones in a binary.
+
+set(NO_STATS_INCLUDE_DIR "${INDEX_BENCH_GENERATED_DIR}/alex_olc_no_stats/include")
+set(TMP_FILE "${CMAKE_CURRENT_BINARY_DIR}/alex_olc_no_stats.tmp")
+foreach(HEADER "alex.h" "alex_base.h" "alex_fanout_tree.h" "alex_nodes.h" "concurrency.h" "util.h")
+  file(READ "${SOURCE_DIR}/${HEADER}" CONTENT)
+  string(REPLACE "namespace alexol" "namespace alexol_no_stats" CONTENT "${CONTENT}")
+  if("${HEADER}" STREQUAL "alex_nodes.h")
+    string(REPLACE "num_lookups_++;" "" NO_STATS_CONTENT "${CONTENT}")
+    if("${NO_STATS_CONTENT}" STREQUAL "${CONTENT}")
+      message(FATAL_ERROR "[${COMPETITOR}] No lookup counters are found in `${HEADER}`.")
+    endif()
+    set(CONTENT "${NO_STATS_CONTENT}")
+  endif()
+  # `configure_file` does not touch the output if its content is not changed
+  file(WRITE "${TMP_FILE}" "${CONTENT}")
+  configure_file("${TMP_FILE}" "${NO_STATS_INCLUDE_DIR}/alex_olc_no_stats/${HEADER}" COPYONLY)
+endforeach()
 
 #------------------------------------------------------------------------------#
 # Build targets
@@ -101,26 +120,31 @@ if(NOT TARGET ${ORGANIZATION}::${COMPETITOR})
   # treat the fetched headers as system ones to suppress their warnings
   target_include_directories(${COMPETITOR} SYSTEM INTERFACE
     "${SOURCE_DIR}"
+    "${NO_STATS_INCLUDE_DIR}"
   )
   target_link_libraries(${COMPETITOR} INTERFACE
     TBB::tbb
   )
-  if(NOT ${INDEX_BENCH_ALEX_OLC_LOOKUP_STATS})
-    target_compile_definitions(${COMPETITOR} INTERFACE
-      INDEX_BENCH_ALEX_OLC_NO_LOOKUP_STATS
-    )
-  endif()
 endif()
 
 #------------------------------------------------------------------------------#
-# Register this competitor
+# Register this competitor and its variant
 #------------------------------------------------------------------------------#
 
 index_bench_add_competitor(
   NAME    ${COMPETITOR}
   LABEL   "cds_ruc::alex_olc"
   HEADER  "${COMPETITOR}/wrapper.hpp"
-  CLASS   "::dbgroup::index_bench::ALEXOLCWrapper"
+  CLASS   "::dbgroup::index_bench::ALEXOLC"
+  LIBRARY ${ORGANIZATION}::${COMPETITOR}
+  TEST_KEYS UInt8  # variable-length keys are not supported
+)
+
+index_bench_add_competitor(
+  NAME    alex_olc_no_stats
+  LABEL   "cds_ruc::alex_olc<NoStats>"
+  HEADER  "${COMPETITOR}/wrapper.hpp"
+  CLASS   "::dbgroup::index_bench::ALEXOLCNoStats"
   LIBRARY ${ORGANIZATION}::${COMPETITOR}
   TEST_KEYS UInt8  # variable-length keys are not supported
 )
