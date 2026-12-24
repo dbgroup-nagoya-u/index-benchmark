@@ -1,7 +1,8 @@
 # Display names of competitors, whose order fixes their styles among figures. B+-trees measured
-# in this branch are grouped by lock classes, so that those in a group share a color and differ in
-# markers and hatches. Styles are repeated every 16 entries, so all the competitors below have
-# distinct styles.
+# in this branch are grouped by lock classes. Those in a group share a color and a marker, and
+# `ablation: true` in config files of figures is required to draw two or more of them in a figure,
+# where they differ in filling, line styles, and hatches and the last one in each group is
+# emphasized.
 
 series:
   b_tree_optiql:

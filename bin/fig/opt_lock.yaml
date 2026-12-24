@@ -5,7 +5,8 @@
 #   1. ablation studies by ../stream.yaml: SIX vs X-SMO vs X-InsDel with OMCS (ablation_omcs), whose
 #      labels are given by labels_ablation.yaml to color the lock protocols differently
 #   2. OMCS vs OptiQL by ../basic.yaml: SIX and X-NoMask with OMCS and X-SMO and X-NoMask with
-#      OptiQL in write_intensive (comparison)
+#      OptiQL in write_intensive (comparison), where `ablation` distinguishes the protocols of each
+#      lock class, which share a color, by filling, line styles, and hatches
 # Write ratios of ../stream.yaml are fixed to 0.5 (a half of threads write and the others scan the
 # latest records). Figures with a fixed number of threads use a half of CPUs (`$cpus/2`, i.e.,
 # only physical cores with SMT), because queue locks are unstable with more threads due to
@@ -87,6 +88,7 @@ figures:
   # 2. OMCS vs OptiQL
   #-----------------------------------------------------------------------------
   - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/throughput
+    ablation: true
     csv: ../out/raw/basic.csv
     y: throughput
     x: num_thread
@@ -105,6 +107,7 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
   - output: ../out/fig/opt_lock/comparison/{hot_keys}/latency_p99_{op}
+    ablation: true
     csv: ../out/raw/basic.csv
     y: latency:{op}:0.99
     yunit: us
@@ -126,6 +129,7 @@ figures:
       hot_keys: [scattered, clustered]
       op: [Read, Update]
   - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_half_box
+    ablation: true
     csv: ../out/raw/basic.csv
     kind: box
     y: latency
@@ -145,6 +149,7 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
   - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_all_box
+    ablation: true
     csv: ../out/raw/basic.csv
     kind: box
     y: latency
@@ -164,6 +169,7 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
   - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_half_{op}
+    ablation: true
     csv: ../out/raw/basic.csv
     y: latency:{op}
     yunit: us
@@ -176,6 +182,7 @@ figures:
       hot_keys: [scattered, clustered]
       op: [Read, Update]
   - output: ../out/fig/opt_lock/comparison/{hot_keys}/write_intensive/latency_all_{op}
+    ablation: true
     csv: ../out/raw/basic.csv
     y: latency:{op}
     yunit: us
@@ -188,6 +195,7 @@ figures:
       hot_keys: [scattered, clustered]
       op: [Read, Update]
   - output: ../out/fig/opt_lock/comparison/legend_line
+    ablation: true
     csv: ../out/raw/basic.csv
     y: throughput
     x: num_thread
@@ -203,6 +211,7 @@ figures:
       hot_keys: scattered
     legend_only: true
   - output: ../out/fig/opt_lock/comparison/legend_box
+    ablation: true
     csv: ../out/raw/basic.csv
     kind: box
     y: latency
