@@ -1,8 +1,8 @@
-# Typical figures of results by construct.yaml, which are output to out/construct.csv by the steps
-# in README.md (paths are relative to this file). `$cpus` selects results with as many threads as
-# CPUs available in measurement.
+# Typical figures of results by construct.yaml, which are output to out/raw/construct.csv by the
+# steps in README.md (paths are relative to this file). `$cpus` selects results with as many
+# threads as CPUs available in measurement.
 
-csv: out/construct.csv
+csv: out/raw/construct.csv
 labels: labels.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`

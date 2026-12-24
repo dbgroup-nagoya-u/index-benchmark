@@ -1,8 +1,8 @@
-# Typical figures of results by page_size.yaml, which are output to out/page_size.csv by the steps
-# in README.md (paths are relative to this file). Lines show page sizes instead of competitors,
-# whose legend is output separately.
+# Typical figures of results by page_size.yaml, which are output to out/raw/page_size.csv by the
+# steps in README.md (paths are relative to this file). Lines show page sizes instead of
+# competitors, whose legend is output separately.
 
-csv: out/page_size.csv
+csv: out/raw/page_size.csv
 labels: labels.yaml
 legend: none
 series: page_size # titled by the axis label of page_size in legends

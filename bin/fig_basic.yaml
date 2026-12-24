@@ -1,8 +1,8 @@
-# Typical figures of results by basic.yaml, which are output to out/basic.csv by the steps in
+# Typical figures of results by basic.yaml, which are output to out/raw/basic.csv by the steps in
 # README.md (paths are relative to this file). Figures are output separately for scattered and
 # clustered popular keys.
 
-csv: out/basic.csv
+csv: out/raw/basic.csv
 labels: labels.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`

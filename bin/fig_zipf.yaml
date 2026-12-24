@@ -1,8 +1,8 @@
-# Typical figures of results by zipf.yaml, which are output to out/zipf.csv by the steps in
+# Typical figures of results by zipf.yaml, which are output to out/raw/zipf.csv by the steps in
 # README.md (paths are relative to this file). `$cpus` selects results with as many threads as
 # CPUs available in measurement.
 
-csv: out/zipf.csv
+csv: out/raw/zipf.csv
 labels: labels.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`

@@ -1,9 +1,9 @@
-# Typical figures of results by timeline.yaml, which are output to out/timeline.csv by the steps in
-# README.md (paths are relative to this file). `trim_tail` removes intervals after the first
+# Typical figures of results by timeline.yaml, which are output to out/raw/timeline.csv by the steps
+# in README.md (paths are relative to this file). `trim_tail` removes intervals after the first
 # worker finished, where the remaining workers run with lower contention. Figures are output
 # separately for scattered and clustered popular keys.
 
-csv: out/timeline.csv
+csv: out/raw/timeline.csv
 labels: labels.yaml
 legend: none
 trim_tail: true
