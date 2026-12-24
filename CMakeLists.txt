@@ -73,7 +73,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/external.cmake")
 FetchContent_Declare(
   cpp-utility
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/cpp-utility"
-  GIT_TAG "daf40ee820032ab2ee459e6f73a09767e737712e" # v0.24.0
+  GIT_TAG "2f1f1bef949d7e009913c15cce6908455ccc8e40" # omcs/simplify-shared-lock
 )
 FetchContent_MakeAvailable(cpp-utility)
 
