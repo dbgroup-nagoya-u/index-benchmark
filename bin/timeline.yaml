@@ -7,7 +7,7 @@
 repeat: 1
 
 # competitors (names given by `run_bench --list_competitors`)
-competitors: [b_tree, art, alex_olc, sali]
+competitors: [b_tree, art, alex_olc, alex_olc_no_stats, sali]
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }

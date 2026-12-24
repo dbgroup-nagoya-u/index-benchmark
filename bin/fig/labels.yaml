@@ -1,10 +1,14 @@
-# Display names of competitors, whose order fixes their styles among figures.
+# Display names of competitors, whose order fixes their styles among figures. Variants of ALEX-OLC
+# are grouped to share a color and a marker, and `ablation: true` in config files of figures is
+# required to draw both of them in a figure, where the last one in the group is emphasized.
 
 series:
   b_tree: B⁺-tree
   bw_tree: Bw-tree
   art: ART
-  alex_olc: ALEX-OLC
+  alex:
+    alex_olc_no_stats: ALEX-OLC (w/o stats)
+    alex_olc: ALEX-OLC
   sali: SALI
   masstree_beta: Masstree-β
   yakushima: yakushima
