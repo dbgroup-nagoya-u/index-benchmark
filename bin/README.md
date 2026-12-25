@@ -23,13 +23,13 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads and write ratios, which write current timestamps as keys like time-series data and scan the latest records.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
-    - [`fig_zipf.yaml`](fig_zipf.yaml): figures of results by `zipf.yaml`.
-    - [`fig_basic.yaml`](fig_basic.yaml): figures of results by `basic.yaml`.
-    - [`fig_timeline.yaml`](fig_timeline.yaml): figures of results by `timeline.yaml`.
-    - [`fig_page_size.yaml`](fig_page_size.yaml): figures of results by `page_size.yaml`, whose lines show page sizes of each competitor.
-    - [`fig_construct.yaml`](fig_construct.yaml): figures of results by `construct.yaml`.
-    - [`fig_stream.yaml`](fig_stream.yaml): figures of results by `stream.yaml`.
-- [`labels.yaml`](labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
+    - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.
+    - [`fig/basic.yaml`](fig/basic.yaml): figures of results by `basic.yaml`.
+    - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
+    - [`fig/page_size.yaml`](fig/page_size.yaml): figures of results by `page_size.yaml`, whose lines show page sizes of each competitor.
+    - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
+    - [`fig/stream.yaml`](fig/stream.yaml): figures of results by `stream.yaml`.
+- [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 
 ## Steps
 
@@ -89,18 +89,18 @@ mkdir -p bin/out/raw
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig_zipf.yaml`](fig_zipf.yaml), [`fig_basic.yaml`](fig_basic.yaml), [`fig_timeline.yaml`](fig_timeline.yaml), [`fig_page_size.yaml`](fig_page_size.yaml), [`fig_construct.yaml`](fig_construct.yaml), and [`fig_stream.yaml`](fig_stream.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/page_size.yaml`](fig/page_size.yaml), [`fig/construct.yaml`](fig/construct.yaml), and [`fig/stream.yaml`](fig/stream.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series page_size --where impl=b_tree` for page sizes of the B<sup>+</sup>-tree, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
 # output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,page_size,construct,stream}
 # (`--only TEXT` selects those whose output paths contain the text), and tables of their statistics
 # to bin/out/tab/{csv,md}
-./bin/plot.py --config bin/fig_zipf.yaml
-./bin/plot.py --config bin/fig_basic.yaml
-./bin/plot.py --config bin/fig_timeline.yaml
-./bin/plot.py --config bin/fig_page_size.yaml
-./bin/plot.py --config bin/fig_construct.yaml
-./bin/plot.py --config bin/fig_stream.yaml
+./bin/plot.py --config bin/fig/zipf.yaml
+./bin/plot.py --config bin/fig/basic.yaml
+./bin/plot.py --config bin/fig/timeline.yaml
+./bin/plot.py --config bin/fig/page_size.yaml
+./bin/plot.py --config bin/fig/construct.yaml
+./bin/plot.py --config bin/fig/stream.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/raw/zipf.csv -o throughput \

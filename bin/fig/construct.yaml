@@ -1,8 +1,8 @@
-# Typical figures of results by construct.yaml, which are output to out/raw/construct.csv by the
-# steps in README.md (paths are relative to this file). `$cpus` selects results with as many
+# Typical figures of results by ../construct.yaml, which are output to ../out/raw/construct.csv by
+# the steps in ../README.md (paths are relative to this file). `$cpus` selects results with as many
 # threads as CPUs available in measurement.
 
-csv: out/raw/construct.csv
+csv: ../out/raw/construct.csv
 labels: labels.yaml
 legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
@@ -12,7 +12,7 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads
   #-----------------------------------------------------------------------------
-  - output: out/fig/construct/{workload}/throughput_{order}
+  - output: ../out/fig/construct/{workload}/throughput_{order}
     y: throughput
     x: num_thread
     svg:
@@ -23,7 +23,7 @@ figures:
     foreach:
       workload: [construct, destruct]
       order: [sorted, random]
-  - output: out/fig/construct/{workload}/latency_p99_{order}
+  - output: ../out/fig/construct/{workload}/latency_p99_{order}
     y: latency:Total:0.99
     yunit: us
     logy: true
@@ -40,7 +40,7 @@ figures:
   #-----------------------------------------------------------------------------
   # latency with all the threads
   #-----------------------------------------------------------------------------
-  - output: out/fig/construct/{workload}/latency_{order}
+  - output: ../out/fig/construct/{workload}/latency_{order}
     y: latency:Total
     yunit: us
     x: percentile
@@ -54,7 +54,7 @@ figures:
   #-----------------------------------------------------------------------------
   # assignment of keys to threads (interleaved or partitioned)
   #-----------------------------------------------------------------------------
-  - output: out/fig/construct/{workload}/throughput_partitioned
+  - output: ../out/fig/construct/{workload}/throughput_partitioned
     kind: bar
     y: throughput
     x: partitioned
@@ -67,7 +67,7 @@ figures:
   #-----------------------------------------------------------------------------
   # legends shared among the figures (lines and bars)
   #-----------------------------------------------------------------------------
-  - output: out/fig/construct/legend_line
+  - output: ../out/fig/construct/legend_line
     y: throughput
     x: num_thread
     where:
@@ -75,7 +75,7 @@ figures:
       order: sorted
       partitioned: false
     legend_only: true
-  - output: out/fig/construct/legend_bar
+  - output: ../out/fig/construct/legend_bar
     kind: bar
     y: throughput
     x: partitioned

@@ -1,8 +1,8 @@
-# Typical figures of results by page_size.yaml, which are output to out/raw/page_size.csv by the
-# steps in README.md (paths are relative to this file). Lines show page sizes instead of
+# Typical figures of results by ../page_size.yaml, which are output to ../out/raw/page_size.csv by
+# the steps in ../README.md (paths are relative to this file). Lines show page sizes instead of
 # competitors, whose legend is output separately.
 
-csv: out/raw/page_size.csv
+csv: ../out/raw/page_size.csv
 labels: labels.yaml
 legend: none
 series: page_size # titled by the axis label of page_size in legends
@@ -13,7 +13,7 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads for each page size
   #-----------------------------------------------------------------------------
-  - output: out/fig/page_size/{impl}/throughput_{query}_write{write_ratio}
+  - output: ../out/fig/page_size/{impl}/throughput_{query}_write{write_ratio}
     y: throughput
     x: num_thread
     where:
@@ -22,7 +22,7 @@ figures:
       impl: [b_tree, bw_tree]
       query: [read, scan]
       write_ratio: [0.05, 0.5]
-  - output: out/fig/page_size/{impl}/latency_p99_read_{op}_write{write_ratio}
+  - output: ../out/fig/page_size/{impl}/latency_p99_read_{op}_write{write_ratio}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -34,7 +34,7 @@ figures:
       impl: [b_tree, bw_tree]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: out/fig/page_size/{impl}/latency_p99_scan_{op}_write{write_ratio}
+  - output: ../out/fig/page_size/{impl}/latency_p99_scan_{op}_write{write_ratio}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -50,7 +50,7 @@ figures:
   #-----------------------------------------------------------------------------
   # a legend of page sizes shared among the figures
   #-----------------------------------------------------------------------------
-  - output: out/fig/page_size/legend_line
+  - output: ../out/fig/page_size/legend_line
     y: throughput
     x: num_thread
     where:
