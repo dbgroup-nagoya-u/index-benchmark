@@ -12,7 +12,7 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/stream/basic/throughput_write{write_ratio}
+  - output: ../out/fig/stream/basic/write{write_ratio}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -21,7 +21,7 @@ figures:
       num_thread<=: $cpus
     foreach:
       write_ratio: ["0.5", "1.0"] # strings to keep "1.0" in file names
-  - output: ../out/fig/stream/basic/throughput_sw_write0.5
+  - output: ../out/fig/stream/basic/write0.5/throughput_sw
     x: throughput:ScanBegin
     y: throughput:Write
     along: num_thread
@@ -34,7 +34,7 @@ figures:
   #-----------------------------------------------------------------------------
   # latency for each operation
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/stream/basic/latency_box_write0.5
+  - output: ../out/fig/stream/basic/write0.5/latency_box
     kind: box
     y: latency
     yunit: us
@@ -43,7 +43,7 @@ figures:
       write_ratio: 0.5
       num_thread: $cpus
       op!=: Total
-  - output: ../out/fig/stream/basic/latency_{op}_write0.5
+  - output: ../out/fig/stream/basic/write0.5/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -52,7 +52,7 @@ figures:
       num_thread: $cpus
     foreach:
       op: [ScanBegin, Write]
-  - output: ../out/fig/stream/basic/latency_Write_write1.0
+  - output: ../out/fig/stream/basic/write1.0/latency_Write
     y: latency:Write
     yunit: us
     x: percentile

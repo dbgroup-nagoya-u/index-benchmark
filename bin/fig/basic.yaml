@@ -9,7 +9,7 @@ svg: # options only for SVG figures (default), which are output as PDF by `--for
   abbreviate: true # by abbreviations in labels.yaml
 
 figures:
-  - output: ../out/fig/basic/{hot_keys}/throughput_{workload}
+  - output: ../out/fig/basic/{hot_keys}/{workload}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -19,7 +19,7 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
-  - output: ../out/fig/basic/{hot_keys}/latency_box_{workload}
+  - output: ../out/fig/basic/{hot_keys}/{workload}/latency_box
     kind: box
     y: latency
     yunit: us
@@ -30,7 +30,7 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
-  - output: ../out/fig/basic/{hot_keys}/latency_{op}_{workload}
+  - output: ../out/fig/basic/{hot_keys}/{workload}/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -40,7 +40,7 @@ figures:
       hot_keys: [scattered, clustered]
       workload: [write_intensive, read_intensive]
       op: [Read, Update]
-  - output: ../out/fig/basic/{hot_keys}/latency_Read_read_only
+  - output: ../out/fig/basic/{hot_keys}/read_only/latency_Read
     y: latency:Read
     yunit: us
     x: percentile
@@ -49,7 +49,7 @@ figures:
       num_thread: $cpus
     foreach:
       hot_keys: [scattered, clustered]
-  - output: ../out/fig/basic/{hot_keys}/latency_{op}_read_latest
+  - output: ../out/fig/basic/{hot_keys}/read_latest/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -59,7 +59,7 @@ figures:
     foreach:
       hot_keys: [scattered, clustered]
       op: [Read, Insert]
-  - output: ../out/fig/basic/{hot_keys}/latency_{op}_scan_latest
+  - output: ../out/fig/basic/{hot_keys}/scan_latest/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile

@@ -12,7 +12,7 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/construct/{workload}/throughput_{order}
+  - output: ../out/fig/construct/{workload}/{order}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -23,7 +23,7 @@ figures:
     foreach:
       workload: [construct, destruct]
       order: [sorted, random]
-  - output: ../out/fig/construct/{workload}/latency_p99_{order}
+  - output: ../out/fig/construct/{workload}/{order}/latency_p99
     y: latency:Total:0.99
     yunit: us
     logy: true
@@ -40,7 +40,7 @@ figures:
   #-----------------------------------------------------------------------------
   # latency with all the threads
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/construct/{workload}/latency_{order}
+  - output: ../out/fig/construct/{workload}/{order}/latency
     y: latency:Total
     yunit: us
     x: percentile
@@ -54,7 +54,7 @@ figures:
   #-----------------------------------------------------------------------------
   # assignment of keys to threads (interleaved or partitioned)
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/construct/{workload}/throughput_partitioned
+  - output: ../out/fig/construct/{workload}/sorted/throughput_partitioned
     kind: bar
     y: throughput
     x: partitioned

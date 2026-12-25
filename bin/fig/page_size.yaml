@@ -13,7 +13,7 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads for each page size
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/page_size/{impl}/throughput_{query}_write{write_ratio}
+  - output: ../out/fig/page_size/{impl}/write{write_ratio}_{query}/throughput
     y: throughput
     x: num_thread
     where:
@@ -22,7 +22,7 @@ figures:
       impl: [b_tree, bw_tree]
       query: [read, scan]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/page_size/{impl}/latency_p99_read_{op}_write{write_ratio}
+  - output: ../out/fig/page_size/{impl}/write{write_ratio}_read/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -34,7 +34,7 @@ figures:
       impl: [b_tree, bw_tree]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: ../out/fig/page_size/{impl}/latency_p99_scan_{op}_write{write_ratio}
+  - output: ../out/fig/page_size/{impl}/write{write_ratio}_scan/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
