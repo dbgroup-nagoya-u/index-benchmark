@@ -72,6 +72,7 @@ mkdir -p bin/out/raw
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
+- A log beside each CSV file (e.g., `bin/out/raw/basic.csv.log`) records the completed runs, with which `--resume` continues interrupted measurement, and the environment of measurement (e.g., hardware, frequency scaling, and loads before and after each run). It is compressed with the CSV file into `.csv.log.zst`. Note that it has the host name when publishing it with results.
 - If a run fails, the script reports it and continues the others, and finally exits with an error.
 - Each CSV file is compressed into `.csv.zst` after all the runs are completed (e.g., `bin/out/raw/zipf.csv.zst`) to keep raw data. `plot.py` reads both of them by the path without `.zst`, and `zstdcat` shows the compressed one.
 - An existing CSV file is not overwritten, including the compressed one. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--vary skew -o bin/out/raw/zipf.csv --append` to measure performance over skew parameters again).
@@ -94,7 +95,7 @@ Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`
 ```bash
 # output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,page_size,construct,stream}
 # (`--only TEXT` selects those whose output paths contain the text), and tables of their statistics
-# to bin/out/tab/{csv,md}
+# to bin/out/tab/{csv,md} and summaries of the environment of measurement to bin/out/env
 ./bin/plot.py --config bin/fig/zipf.yaml
 ./bin/plot.py --config bin/fig/basic.yaml
 ./bin/plot.py --config bin/fig/timeline.yaml
