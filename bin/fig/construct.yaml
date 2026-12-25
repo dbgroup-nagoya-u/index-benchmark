@@ -1,0 +1,83 @@
+# Typical figures of results by ../construct.yaml, which are output to ../out/raw/construct.csv by
+# the steps in ../README.md (paths are relative to this file). `$cpus` selects results with as many
+# threads as CPUs available in measurement. Figures are output separately for each order of keys to
+# be inserted and for each key distribution of datasets.
+
+csv: ../out/raw/construct.csv
+labels: labels.yaml
+legend: none
+ablation: true # distinguish variants of ALEX-OLC, which share a color
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
+
+figures:
+  #-----------------------------------------------------------------------------
+  # over the number of threads
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/construct/{order}/{dataset}/throughput
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
+    where:
+      num_thread<=: $cpus
+    foreach:
+      order: [sorted, random]
+      dataset: [unif, norm, lnorm]
+  - output: ../out/fig/construct/{order}/{dataset}/latency_p99
+    y: latency:Insert:0.99
+    yunit: us
+    logy: true
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      num_thread<=: $cpus
+    foreach:
+      order: [sorted, random]
+      dataset: [unif, norm, lnorm]
+
+  #-----------------------------------------------------------------------------
+  # latency with all the threads
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/construct/{order}/{dataset}/latency_box
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      num_thread: $cpus
+      op!=: Total
+    foreach:
+      order: [sorted, random]
+      dataset: [unif, norm, lnorm]
+  - output: ../out/fig/construct/{order}/{dataset}/latency
+    y: latency:Insert
+    yunit: us
+    x: percentile
+    where:
+      num_thread: $cpus
+    foreach:
+      order: [sorted, random]
+      dataset: [unif, norm, lnorm]
+
+  #-----------------------------------------------------------------------------
+  # legends shared among the figures
+  #-----------------------------------------------------------------------------
+  - output: ../out/fig/construct/legend_line
+    y: throughput
+    x: num_thread
+    where:
+      order: sorted
+      dataset: unif
+    legend_only: true
+  - output: ../out/fig/construct/legend_box
+    kind: box
+    y: latency
+    x: op
+    where:
+      order: sorted
+      dataset: unif
+      num_thread: $cpus
+      op!=: Total
+    legend_only: true

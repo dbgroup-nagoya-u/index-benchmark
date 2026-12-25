@@ -78,6 +78,7 @@ PROFILE = Profile(
         "write_ratio": "Write ratio",
         "skew": "Skew parameter",
         "dataset": "Dataset",
+        "order": "Key order",
     },
     # scans divided by their positions are not distinguished in figures
     op_labels={"ScanBegin": "Scan", "ScanEnd": "Scan"},
