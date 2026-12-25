@@ -2,14 +2,14 @@
 
 workload: timestamp
 
-reversed: true  # reversed (so that `scan_begin` reads the latest records)
+reversed: true # reversed (so that `scan_begin` reads the latest records)
 
 operations:
-  ratios: { scan_begin: 0, write: 1.0 }  # write_ratio
-  scan_size: { min: 1, max: 100 }  # uniform as YCSB-E
-  per_thread: true  # assign writes and scans to worker threads by write_ratio
-  duration: 10  # duration
+  ratios: { scan_begin: 0, write: 1.0 } # write_ratio
+  scan_size: { min: 1, max: 100 } # uniform as YCSB-E
+  per_thread: false # each worker thread both writes and scans by write_ratio
+  duration: 10 # duration
 
 initialization:
-  num: 1e8  # index_size
+  num: 1e8 # index_size
   interval: 1

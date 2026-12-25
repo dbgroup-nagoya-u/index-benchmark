@@ -1,28 +1,23 @@
-# Measure the write-intensive, read-intensive, read-latest, and scan-latest workloads over time
-# under high load (as many threads as CPUs), whose results are output to a CSV file separate from
-# basic.csv because they include timelines (see README.md). Memory usage of indexes is also output
-# for each interval, which is measured without datasets and transparent huge pages (see
-# `--memory_timeline` in ../README.md). Each combination is measured once, because averaging
-# repeated results for each interval blurs transient changes occurring at different times. Paths
-# are relative to this file.
+# Measure the write-intensive workload over time under high load (as many threads as CPUs), whose
+# results are output to a CSV file separate from basic.csv because they include timelines (see
+# README.md). Memory usage of indexes is also output for each interval, which is measured without
+# datasets and transparent huge pages (see `--memory_timeline` in ../README.md). Each combination is
+# measured once, because averaging repeated results for each interval blurs transient changes
+# occurring at different times. Paths are relative to this file.
 
 repeat: 1
 
 # competitors: the same as basic.yaml (see fig/labels.yaml for their display names)
 competitors:
   - b_tree_six_omcs
-  - b_tree_smo_omcs
-  - b_tree_insdel_omcs
-  - b_tree_no_mask_omcs
+  - b_tree_six_opt
   - b_tree_smo_optiql
-  - b_tree_insdel_optiql
-  - b_tree_no_mask_optiql
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { max_cpus: true }
 affinity: scatter
 page_size: 1024
-use_bulkload: true # build initial indexes by bulkloading if possible
+use_bulkload: false # build initial indexes by bulkloading if possible
 timeout: 1m
 timeline_interval: 100ms # 100 intervals in a phase of 10 seconds
 target_latency: "0.5,0.99,0.9999" # output for each interval
@@ -33,18 +28,14 @@ params:
   workload:
     template:
       write_intensive: template/write_intensive.yaml
-      read_intensive: template/read_intensive.yaml
-      read_latest: template/read_latest.yaml
-      scan_latest: template/scan_latest.yaml
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
-      # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest and scan_latest are also concentrated on the tail)
+      # popular keys are adjacent in leaf nodes
       clustered: { dataset.has_locality: true }
   index_size:
-    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
+    path: initialization.num
     values: [1e8]
   duration:
     path: operations.duration
