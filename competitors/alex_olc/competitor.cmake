@@ -9,11 +9,13 @@ index_bench_competitor_option(${COMPETITOR} OFF)
 # structural modifications break the index under concurrent inserts, which
 # `alex_olc.patch` fixes.
 #
-# NOTE: as in the original ALEX, each lookup updates a statistic counter of its
-# data node for the cost model, which causes contention among threads and limits
-# the scalability of read-heavy workloads with clustered hot keys. A variant
-# without the counter (`alex_olc_no_stats`) is thus also registered to compare
-# them, although its cost model regards data nodes as write-only ones.
+# NOTE: as in the original ALEX, lookups update statistic counters of data nodes
+# for the cost model (`num_lookups_` for each lookup and
+# `num_exp_search_iterations_` for each iteration of exponential search), which
+# cause contention among threads and limit the scalability of read-heavy
+# workloads, especially with clustered hot keys. A variant whose lookups update
+# neither of them (`alex_olc_no_stats`) is thus also registered to compare them,
+# although its cost model regards data nodes as write-only ones.
 
 #------------------------------------------------------------------------------#
 # Configuration
@@ -104,7 +106,19 @@ endforeach()
 # Generate a variant without lookup statistics
 #------------------------------------------------------------------------------#
 # The patched headers are copied with the namespace `alexol` renamed into
-# `alexol_no_stats` to coexist with the original ones in a binary.
+# `alexol_no_stats` to coexist with the original ones in a binary. Iterations of
+# exponential search are counted only for finding positions to insert keys, where
+# data nodes are locked, so that the cost model, which divides them by the number
+# of inserts and (uncounted) lookups, still estimates the costs of inserts.
+
+# Replace a string in `CONTENT`, or raise an error if the string is not found.
+function(alex_olc_replace OLD NEW)
+  string(REPLACE "${OLD}" "${NEW}" REPLACED "${CONTENT}")
+  if("${REPLACED}" STREQUAL "${CONTENT}")
+    message(FATAL_ERROR "[alex_olc] `${OLD}` is not found in the fetched sources.")
+  endif()
+  set(CONTENT "${REPLACED}" PARENT_SCOPE)
+endfunction()
 
 set(NO_STATS_INCLUDE_DIR "${INDEX_BENCH_GENERATED_DIR}/alex_olc_no_stats/include")
 set(TMP_FILE "${CMAKE_CURRENT_BINARY_DIR}/alex_olc_no_stats.tmp")
@@ -112,11 +126,19 @@ foreach(HEADER "alex.h" "alex_base.h" "alex_fanout_tree.h" "alex_nodes.h" "concu
   file(READ "${SOURCE_DIR}/${HEADER}" CONTENT)
   string(REPLACE "namespace alexol" "namespace alexol_no_stats" CONTENT "${CONTENT}")
   if("${HEADER}" STREQUAL "alex_nodes.h")
-    string(REPLACE "num_lookups_++;" "" NO_STATS_CONTENT "${CONTENT}")
-    if("${NO_STATS_CONTENT}" STREQUAL "${CONTENT}")
-      message(FATAL_ERROR "[${COMPETITOR}] No lookup counters are found in `${HEADER}`.")
-    endif()
-    set(CONTENT "${NO_STATS_CONTENT}")
+    alex_olc_replace("num_lookups_++;" "")
+    alex_olc_replace(
+      "num_exp_search_iterations_++;"
+      "if constexpr (kCountIterations) num_exp_search_iterations_++;"
+    )
+    alex_olc_replace(
+      "template <class K>\n  inline int exponential_search_"
+      "template <bool kCountIterations = false, class K>\n  inline int exponential_search_"
+    )
+    alex_olc_replace(  # in `find_insert_position`
+      "int pos = exponential_search_upper_bound(predicted_pos, key);\n    if (predicted_pos <= pos"
+      "int pos = exponential_search_upper_bound<true>(predicted_pos, key);\n    if (predicted_pos <= pos"
+    )
   endif()
   # `configure_file` does not touch the output if its content is not changed
   file(WRITE "${TMP_FILE}" "${CONTENT}")

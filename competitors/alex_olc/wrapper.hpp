@@ -108,12 +108,13 @@ class ALEXOLCWrapper
  * @note The original ALEX-OLC does not work without bulkloading enough records:
  * inserting records into an empty or a small index spins forever or loses some
  * of the records. `alex_olc.patch` fixes this and its concurrency control.
- * @note As in the original ALEX, each lookup increments a statistic counter of
- * its data node (`num_lookups_`) for the cost model, which causes contention on
- * the data node among threads. This limits the scalability of read-heavy
- * workloads, especially when hot keys are clustered in the same data nodes.
- * If `kLookupStats` is false, a variant without the counter is used, although
- * its cost model regards data nodes as write-only ones.
+ * @note As in the original ALEX, lookups increment statistic counters of their
+ * data nodes (`num_lookups_` and `num_exp_search_iterations_`) for the cost
+ * model, which causes contention on the data nodes among threads. This limits
+ * the scalability of read-heavy workloads, especially when hot keys are clustered
+ * in the same data nodes. If `kLookupStats` is false, a variant whose lookups
+ * increment neither of them is used, although its cost model regards data nodes
+ * as write-only ones.
  */
 template <class Key, class Payload, class Comp, bool kLookupStats>
   requires std::is_arithmetic_v<Key>
