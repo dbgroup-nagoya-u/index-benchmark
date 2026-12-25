@@ -1,0 +1,92 @@
+# Figures comparing X-NoMask, X-InsDel, and X-SMO with OptiQL by results of ../optiql.yaml, which
+# are output to ../out/raw/optiql.csv by the steps in ../README.md (paths are relative to this
+# file). Figures are the same as those of lock classes in opt_lock.yaml: latency with a fixed number
+# of threads is plotted with all CPUs (`$cpus`) and with a half of them (`$cpus/2` in `half_cores`).
+
+csv: ../out/raw/optiql.csv
+labels: labels_optiql.yaml # without the lock class
+ablation: true # distinguish the lock protocols, which share a color
+legend: none
+pdf: { per_row: col2 } # two figures side by side in one column of papers
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels_optiql.yaml
+where:
+  impl: [b_tree_no_mask_optiql, b_tree_insdel_optiql, b_tree_smo_optiql]
+  workload: write_intensive
+
+figures:
+  - output: ../out/fig/optiql/{hot_keys}/write_intensive/throughput
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
+    where:
+      num_thread<=: $cpus
+    foreach:
+      hot_keys: [scattered]
+  - output: ../out/fig/optiql/{hot_keys}/write_intensive/latency_p99_{op}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true # differences under high contention
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      num_thread<=: $cpus
+    foreach:
+      hot_keys: [scattered]
+      op: [Read, Update]
+  - output: ../out/fig/optiql/{hot_keys}/write_intensive/latency_box
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      num_thread: $cpus
+      op!=: Total
+    foreach:
+      hot_keys: [scattered]
+  - output: ../out/fig/optiql/{hot_keys}/write_intensive/latency_{op}
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      num_thread: $cpus
+    foreach:
+      hot_keys: [scattered]
+      op: [Read, Update]
+  - output: ../out/fig/optiql/{hot_keys}/write_intensive/half_cores/latency_box
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      num_thread: $cpus/2
+      op!=: Total
+    foreach:
+      hot_keys: [scattered]
+  - output: ../out/fig/optiql/{hot_keys}/write_intensive/half_cores/latency_{op}
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      num_thread: $cpus/2
+    foreach:
+      hot_keys: [scattered]
+      op: [Read, Update]
+
+  # legends shared among the figures
+  - output: ../out/fig/optiql/legend_line
+    y: throughput
+    x: num_thread
+    where:
+      hot_keys: scattered
+    legend_only: true
+  - output: ../out/fig/optiql/legend_box
+    kind: box
+    y: latency
+    x: op
+    where:
+      hot_keys: scattered
+      num_thread: $cpus/2
+    legend_only: true
