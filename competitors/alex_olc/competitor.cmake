@@ -27,9 +27,28 @@ FetchContent_Declare(
 FetchContent_Populate(${COMPETITOR})
 set(SOURCE_DIR "${${COMPETITOR}_SOURCE_DIR}/src")
 
-# patch the fetched sources only once
+# patch the fetched sources only once for each version of `alex_olc.patch`, whose
+# hash is written in a flag file
+set(PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/alex_olc.patch")
+file(SHA256 "${PATCH_FILE}" PATCH_HASH)
 set(PATCHED_FLAG "${SOURCE_DIR}/.index_bench_patched")
-if(NOT EXISTS "${PATCHED_FLAG}")
+set(PATCHED_HASH "")
+if(EXISTS "${PATCHED_FLAG}")
+  file(READ "${PATCHED_FLAG}" PATCHED_HASH)
+  if(NOT "${PATCHED_HASH}" STREQUAL "${PATCH_HASH}")
+    # restore the sources patched by another version
+    execute_process(
+      COMMAND git checkout -- src
+      WORKING_DIRECTORY "${${COMPETITOR}_SOURCE_DIR}"
+      RESULT_VARIABLE RESTORE_RESULT
+    )
+    if(NOT RESTORE_RESULT EQUAL 0)
+      message(FATAL_ERROR "[${COMPETITOR}] Failed to restore the fetched sources.")
+    endif()
+    file(REMOVE "${PATCHED_FLAG}")
+  endif()
+endif()
+if(NOT "${PATCHED_HASH}" STREQUAL "${PATCH_HASH}")
   # oneTBB has removed this header, which is not used
   file(READ "${SOURCE_DIR}/concurrency.h" CONTENT)
   string(REPLACE "#include \"tbb/reader_writer_lock.h\"\n" "" CONTENT "${CONTENT}")
@@ -53,22 +72,18 @@ if(NOT EXISTS "${PATCHED_FLAG}")
     "${SOURCE_DIR}/alex_nodes.h"
     "${SOURCE_DIR}/util.h"
   )
-  file(TOUCH "${PATCHED_FLAG}")
-  message(STATUS "[${COMPETITOR}] The fetched sources have been patched.")
-endif()
 
-# fix structural modifications (see `alex_olc.patch`), which is checked separately
-# from the above patches to handle previously patched sources
-file(READ "${SOURCE_DIR}/alex.h" CONTENT)
-if(NOT CONTENT MATCHES "Scale the tolerance also by the intercept")
+  # fix structural modifications (see `alex_olc.patch`)
   execute_process(
-    COMMAND git apply "${CMAKE_CURRENT_LIST_DIR}/alex_olc.patch"
+    COMMAND git apply "${PATCH_FILE}"
     WORKING_DIRECTORY "${${COMPETITOR}_SOURCE_DIR}"
     RESULT_VARIABLE PATCH_RESULT
   )
   if(NOT PATCH_RESULT EQUAL 0)
     message(FATAL_ERROR "[${COMPETITOR}] Failed to apply `alex_olc.patch`.")
   endif()
+  file(WRITE "${PATCHED_FLAG}" "${PATCH_HASH}")
+  message(STATUS "[${COMPETITOR}] The fetched sources have been patched.")
 endif()
 
 # define functions and variables in the headers as inline ones to include them in
