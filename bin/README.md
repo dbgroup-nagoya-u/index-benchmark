@@ -15,8 +15,8 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`plot.py`](plot.py): converts CSV files into SVG or PDF figures.
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
-    - [`basic.yaml`](basic.yaml): basic performance over the number of threads with five workloads derived from YCSB (write-intensive, read-intensive, read-only, read-latest, and scan-latest ones; see [`workload/README.md`](../workload/README.md)) for each key distribution of datasets, for both popular keys scattered as YCSB (`hot_keys=scattered`) and clustered in adjacent leaf nodes (`hot_keys=clustered`).
-    - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline` for each key distribution of datasets and both scattered and clustered popular keys.
+    - [`basic.yaml`](basic.yaml): basic performance over the number of threads with five workloads derived from YCSB (write-intensive, read-intensive, read-only, read-latest, and scan-latest ones; see [`workload/README.md`](../workload/README.md)) for each key distribution of datasets, for both popular keys scattered as YCSB (`hot_keys=scattered`) and clustered in adjacent leaf nodes (`hot_keys=clustered`), and for indexes built by both bulkloading and inserts (`use_bulkload`).
+    - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline` for each key distribution of datasets and both scattered and clustered popular keys, and for indexes built by both bulkloading and inserts.
     - [`construct.yaml`](construct.yaml): construct workloads, which insert all the keys into an empty index in sorted or random order, for each key distribution of datasets.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
