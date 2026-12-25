@@ -146,7 +146,7 @@ wheels = [
 [[package]]
 name = "cpp-benchmark-measure"
 version = "0.5.0"
-source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=af1abb2037463d6f620d676d4354b0c352d322b5#af1abb2037463d6f620d676d4354b0c352d322b5" }
+source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=898ff4fe2c73cabb25ca00f50b641f658fbc72f8#898ff4fe2c73cabb25ca00f50b641f658fbc72f8" }
 dependencies = [
     { name = "backports-zstd", marker = "python_full_version < '3.14'" },
     { name = "pyyaml" },
@@ -155,7 +155,7 @@ dependencies = [
 [[package]]
 name = "cpp-benchmark-plot"
 version = "0.6.0"
-source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=af1abb2037463d6f620d676d4354b0c352d322b5#af1abb2037463d6f620d676d4354b0c352d322b5" }
+source = { git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=898ff4fe2c73cabb25ca00f50b641f658fbc72f8#898ff4fe2c73cabb25ca00f50b641f658fbc72f8" }
 dependencies = [
     { name = "backports-zstd", marker = "python_full_version < '3.14'" },
     { name = "fonttools" },
@@ -254,8 +254,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cpp-benchmark-measure", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=af1abb2037463d6f620d676d4354b0c352d322b5" },
-    { name = "cpp-benchmark-plot", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=af1abb2037463d6f620d676d4354b0c352d322b5" },
+    { name = "cpp-benchmark-measure", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fmeasure&rev=898ff4fe2c73cabb25ca00f50b641f658fbc72f8" },
+    { name = "cpp-benchmark-plot", git = "https://github.com/dbgroup-nagoya-u/cpp-benchmark.git?subdirectory=tools%2Fplot&rev=898ff4fe2c73cabb25ca00f50b641f658fbc72f8" },
     { name = "pyyaml" },
 ]
 
