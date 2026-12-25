@@ -104,6 +104,7 @@ params:
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
 - [`write_intensive.yaml`](write_intensive.yaml) to [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records by permuting record IDs with the same effect, and `has_locality: true` makes them adjacent (`hot_keys` of the config files).
+- [`construct.yaml`](construct.yaml): construct workloads of [`construct.yaml`](../construct.yaml), where `index_size` is the number of keys to be inserted (`dataset.num`).
 
 ## Datasets
 
