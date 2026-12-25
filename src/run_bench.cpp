@@ -128,6 +128,7 @@ AddOperationEngine(  //
       .page_size = absl::GetFlag(FLAGS_page_size),
       .init_thread_num = glob_init_thread_num,
       .use_bulkload = absl::GetFlag(FLAGS_use_bulkload),
+      .seed = glob_seed,
       .mem_usage = absl::GetFlag(FLAGS_mem_usage),
   };
   if (RunCompetitors(op_engine, config)) {

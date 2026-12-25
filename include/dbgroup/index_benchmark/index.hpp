@@ -33,6 +33,7 @@
 #include <dbgroup/benchmark/utility.hpp>
 #include <dbgroup/index/concepts.hpp>
 #include <dbgroup/index/utility.hpp>
+#include <dbgroup/random/permutation.hpp>
 #include <dbgroup/thread/affinity.hpp>
 
 // local sources
@@ -330,9 +331,14 @@ class Index
   /**
    * @brief Construct the target index with the initial data of a workload.
    *
+   * If bulkloading is not used, records are inserted in a random order, because
+   * inserts in ascending order of keys result in different structures of
+   * indexes. Workloads can keep the order (see `kKeepsInitOrder`).
+   *
    * @param op_engine An operation engine that provides initial data.
    * @param thread_num The number of threads for initialization.
    * @param use_bulkload A flag for using bulkloading if possible.
+   * @param seed A random seed for the order of inserts.
    * @param policy A policy to pin threads inserting initial data (bulkloading
    * threads are managed by the target itself).
    * @throw std::runtime_error if the target cannot insert initial data.
@@ -344,6 +350,7 @@ class Index
       const OPEngine& op_engine,
       const size_t thread_num,
       const bool use_bulkload,
+      const size_t seed,
       const thread::AffinityPolicy policy)
   {
     const auto& entries = op_engine.CreateInitData(thread_num);
@@ -360,8 +367,10 @@ class Index
       // check here to report the reason instead of an unsupported operation
       throw std::runtime_error{"The target index cannot insert initial data."};
     }
-    const auto gen = [&entries](const size_t i) {
-      const auto& [key, payload, key_len] = entries[i];
+    // invert the seed to make the order independent of permutations in workloads
+    const random::Permutation<size_t> perm{0, entries.size() - 1, ~seed};
+    const auto gen = [&entries, &perm](const size_t i) {
+      const auto& [key, payload, key_len] = entries[OPEngine::kKeepsInitOrder ? i : perm(i)];
       return std::pair{kInsertRelevant, Operation{key, key_len, payload, 0}};
     };
     const auto cnt = benchmark::ExecuteInParallel(*this, entries.size(), thread_num, gen, policy);

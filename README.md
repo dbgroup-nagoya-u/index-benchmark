@@ -127,7 +127,7 @@ We parse CLI options by [Abseil Flags](https://abseil.io/docs/cpp/guides/flags),
 
 - `--num_thread` and `--num_init_thread` use half of logical cores by default.
 - `--affinity` pins both worker threads and threads inserting initial data (threads of bulkloading are managed by each index).
-- `--use_bulkload` builds initial indexes by bulkloading if competitors support it (default: `true`); `--nouse_bulkload` inserts initial records one by one instead.
+- `--use_bulkload` builds initial indexes by bulkloading if competitors support it (default: `true`); `--nouse_bulkload` inserts initial records one by one in a random order instead (timestamp workloads assign a contiguous range of records to each thread, which inserts them in ascending order of keys).
 - `--timeout` and `--timeline_interval` require units (e.g., `600s`, `10m`, or `1h`); `--timeout` is one hour by default.
 - `--memory_timeline` outputs memory usage for each interval of `--timeline_interval`, which excludes memory used before constructing indexes (e.g., datasets). It disables transparent huge pages of the process, because the RSS grows in units of huge pages and hides memory allocated during measurement, and thus performance may differ from runs without it.
 

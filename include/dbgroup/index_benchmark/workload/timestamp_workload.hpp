@@ -81,6 +81,13 @@ class TimestampWorkload
   };
 
   /*##########################################################################*
+   * Public constants
+   *##########################################################################*/
+
+  /// @brief A flag for inserting initial entries in order of their timestamps.
+  static constexpr bool kKeepsInitOrder = true;
+
+  /*##########################################################################*
    * Public constructors and assignment operators
    *##########################################################################*/
 

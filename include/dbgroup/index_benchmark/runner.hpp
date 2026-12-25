@@ -60,6 +60,9 @@ struct RunConfig {
   /// @brief A flag for using bulkloading for initialization if possible.
   bool use_bulkload{true};
 
+  /// @brief A random seed for the order of initial inserts without bulkloading.
+  size_t seed{};
+
   /// @brief A flag for outputting memory usage.
   bool mem_usage{false};
 };

@@ -63,6 +63,17 @@ class OperationEngine
   /// @brief A class of operation arguments (key, length, payload, scan size).
   using Operation = std::tuple<Key, size_t, Payload, size_t>;
 
+  /*##########################################################################*
+   * Public constants
+   *##########################################################################*/
+
+  /// @brief A flag for inserting initial entries in ascending order of keys.
+  static constexpr bool kKeepsInitOrder = requires { requires Workload::kKeepsInitOrder; };
+
+  /*##########################################################################*
+   * Public classes
+   *##########################################################################*/
+
   /**
    * @brief A class for iterating an operation queue.
    *
