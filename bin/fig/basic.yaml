@@ -1,7 +1,7 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
 # in ../README.md (paths are relative to this file). `$cpus` selects results with as many threads as
-# CPUs available in measurement. Figures are output separately for scattered and clustered popular
-# keys and for each key distribution of datasets.
+# CPUs available in measurement. Figures are output separately for indexes built by bulkloading or
+# inserts, for scattered and clustered popular keys, and for each key distribution of datasets.
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
@@ -11,7 +11,7 @@ svg: # options only for SVG figures (default), which are output as PDF by `--for
   abbreviate: true # by abbreviations in labels.yaml
 
 figures:
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/{workload}/throughput
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/{workload}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -19,10 +19,11 @@ figures:
     where:
       num_thread<=: $cpus
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/{workload}/latency_box
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/{workload}/latency_box
     kind: box
     y: latency
     yunit: us
@@ -31,10 +32,11 @@ figures:
       num_thread: $cpus
       op!=: Total
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/write_intensive/latency_{op}
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/write_intensive/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -42,10 +44,11 @@ figures:
       workload: write_intensive
       num_thread: $cpus
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/read_intensive/latency_{op}
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_intensive/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -53,10 +56,11 @@ figures:
       workload: read_intensive
       num_thread: $cpus
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/read_only/latency_{op}
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_only/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -64,10 +68,11 @@ figures:
       workload: read_only
       num_thread: $cpus
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read]
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/read_latest/latency_{op}
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_latest/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -75,10 +80,11 @@ figures:
       workload: read_latest
       num_thread: $cpus
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Insert]
-  - output: ../out/fig/basic/{hot_keys}/{dataset}/scan_latest/latency_{op}
+  - output: ../out/fig/basic/bulkload_{use_bulkload}/{hot_keys}/{dataset}/scan_latest/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -86,6 +92,7 @@ figures:
       workload: scan_latest
       num_thread: $cpus
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Scan, Insert]
@@ -93,6 +100,7 @@ figures:
     y: throughput
     x: num_thread
     where:
+      use_bulkload: true
       workload: write_intensive
       dataset: unif
       hot_keys: scattered
@@ -102,6 +110,7 @@ figures:
     y: latency
     x: op
     where:
+      use_bulkload: true
       workload: write_intensive
       dataset: unif
       hot_keys: scattered

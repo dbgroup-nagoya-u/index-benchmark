@@ -1,7 +1,8 @@
 # Typical figures of results by ../timeline.yaml, which are output to ../out/raw/timeline.csv by the
 # steps in ../README.md (paths are relative to this file). `trim_tail` removes intervals after the
 # first worker finished, where the remaining workers run with lower contention. Figures are output
-# separately for scattered and clustered popular keys and for each key distribution of datasets.
+# separately for indexes built by bulkloading or inserts, for scattered and clustered popular keys,
+# and for each key distribution of datasets.
 
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
@@ -17,55 +18,61 @@ figures:
   #-----------------------------------------------------------------------------
   # throughput over time
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/{workload}/throughput
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/{workload}/throughput
     y: throughput
     x: time
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/write_intensive/throughput_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/write_intensive/throughput_{op}
     y: throughput:{op}
     x: time
     where:
       workload: write_intensive
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/read_intensive/throughput_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_intensive/throughput_{op}
     y: throughput:{op}
     x: time
     where:
       workload: read_intensive
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/read_only/throughput_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_only/throughput_{op}
     y: throughput:{op}
     x: time
     where:
       workload: read_only
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/read_latest/throughput_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_latest/throughput_{op}
     y: throughput:{op}
     x: time
     where:
       workload: read_latest
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Insert]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/scan_latest/throughput_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/scan_latest/throughput_{op}
     y: throughput:{op}
     x: time
     where:
       workload: scan_latest
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Scan, Insert]
@@ -73,7 +80,7 @@ figures:
   #-----------------------------------------------------------------------------
   # latency over time
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/write_intensive/latency_p99_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/write_intensive/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -81,10 +88,11 @@ figures:
     where:
       workload: write_intensive
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/read_intensive/latency_p99_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_intensive/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -92,10 +100,11 @@ figures:
     where:
       workload: read_intensive
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/read_only/latency_p99_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_only/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -103,10 +112,11 @@ figures:
     where:
       workload: read_only
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/read_latest/latency_p99_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/read_latest/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -114,10 +124,11 @@ figures:
     where:
       workload: read_latest
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Insert]
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/scan_latest/latency_p99_{op}
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/scan_latest/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -125,6 +136,7 @@ figures:
     where:
       workload: scan_latest
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Scan, Insert]
@@ -132,10 +144,11 @@ figures:
   #-----------------------------------------------------------------------------
   # memory usage over time (indexes without datasets)
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/timeline/{hot_keys}/{dataset}/{workload}/memory
+  - output: ../out/fig/timeline/bulkload_{use_bulkload}/{hot_keys}/{dataset}/{workload}/memory
     y: rss
     x: time
     foreach:
+      use_bulkload: [true, false]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
@@ -147,6 +160,7 @@ figures:
     y: throughput
     x: time
     where:
+      use_bulkload: true
       workload: write_intensive
       hot_keys: clustered
       dataset: unif
