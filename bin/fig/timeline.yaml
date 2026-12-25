@@ -1,8 +1,7 @@
 # Typical figures of results by ../timeline.yaml, which are output to ../out/raw/timeline.csv by the
 # steps in ../README.md (paths are relative to this file). `trim_tail` removes intervals after the
-# first worker finished, where the remaining workers run with lower contention. The read-only
-# workload is excluded because it does not acquire locks. Figures are output separately for
-# scattered and clustered popular keys.
+# first worker finished, where the remaining workers run with lower contention. Figures are
+# output separately for scattered and clustered popular keys.
 
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
@@ -23,30 +22,14 @@ figures:
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_latest, scan_latest]
+      workload: [write_intensive]
   - output: ../out/fig/timeline/{hot_keys}/{workload}/throughput_{op}
     y: throughput:{op}
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive]
+      workload: [write_intensive]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/read_latest/throughput_{op}
-    y: throughput:{op}
-    x: time
-    where:
-      workload: read_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Read, Insert]
-  - output: ../out/fig/timeline/{hot_keys}/scan_latest/throughput_{op}
-    y: throughput:{op}
-    x: time
-    where:
-      workload: scan_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
   # latency over time
@@ -58,28 +41,8 @@ figures:
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive]
+      workload: [write_intensive]
       op: [Read, Update]
-  - output: ../out/fig/timeline/{hot_keys}/read_latest/latency_p99_{op}
-    y: latency:{op}:0.99
-    yunit: us
-    logy: true
-    x: time
-    where:
-      workload: read_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Read, Insert]
-  - output: ../out/fig/timeline/{hot_keys}/scan_latest/latency_p99_{op}
-    y: latency:{op}:0.99
-    yunit: us
-    logy: true
-    x: time
-    where:
-      workload: scan_latest
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Scan, Insert]
 
   #-----------------------------------------------------------------------------
   # memory usage over time (indexes without datasets)
@@ -89,7 +52,7 @@ figures:
     x: time
     foreach:
       hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_latest, scan_latest]
+      workload: [write_intensive]
 
   #-----------------------------------------------------------------------------
   # a legend shared among the figures

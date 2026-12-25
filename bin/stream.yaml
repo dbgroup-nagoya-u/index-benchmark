@@ -13,10 +13,10 @@ competitors:
   - b_tree_insdel_omcs
 
 # CLI options of run_bench (a list is swept; omitted if null)
-num_thread: { divide_cpus: 8, min: 2 } # writes and scans are assigned to threads
+num_thread: { divide_cpus: 8, min: 2 } # each thread both writes and scans
 affinity: scatter
 page_size: 1024
-use_bulkload: true # build initial indexes by bulkloading if possible
+use_bulkload: false # build initial indexes by bulkloading if possible
 timeout: 1m
 
 # workload parameters overriding the template, which are output as CSV columns
@@ -27,7 +27,7 @@ params:
   write_ratio: # the rest are scans of the latest records
     path: operations.ratios.write
     complement: operations.ratios.scan_begin
-    values: [0.5] # lock protocols differ only with enough writes
+    values: [0.05]
   reversed: # descending timestamps, which `scan_begin` requires to read the latest records
     path: reversed
     values: [true]

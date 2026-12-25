@@ -8,12 +8,12 @@ operations:
   per_thread: false
   key_distribution: latest
   skew_parameter: 1.0
-  duration: 10  # duration
+  duration: 10 # duration
 
 dataset:
   <<: !include dataset/uniform.yaml
-  num: 2e8  # keys for initial records and inserts
-  has_locality: false  # hot_keys
+  num: 2e8 # keys for initial records and inserts
+  has_locality: false # hot_keys
 
 initialization:
-  num: 1e8  # index_size
+  num: 1e8 # index_size
