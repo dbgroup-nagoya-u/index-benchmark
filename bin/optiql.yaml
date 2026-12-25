@@ -1,0 +1,33 @@
+# Measure the write-intensive workload in the same settings as basic.yaml, but only for scattered
+# popular keys, to compare the lock protocols of OptiQL without SIX locks (see README.md). Paths are
+# relative to this file.
+
+repeat: 5
+
+# competitors: X-NoMask, X-InsDel, and X-SMO with OptiQL (see fig/labels_optiql.yaml for their
+# display names)
+competitors:
+  - b_tree_no_mask_optiql
+  - b_tree_insdel_optiql
+  - b_tree_smo_optiql
+
+affinity: scatter
+page_size: 1024
+use_bulkload: false # build initial indexes by bulkloading if possible
+timeout: 1m
+
+num_thread: { divide_cpus: 8 }
+
+params:
+  workload:
+    template:
+      write_intensive: template/write_intensive.yaml
+  hot_keys:
+    values:
+      scattered: { dataset.has_locality: false } # as YCSB and the templates
+  index_size:
+    path: initialization.num
+    values: [1e8]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase

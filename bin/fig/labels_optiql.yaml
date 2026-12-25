@@ -1,0 +1,18 @@
+# Display names of competitors in optiql.yaml, which omit the lock class because all of them use
+# OptiQL. The other settings follow labels.yaml, so that colors are the same as the other figures.
+
+series:
+  b_tree_optiql:
+    b_tree_no_mask_optiql: X-NoMask
+    b_tree_insdel_optiql: X-InsDel
+    b_tree_smo_optiql: X-SMO
+  b_tree_omcs: # not drawn, but has the first style as in labels.yaml
+    b_tree_six_omcs: SIX (OMCS)
+
+abbreviations:
+  number of: "#"
+  throughput: tput.
+  latency: lat.
+
+styles:
+  first: b_tree_six_omcs
