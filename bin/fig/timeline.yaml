@@ -1,8 +1,8 @@
 # Typical figures of results by ../timeline.yaml, which are output to ../out/raw/timeline.csv by the
 # steps in ../README.md (paths are relative to this file). `trim_tail` removes intervals after the
 # first worker finished, where the remaining workers run with lower contention. Figures are output
-# separately for indexes built by bulkloading or inserts, for scattered and clustered popular keys,
-# and for each key distribution of datasets.
+# separately for indexes built by inserts or bulkloading (only learned indexes), for scattered and
+# clustered popular keys, and for each key distribution of datasets.
 
 csv: ../out/raw/timeline.csv
 labels: labels.yaml
@@ -22,7 +22,7 @@ figures:
     y: throughput
     x: time
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
@@ -32,7 +32,7 @@ figures:
     where:
       workload: write_intensive
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
@@ -42,7 +42,7 @@ figures:
     where:
       workload: read_intensive
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
@@ -52,7 +52,7 @@ figures:
     where:
       workload: read_only
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read]
@@ -62,7 +62,7 @@ figures:
     where:
       workload: read_latest
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Insert]
@@ -72,7 +72,7 @@ figures:
     where:
       workload: scan_latest
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Scan, Insert]
@@ -88,7 +88,7 @@ figures:
     where:
       workload: write_intensive
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
@@ -100,7 +100,7 @@ figures:
     where:
       workload: read_intensive
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
@@ -112,7 +112,7 @@ figures:
     where:
       workload: read_only
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read]
@@ -124,7 +124,7 @@ figures:
     where:
       workload: read_latest
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Insert]
@@ -136,7 +136,7 @@ figures:
     where:
       workload: scan_latest
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Scan, Insert]
@@ -148,7 +148,7 @@ figures:
     y: rss
     x: time
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
@@ -160,7 +160,7 @@ figures:
     y: throughput
     x: time
     where:
-      use_bulkload: true
+      use_bulkload: false
       workload: write_intensive
       hot_keys: clustered
       dataset: unif

@@ -13,9 +13,12 @@ competitors: [b_tree, art, alex_olc, alex_olc_no_stats, sali]
 num_thread: { max_cpus: true }
 affinity: scatter
 page_size: 1024
-# build initial indexes by bulkloading if possible, or by inserting records in a random order with
-# multiple threads, which results in different structures of learned indexes
-use_bulkload: [true, false]
+# build initial indexes by inserting records in a random order with multiple threads, and also by
+# bulkloading only for learned indexes, because it results in different structures of them
+use_bulkload:
+  values: [false, true]
+  default: false
+  competitors: [alex_olc, alex_olc_no_stats, sali]
 timeout: 1m
 timeline_interval: 100ms # 100 intervals in a phase of 10 seconds
 target_latency: "0.5,0.99,0.9999" # output for each interval

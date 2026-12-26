@@ -1,7 +1,8 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
 # in ../README.md (paths are relative to this file). `$cpus` selects results with as many threads as
-# CPUs available in measurement. Figures are output separately for indexes built by bulkloading or
-# inserts, for scattered and clustered popular keys, and for each key distribution of datasets.
+# CPUs available in measurement. Figures are output separately for indexes built by inserts or
+# bulkloading (only learned indexes), for scattered and clustered popular keys, and for each key
+# distribution of datasets.
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
@@ -19,7 +20,7 @@ figures:
     where:
       num_thread<=: $cpus
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
@@ -32,7 +33,7 @@ figures:
       num_thread: $cpus
       op!=: Total
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       workload: [write_intensive, read_intensive, read_only, read_latest, scan_latest]
@@ -44,7 +45,7 @@ figures:
       workload: write_intensive
       num_thread: $cpus
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
@@ -56,7 +57,7 @@ figures:
       workload: read_intensive
       num_thread: $cpus
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Update]
@@ -68,7 +69,7 @@ figures:
       workload: read_only
       num_thread: $cpus
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read]
@@ -80,7 +81,7 @@ figures:
       workload: read_latest
       num_thread: $cpus
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Read, Insert]
@@ -92,7 +93,7 @@ figures:
       workload: scan_latest
       num_thread: $cpus
     foreach:
-      use_bulkload: [true, false]
+      use_bulkload: [false, true]
       hot_keys: [scattered, clustered]
       dataset: [unif, norm, lnorm]
       op: [Scan, Insert]
@@ -100,7 +101,7 @@ figures:
     y: throughput
     x: num_thread
     where:
-      use_bulkload: true
+      use_bulkload: false
       workload: write_intensive
       dataset: unif
       hot_keys: scattered
@@ -110,7 +111,7 @@ figures:
     y: latency
     x: op
     where:
-      use_bulkload: true
+      use_bulkload: false
       workload: write_intensive
       dataset: unif
       hot_keys: scattered

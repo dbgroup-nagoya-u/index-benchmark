@@ -11,9 +11,12 @@ competitors: [b_tree, art, alex_olc, alex_olc_no_stats, sali]
 num_thread: { divide_cpus: 8 }
 affinity: scatter
 page_size: 1024
-# build initial indexes by bulkloading if possible, or by inserting records in a random order with
-# multiple threads, which results in different structures of learned indexes
-use_bulkload: [true, false]
+# build initial indexes by inserting records in a random order with multiple threads, and also by
+# bulkloading only for learned indexes, because it results in different structures of them
+use_bulkload:
+  values: [false, true]
+  default: false
+  competitors: [alex_olc, alex_olc_no_stats, sali]
 timeout: 1m
 
 # workload parameters overriding the templates, which are output as CSV columns
