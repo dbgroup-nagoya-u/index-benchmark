@@ -1,0 +1,18 @@
+# Display names of competitors for comparing methods of searching interior nodes
+# (interior_search.yaml), whose order fixes their styles among figures. Each implementation is a
+# group, whose members share a color, and its default version is the last one to be emphasized.
+
+series:
+  masstree_variants:
+    masstree_simd_omcs: Masstree (SIMD)
+    masstree_six_omcs: Masstree
+  yakushima_variants:
+    yakushima: yakushima
+    yakushima_slice: yakushima (slice)
+
+# Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
+# in config files of figures) and PDF ones use only for labels longer than the axes.
+abbreviations:
+  number of: "#"
+  throughput: tput.
+  latency: lat.

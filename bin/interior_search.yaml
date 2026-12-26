@@ -1,0 +1,32 @@
+# Measure the read-only workload over the number of threads for comparing methods of searching
+# interior nodes, where popular keys are scattered over all the keys (see README.md). Each of
+# Masstree and yakushima is measured with and without its modification. Paths are relative to this
+# file.
+
+template: template/read_only.yaml
+repeat: 5
+
+# competitors: Masstrees with SIX locks and OMCS without/with AVX-512 instructions, and yakushima
+# without/with splitting border nodes by key slices (see fig/labels_interior_search.yaml for their
+# display names). `masstree_simd_omcs` is available only on machines with AVX-512 instructions.
+competitors:
+  - masstree_six_omcs
+  - masstree_simd_omcs
+  - yakushima
+  - yakushima_slice
+
+# CLI options of run_bench (a list is swept; omitted if null)
+num_thread: { divide_cpus: 8 }
+affinity: scatter
+page_size: 1024
+use_bulkload: false # yakushima does not have bulkload APIs
+timeout: 1m
+
+# workload parameters overriding the template, which are output as CSV columns
+params:
+  index_size:
+    path: initialization.num
+    values: [1e8]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase

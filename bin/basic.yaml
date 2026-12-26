@@ -4,16 +4,14 @@
 
 repeat: 5
 
-# competitors: Masstrees with SIX locks and X locks without masks with OMCS and Opt. (see
-# fig/masstree.yaml and fig/labels.yaml for their display names) and others as baselines
+# competitors: Masstrees with SIX locks with OMCS and Opt. and others as baselines (see
+# fig/labels.yaml for their display names), where yakushima is the patched version splitting border
+# nodes by key slices (see ../README.md)
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
-  - masstree_nomask_omcs
-  - masstree_nomask_opt
-  - b_tree
   - masstree_beta
-  - yakushima
+  - yakushima_slice
 
 affinity: scatter
 page_size: 1024

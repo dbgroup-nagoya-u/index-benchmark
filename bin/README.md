@@ -16,10 +16,11 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`basic.yaml`](basic.yaml): four workloads derived from YCSB for Masstrees with SIX locks and X locks without masks (each with `OMCSLock` and `OptimisticLock`), a B<sup>+</sup>-tree, Masstree-&beta;, and Yakushima with both scattered and clustered popular keys (`hot_keys`), where the scan-latest workload is excluded because Masstree does not support scans.
+    - [`basic.yaml`](basic.yaml): four workloads derived from YCSB for Masstrees with SIX locks (with `OMCSLock` and `OptimisticLock`), Masstree-&beta;, and Yakushima splitting border nodes by key slices (`yakushima_slice`) with both scattered and clustered popular keys (`hot_keys`), where the scan-latest workload is excluded because Masstree does not support scans.
     - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols and the comparison of lock classes of Masstrees, which write current timestamps as keys like time-series data (only writes, because Masstree does not support scans).
+    - [`interior_search.yaml`](interior_search.yaml): the read-only workload over the number of threads for comparing methods of searching interior nodes, i.e., Masstree without/with AVX-512 instructions and Yakushima without/with splitting border nodes by key slices.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.
@@ -28,8 +29,10 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
     - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing Masstrees with SIX locks and the others in four workloads derived from YCSB (other than the scan-latest one) by results of `basic.yaml`, including latency with all CPUs and a half of them.
     - [`fig/masstree_ablation.yaml`](fig/masstree_ablation.yaml): figures of the ablation studies of lock protocols of Masstrees with each lock class by results of `stream.yaml`.
+    - [`fig/interior_search.yaml`](fig/interior_search.yaml): figures of results by `interior_search.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 - [`fig/labels_ablation.yaml`](fig/labels_ablation.yaml): display names of Masstrees for `fig/masstree_ablation.yaml`, which are grouped by lock protocols instead of lock classes.
+- [`fig/labels_interior_search.yaml`](fig/labels_interior_search.yaml): display names of competitors for `fig/interior_search.yaml`.
 
 ## Steps
 
@@ -55,12 +58,13 @@ Check the number of runs first, which helps to estimate the total time of measur
 # show the number of runs and generated workloads without running benchmarks
 ./bin/measure.py ./build/release/run_bench bin/zipf.yaml --dry-run
 
-# measure and output results to bin/out/raw/{zipf,basic,timeline,construct,stream}.csv
+# measure and output results to bin/out/raw/{zipf,basic,timeline,construct,stream,interior_search}.csv
 ./bin/measure.py ./build/release/run_bench bin/zipf.yaml
 ./bin/measure.py ./build/release/run_bench bin/basic.yaml
 ./bin/measure.py ./build/release/run_bench bin/timeline.yaml
 ./bin/measure.py ./build/release/run_bench bin/construct.yaml
 ./bin/measure.py ./build/release/run_bench bin/stream.yaml
+./bin/measure.py ./build/release/run_bench bin/interior_search.yaml
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
@@ -82,10 +86,10 @@ Check the number of runs first, which helps to estimate the total time of measur
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), [`fig/masstree.yaml`](fig/masstree.yaml), and [`fig/masstree_ablation.yaml`](fig/masstree_ablation.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_six_omcs` for the numbers of threads of Masstree with SIX locks and OMCS, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), [`fig/masstree.yaml`](fig/masstree.yaml), [`fig/masstree_ablation.yaml`](fig/masstree_ablation.yaml), and [`fig/interior_search.yaml`](fig/interior_search.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_six_omcs` for the numbers of threads of Masstree with SIX locks and OMCS, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
-# output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,construct,masstree}
+# output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,construct,masstree,interior_search}
 # (`--only TEXT` selects those whose output paths contain the text), and tables of their statistics
 # to bin/out/tab/{csv,md} and summaries of the environment of measurement to bin/out/env
 ./bin/plot.py --config bin/fig/zipf.yaml
@@ -94,6 +98,7 @@ Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`
 ./bin/plot.py --config bin/fig/construct.yaml
 ./bin/plot.py --config bin/fig/masstree.yaml
 ./bin/plot.py --config bin/fig/masstree_ablation.yaml
+./bin/plot.py --config bin/fig/interior_search.yaml
 
 # output a figure of throughput over the number of threads
 ./bin/plot.py bin/out/raw/zipf.csv -o throughput \
