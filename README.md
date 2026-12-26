@@ -30,7 +30,7 @@ We use [mimalloc](https://github.com/microsoft/mimalloc) for efficient memory al
 
 #### Preparation for Existing Implementations
 
-Yakushima, ALEX-OLC, and SALI use Threading Building Blocks of [Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit.html), so please [prepare Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/docs/oneapi-toolkit/installation-guide-linux/latest/overview.html) in advance if you want to compare them. If you prefer to install oneTBB separately, you can install the following package instead of `intel-basekit`:
+Yakushima, ALEX-OLC, and SALI use Threading Building Blocks of [Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit.html), so please [prepare Intel oneAPI Toolkit](https://www.intel.com/content/www/us/en/docs/oneapi-toolkit/installation-guide-linux/latest/overview.html) in advance. ALEX-OLC and SALI are built by default, so set `INDEX_BENCH_BUILD_ALEX_OLC` and `INDEX_BENCH_BUILD_SALI` to `OFF` if you do not compare them. If you prefer to install oneTBB separately, you can install the following package instead of `intel-basekit`:
 
 ```bash
 sudo apt install intel-oneapi-tbb-devel
@@ -78,20 +78,25 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
 - `INDEX_BENCH_BUILD_BW_TREE`: build a benchmarker with a Bw-tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_ART`: build a benchmarker with an adaptive radix tree (ART) if `ON` (default: `ON`).
 
+##### Learned Indexes
+
+We also build the following existing learned indexes by default.
+
+- `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `ON`).
+    - It supports only integer keys, and its structural modifications are fixed by `competitors/alex_olc/alex_olc.patch` (e.g., inserting records into an empty index spins forever without the patch).
+    - Its lookups update per-node statistics as in the original ALEX, which limits the scalability of read-heavy workloads with clustered hot keys.
+    - Its wrapper implements forward scans by itself, because `range_scan_by_size` of ALEX-OLC retries forever on data nodes replaced by concurrent writes. Backward scans are not supported.
+    - A variant that does not update the statistics in lookups is also built as `alex_olc_no_stats` to compare them (e.g., `--alex_olc --alex_olc_no_stats`), although its cost model regards data nodes as write-only ones.
+- `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `ON`).
+    - It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.
+    - The patch also adds forward scans, because `range_query_len` of SALI does not use concurrency control. Backward scans are not supported.
+
 ##### Optional Benchmarking Targets
 
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree-&beta; if `ON` (default: `OFF`).
     - The reference implementation of Masstree by the authors of the original paper.
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `OFF`).
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
-- `INDEX_BENCH_BUILD_ALEX_OLC`: build a benchmarker with OLC based ALEX if `ON` (default: `OFF`).
-    - It supports only integer keys, and its structural modifications are fixed by `competitors/alex_olc/alex_olc.patch` (e.g., inserting records into an empty index spins forever without the patch).
-    - Its lookups update per-node statistics as in the original ALEX, which limits the scalability of read-heavy workloads with clustered hot keys.
-    - Its wrapper implements forward scans by itself, because `range_scan_by_size` of ALEX-OLC retries forever on data nodes replaced by concurrent writes. Backward scans are not supported.
-    - A variant that does not update the statistics in lookups is also built as `alex_olc_no_stats` to compare them (e.g., `--alex_olc --alex_olc_no_stats`), although its cost model regards data nodes as write-only ones.
-- `INDEX_BENCH_BUILD_SALI`: build a benchmarker with SALI if `ON` (default: `OFF`).
-    - It supports only integer keys, and its write operations are fixed by `competitors/sali/sali.patch`.
-    - The patch also adds forward scans, because `range_query_len` of SALI does not use concurrency control. Backward scans are not supported.
 
 ##### Adding Benchmarking Targets
 

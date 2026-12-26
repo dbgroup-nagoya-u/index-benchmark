@@ -2,7 +2,7 @@ set(ORGANIZATION "cds_ruc")
 set(COMPETITOR "alex_olc")
 string(TOUPPER ${COMPETITOR} COMPETITOR_FLAG)
 
-index_bench_competitor_option(${COMPETITOR} OFF)
+index_bench_competitor_option(${COMPETITOR} ON)
 
 # NOTE: the original ALEX-OLC does not work without bulkloading enough records
 # (e.g., it spins forever when inserting records into an empty index), and its
