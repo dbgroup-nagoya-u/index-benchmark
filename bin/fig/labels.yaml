@@ -4,7 +4,9 @@
 
 series:
   masstree_beta: Masstree-β
-  yakushima: yakushima
+  yakushima_variants: # only one of them is drawn in a figure
+    yakushima: yakushima
+    yakushima_slice: yakushima (slice)
   masstree_six_opt: Masstree (OptBackoff)
   masstree_six_omcs: Masstree (OMCS)
   # not candidates in comparison

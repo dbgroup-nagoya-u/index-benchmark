@@ -1,8 +1,7 @@
 # Figures comparing Masstrees with SIX locks (with OMCS and Opt.) with the others by results of
 # ../basic.yaml in workloads other than scan_latest, which are output to ../out/raw/basic.csv by the
-# steps in ../README.md (paths are relative to this file). B⁺-trees and Masstrees with X locks
-# without masks are measured but not plotted; see masstree_ablation.yaml for ablation studies of
-# lock protocols.
+# steps in ../README.md (paths are relative to this file). See masstree_ablation.yaml for ablation
+# studies of lock protocols.
 #
 # Latency is plotted with all CPUs (`$cpus`) and with a half of them (`$cpus/2` in `half_cores`,
 # i.e., only physical cores with SMT), because queue locks are unstable with more threads due to
@@ -14,7 +13,7 @@ legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 where: # conditions of all the figures
-  impl: [masstree_beta, yakushima, masstree_six_opt, masstree_six_omcs]
+  impl: [masstree_beta, yakushima_slice, masstree_six_opt, masstree_six_omcs]
 
 figures:
   - output: ../out/fig/masstree/basic/{hot_keys}/{workload}/throughput

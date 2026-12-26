@@ -5,16 +5,12 @@
 
 repeat: 5
 
-# competitors: Masstrees for each lock protocol with OMCS and Opt. (see fig/labels.yaml for their
-# display names)
+# competitors: the same as basic.yaml (see fig/labels.yaml for their display names)
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
-  - masstree_nomask_omcs
-  - masstree_nomask_opt
-  - b_tree
   - masstree_beta
-  - yakushima
+  - yakushima_slice
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread:
