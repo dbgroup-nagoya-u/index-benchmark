@@ -72,6 +72,7 @@ PROFILE = Profile(
         "num_thread": "Number of threads",
         "page_size": "Page size [bytes]",
         "affinity": "CPU affinity",
+        "max_retry": "Maximum retries before fallback",
         # workload parameters in config files of `measure.py`
         "workload": "Workload",
         "index_size": "Number of keys",

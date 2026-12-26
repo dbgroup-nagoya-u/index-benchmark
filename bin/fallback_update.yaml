@@ -1,0 +1,34 @@
+# Measure effects of falling back from optimistic reads to shared locks in workloads of reads and
+# updates for each page size, which are the same as basic.yaml except for write ratios, page sizes,
+# and repeats, only for clustered popular keys (see README.md). Paths are relative to this file.
+
+template: template/write_intensive.yaml
+repeat: 3
+
+# competitors: the same as fallback_stream.yaml
+competitors:
+  - b_tree_six_omcs
+  - b_tree_six_opt
+
+num_thread: { max_cpus: true }
+max_retry: ["", 0, 1, 16] # an empty string for no fallback
+affinity: scatter
+page_size: { start: 1024, stop: 65536, factor: 4 } # the length of optimistic reads and scans
+use_bulkload: false # build initial indexes by bulkloading if possible
+timeout: 1m
+
+params:
+  write_ratio: # the rest are reads
+    path: operations.ratios.update_relevant
+    complement: operations.ratios.read
+    values: [0.05, 0.5]
+  hot_keys:
+    values:
+      # popular keys are adjacent in leaf nodes
+      clustered: { dataset.has_locality: true }
+  index_size:
+    path: initialization.num
+    values: [1e8]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase

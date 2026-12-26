@@ -19,6 +19,7 @@
 
 // C++ standard libraries
 #include <cstddef>
+#include <optional>
 #include <string>
 
 // local sources (workloads are used by `INDEX_BENCH_FOR_EACH_OP_ENGINE`)
@@ -53,6 +54,10 @@ namespace dbgroup::index_bench
 struct RunConfig {
   /// @brief A page size for competitors that receive one.
   size_t page_size{kDefaultPageSize};
+
+  /// @brief The maximum number of retries of optimistic reads before falling
+  /// back to shared locks for competitors that receive one (no fallback if not set).
+  std::optional<size_t> max_retry{};
 
   /// @brief The number of threads for initialization.
   size_t init_thread_num{1};

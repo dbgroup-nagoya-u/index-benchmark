@@ -93,7 +93,7 @@ RunCompetitor(  //
     ReleaseFreeMemory();
   }
   const auto memory_baseline = benchmark::flags::ReadMemoryBaseline();
-  Index_t index{config.page_size};
+  Index_t index{config.page_size, config.max_retry};
   index.Construct(op_engine, config.init_thread_num, config.use_bulkload, config.seed,
                   benchmark::flags::GetAffinityPolicy());
   if (memory_baseline) {

@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <exception>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -60,6 +61,13 @@ ABSL_FLAG(  //
     page_size,
     ::dbgroup::index_bench::kDefaultPageSize,
     "A page size for competitors that receive one.");
+
+ABSL_FLAG(  //
+    std::optional<size_t>,
+    max_retry,
+    std::nullopt,
+    "The maximum number of retries of optimistic reads before falling back to shared locks, "
+    "which is used only by b_tree_six_omcs and b_tree_six_opt (no fallback if unset).");
 
 ABSL_FLAG(  //
     ::dbgroup::benchmark::flags::ThreadNum,
@@ -126,6 +134,7 @@ AddOperationEngine(  //
 {
   const RunConfig config{
       .page_size = absl::GetFlag(FLAGS_page_size),
+      .max_retry = absl::GetFlag(FLAGS_max_retry),
       .init_thread_num = glob_init_thread_num,
       .use_bulkload = absl::GetFlag(FLAGS_use_bulkload),
       .seed = glob_seed,

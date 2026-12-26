@@ -1,0 +1,36 @@
+# Measure effects of falling back from optimistic reads to shared locks in the timestamp workloads
+# of stream.yaml, which write current timestamps as keys and scan the latest records, for each page
+# size (see README.md). Paths are relative to this file.
+
+template: template/stream.yaml
+repeat: 3
+
+# competitors: B+-trees using SIX locks, which receive --max_retry (see fig/labels.yaml for their
+# display names)
+competitors:
+  - b_tree_six_omcs
+  - b_tree_six_opt
+
+# CLI options of run_bench (a list is swept; omitted if null)
+num_thread: { max_cpus: true } # each thread both writes and scans
+max_retry: ["", 0, 1, 16] # an empty string for no fallback
+affinity: scatter
+page_size: { start: 1024, stop: 65536, factor: 4 } # the length of optimistic reads and scans
+use_bulkload: false # build initial indexes by bulkloading if possible
+timeout: 1m
+
+# workload parameters overriding the template, which are output as CSV columns
+params:
+  index_size:
+    path: initialization.num # records with past timestamps
+    values: [1e8]
+  write_ratio: # the rest are scans of the latest records
+    path: operations.ratios.write
+    complement: operations.ratios.scan_begin
+    values: [0.05, 0.5]
+  reversed: # descending timestamps, which `scan_begin` requires to read the latest records
+    path: reversed
+    values: [true]
+  duration:
+    path: operations.duration
+    values: [10] # seconds of a phase

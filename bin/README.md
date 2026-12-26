@@ -19,6 +19,8 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`optiql.yaml`](optiql.yaml): the same workload as `basic.yaml` for X-NoMask, X-InsDel, and X-SMO with OptiQL, only for scattered popular keys (`hot_keys=scattered`).
     - [`timeline.yaml`](timeline.yaml): the write-intensive workload over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the ablation studies of lock protocols with OMCS, which write current timestamps as keys like time-series data and scan the latest records (write ratios are fixed to 0.05).
+    - [`fallback_stream.yaml`](fallback_stream.yaml): the same workloads as `stream.yaml` for SIX with OMCS and Opt. over the maximum number of retries before reads fall back to shared locks (`--max_retry`) and page sizes from 1 KiB to 64 KiB, with write ratios of 0.05 and 0.5 and as many threads as CPUs.
+    - [`fallback_update.yaml`](fallback_update.yaml): reads and updates in the same settings as `fallback_stream.yaml`, only for clustered popular keys (`hot_keys=clustered`).
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
@@ -44,7 +46,7 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `basic.yaml` to `bin/out/raw/basic.csv`, those of `optiql.yaml` to `bin/out/raw/optiql.csv`, those of `timeline.yaml` to `bin/out/raw/timeline.csv`, and those of `stream.yaml` to `bin/out/raw/stream.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `basic.yaml` to `bin/out/raw/basic.csv`, those of `optiql.yaml` to `bin/out/raw/optiql.csv`, those of `timeline.yaml` to `bin/out/raw/timeline.csv`, those of `stream.yaml` to `bin/out/raw/stream.csv`, and those of `fallback_stream.yaml` and `fallback_update.yaml` to `bin/out/raw/fallback_stream.csv` and `bin/out/raw/fallback_update.csv`.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
@@ -60,6 +62,10 @@ mkdir -p bin/out/raw
   -o bin/out/raw/timeline.csv 2> bin/out/raw/timeline.log
 ./bin/measure.py ./build/release/run_bench bin/stream.yaml \
   -o bin/out/raw/stream.csv 2> bin/out/raw/stream.log
+./bin/measure.py ./build/release/run_bench bin/fallback_stream.yaml \
+  -o bin/out/raw/fallback_stream.csv 2> bin/out/raw/fallback_stream.log
+./bin/measure.py ./build/release/run_bench bin/fallback_update.yaml \
+  -o bin/out/raw/fallback_update.csv 2> bin/out/raw/fallback_update.log
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.

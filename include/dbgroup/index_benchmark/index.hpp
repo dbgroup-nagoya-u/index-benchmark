@@ -81,10 +81,13 @@ class Index
 
   /**
    * @param page_size A page size (ignored if the target does not receive it).
+   * @param max_retry The maximum number of retries of optimistic reads before
+   * falling back to shared locks (ignored if the target does not receive it).
    */
   explicit Index(  //
-      const size_t page_size)
-      : index_{CreateTarget(page_size)}
+      const size_t page_size,
+      const std::optional<size_t> max_retry = std::nullopt)
+      : index_{CreateTarget(page_size, max_retry)}
   {
   }
 
@@ -423,6 +426,10 @@ class Index
   /// @brief A flag for indicating the target has a delete operation.
   static constexpr bool kHasDelete = index::HasDeleteWithBuf<Target, Key, Payload>();
 
+  /// @brief A flag for indicating the target can fall back to shared locks.
+  static constexpr bool kHasMaxRetry = requires(
+      typename Target::Builder& builder, size_t max_retry) { builder.SetMaxRetry(max_retry); };
+
   /*##########################################################################*
    * Internal type aliases
    *##########################################################################*/
@@ -436,14 +443,24 @@ class Index
 
   /**
    * @param page_size A page size (ignored if the target does not receive it).
+   * @param max_retry The maximum number of retries before falling back to
+   * shared locks (ignored if the target does not receive it).
    * @return A target implementation.
    */
   static auto
-  CreateTarget(                                 //
-      [[maybe_unused]] const size_t page_size)  //
+  CreateTarget(  //
+      [[maybe_unused]] const size_t page_size,
+      [[maybe_unused]] const std::optional<size_t> max_retry)  //
       -> std::unique_ptr<Target>
   {
-    if constexpr (kHasPageSize) {
+    if constexpr (kHasPageSize && kHasMaxRetry) {
+      typename Target::Builder builder{};
+      builder.SetPageSize(page_size);
+      if (max_retry) {
+        builder.SetMaxRetry(*max_retry);
+      }
+      return builder.Build();
+    } else if constexpr (kHasPageSize) {
       return std::make_unique<Target>(page_size);
     } else {
       return std::make_unique<Target>();
