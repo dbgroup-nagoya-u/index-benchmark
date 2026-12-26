@@ -78,6 +78,7 @@ The following indexes are compared in benchmarks, and their options are `ON` by 
     - The reference implementation of Masstree by the authors of the original paper.
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `ON`).
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
+    - A patched version is also registered as `yakushima_slice` for evaluation (i.e., `--yakushima_slice`). It splits border nodes between different key slices as the original Masstree does, so that it searches interior nodes only by comparing key slices as integers (see [`split_by_key_slice.patch`](competitors/yakushima/split_by_key_slice.patch)).
 
 ##### Adding Benchmarking Targets
 
