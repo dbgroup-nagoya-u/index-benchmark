@@ -58,7 +58,7 @@ struct RunConfig {
   size_t init_thread_num{1};
 
   /// @brief A flag for using bulkloading for initialization if possible.
-  bool use_bulkload{true};
+  bool use_bulkload{false};
 
   /// @brief A random seed for the order of initial inserts without bulkloading.
   size_t seed{};
