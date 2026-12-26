@@ -1,0 +1,284 @@
+diff --git a/include/border_helper.h b/include/border_helper.h
+index 5f68029..4fe0e0e 100644
+--- a/include/border_helper.h
++++ b/include/border_helper.h
+@@ -73,7 +73,8 @@ static void create_interior_parent_of_border(border_node* const left,
+     /**
+      * process base node members
+      */
+-    ni->set_key(0, right->get_key_slice_at(0), right->get_key_length_at(0));
++    ni->set_key(0, swap_key_slice(right->get_key_slice_at(0)),
++                right->get_key_length_at(0));
+     /**
+      * process interior node members
+      */
+@@ -139,11 +140,45 @@ static void insert_lv(tree_instance* ti, border_node* const border,
+     }
+ }
+ 
++/**
++ * @brief Select the number of keys that remain in a border node after its split.
++ * @details Keys with the same slice must be in the same border node, so that interior
++ * nodes can select children only by key slices. Thus, this selects the boundary of
++ * different key slices nearest to the center.
++ * A layer has at most ten keys with the same slice (i.e., keys of 0 to 8 bytes and a
++ * link to the next layer or a value with a suffix), so a full node always has such a
++ * boundary.
++ * @pre @a border is full and locked by the caller.
++ * @return the rank of the first key to be moved to a new border node.
++ */
++[[nodiscard]] static std::size_t select_split_rank(border_node* const border) {
++    static_assert(key_slice_length > sizeof(key_slice_type) + 2);
++
++    const permutation perm{border->get_permutation().get_body()};
++    auto is_boundary = [&](const std::size_t rank) {
++        return border->get_key_slice_at(perm.get_index_of_rank(rank - 1)) !=
++               border->get_key_slice_at(perm.get_index_of_rank(rank));
++    };
++
++    // If the fan-out is odd, keep more than half to improve the performance.
++    constexpr std::size_t center = key_slice_length / 2 + 1;
++    for (std::size_t diff = 0; diff < center; ++diff) {
++        if (center + diff < key_slice_length && is_boundary(center + diff)) {
++            return center + diff;
++        }
++        if (is_boundary(center - diff)) {
++            return center - diff;
++        }
++    }
++    LOG(ERROR) << log_location_prefix << "unreachable path";
++    return center;
++}
++
+ static void border_split(tree_instance* ti, border_node* const border,
+                          std::string_view key_view, value* new_value,
+                          void** const created_value_ptr,
+                          inserted_node_info* inserted_node_info_ptr,
+-                         [[maybe_unused]] std::size_t rank) {
++                         std::size_t rank) {
+     border->set_version_splitting(true);
+     border_node* new_border = new border_node(); // NOLINT
+     new_border->init_border();
+@@ -168,9 +203,8 @@ static void border_split(tree_instance* ti, border_node* const border,
+     }
+     /**
+      * split
+-     * If the fan-out is odd, keep more than half to improve the performance.
+      */
+-    std::size_t remaining_size = key_slice_length / 2 + 1;
++    const std::size_t remaining_size = select_split_rank(border);
+ 
+     std::size_t index_ctr(0);
+     for (std::size_t i = remaining_size; i < key_slice_length; ++i) {
+@@ -201,28 +235,12 @@ static void border_split(tree_instance* ti, border_node* const border,
+      * key_slice must be initialized to 0.
+      */
+     key_slice_type key_slice{0};
+-    key_length_type key_length{0}; // NOLINT
+-    if (key_view.size() > sizeof(key_slice_type)) {
+-        memcpy(&key_slice, key_view.data(), sizeof(key_slice_type));
+-        key_length = sizeof(key_slice_type) + 1;
+-    } else {
+-        if (!key_view.empty()) {
+-            memcpy(&key_slice, key_view.data(), key_view.size());
+-        }
+-        key_length = static_cast<key_length_type>(key_view.size());
++    if (!key_view.empty()) {
++        memcpy(&key_slice, key_view.data(),
++               std::min(key_view.size(), sizeof(key_slice_type)));
+     }
+-    int ret_memcmp{
+-            memcmp(&key_slice, &new_border->get_key_slice_ref().at(0),
+-                   std::min<key_length_type>({key_length,
+-                                              new_border->get_key_length_at(0),
+-                                              sizeof(key_slice_type)}))};
+-    if (key_length == 0 || // definitely
+-        ret_memcmp < 0 ||  // smaller than front of new border node
+-        (ret_memcmp == 0 && key_length < new_border->get_key_length_at(0)) ||
+-        // same string to the front of new border node and smaller string.
+-        (ret_memcmp == 0 && rank < remaining_size)
+-        // null string can't compare but rank is smaller then that.
+-    ) {
++    if (swap_key_slice(key_slice) <
++        swap_key_slice(new_border->get_key_slice_at(0))) {
+         /**
+          * insert to lower border node.
+          */
+@@ -303,7 +321,7 @@ static void border_split(tree_instance* ti, border_node* const border,
+          */
+         interior_split(
+                 ti, pi, reinterpret_cast<base_node*>(new_border), // NOLINT
+-                std::make_pair(new_border->get_key_slice_at(0),
++                std::make_pair(swap_key_slice(new_border->get_key_slice_at(0)),
+                                new_border->get_key_length_at(0)));
+         return;
+     }
+@@ -312,7 +330,7 @@ static void border_split(tree_instance* ti, border_node* const border,
+      */
+     new_border->set_parent(pi); // guard by parent lock
+     pi->insert(
+-            new_border, std::make_pair(new_border->get_key_slice_at(0),
++            new_border, std::make_pair(swap_key_slice(new_border->get_key_slice_at(0)),
+                                        new_border->get_key_length_at(0)));
+     pi->version_unlock();
+ }
+diff --git a/include/common_helper.h b/include/common_helper.h
+index 13c7bd8..895e87f 100644
+--- a/include/common_helper.h
++++ b/include/common_helper.h
+@@ -62,12 +62,15 @@ retry:
+     /**
+      * The caller checks whether it has been deleted.
+      */
++
++    // interior nodes have swapped key slices
++    const key_slice_type swapped_slice = swap_key_slice(key_slice);
+     while (!v.get_border()) {
+         /**
+          * @a n points to a interior_node object.
+          */
+         base_node* n_child = dynamic_cast<interior_node*>(n)->get_child_of(
+-                key_slice, key_slice_length, v);
++                swapped_slice, v);
+         if (n_child == nullptr) {
+             /**
+              * If the value of vsplit is different, the read location may be
+diff --git a/include/interface_display.h b/include/interface_display.h
+index 484b693..96d1456 100644
+--- a/include/interface_display.h
++++ b/include/interface_display.h
+@@ -117,7 +117,7 @@ static void display_interior(std::stringstream& ss, interior_node* n,
+     ss << "interior node, " << n << "\n";
+     ss << "version_ptr " << n->get_version_ptr() << "\n";
+     for (std::size_t i = 0; i < n->get_n_keys(); ++i) {
+-        key_slice_type ks = n->get_key_slice_at(i);
++        key_slice_type ks = swap_key_slice(n->get_key_slice_at(i));
+         key_length_type kl = n->get_key_length_at(i);
+         std::string key{};
+         if (kl > 0) {
+diff --git a/include/interior_helper.h b/include/interior_helper.h
+index a3cd47a..abdcea2 100644
+--- a/include/interior_helper.h
++++ b/include/interior_helper.h
+@@ -57,6 +57,7 @@ static void create_interior_parent_of_interior(
+  * @details split interior node.
+  * @param[in] interior
+  * @param[in] child_node After split, it inserts this @a child_node.
++ * @param[in] inserting_key a separator key whose slice has been swapped.
+  */
+ static void
+ interior_split(tree_instance* ti, interior_node* const interior,
+@@ -87,23 +88,12 @@ interior_split(tree_instance* ti, interior_node* const interior,
+     /**
+      * It inserts child_node.
+      */
+-
+-    key_slice_type key_slice{inserting_key.first};
+-    key_length_type key_length{inserting_key.second};
+ #ifndef NDEBUG
+-    if (key_length == 0 || pivot_length == 0) {
++    if (inserting_key.second == 0 || pivot_length == 0) {
+         LOG(ERROR) << log_location_prefix;
+     }
+ #endif
+-    std::size_t comp_length{0};
+-    if (key_length > sizeof(key_slice_type) &&
+-        pivot_length > sizeof(key_slice_type)) {
+-        comp_length = 8;
+-    } else {
+-        comp_length = key_length < pivot_length ? key_length : pivot_length;
+-    }
+-    int ret_memcmp = memcmp(&key_slice, &pivot_key, comp_length);
+-    if (ret_memcmp < 0 || (ret_memcmp == 0 && key_length < pivot_length)) {
++    if (inserting_key.first < pivot_key) {
+         child_node->set_parent(interior); // guard by parent lock
+         interior->insert(child_node, inserting_key);
+     } else {
+diff --git a/include/interior_node.h b/include/interior_node.h
+index 44c3d58..693ad5b 100644
+--- a/include/interior_node.h
++++ b/include/interior_node.h
+@@ -112,23 +112,19 @@ public:
+         return loadAcquireN(children.at(index));
+     }
+ 
++    /**
++     * @details Border nodes are split between different key slices, so key slices are
++     * sufficient to select a child, and the lengths of keys are not compared.
++     * @param[in] key_slice a search key whose bytes have been swapped.
++     */
+     base_node* get_child_of(const key_slice_type key_slice,
+-                            const key_length_type key_length,
+                             node_version64_body& v) {
+         base_node* ret_child{};
+         for (;;) {
+             n_keys_body_type n_key = get_n_keys();
+             ret_child = nullptr;
+-            for (auto i = 0; i < n_key; ++i) {
+-                std::size_t comp_length = key_length < get_key_length_at(i)
+-                                                  ? key_length
+-                                                  : get_key_length_at(i);
+-                int ret_memcmp = memcmp(&key_slice, &get_key_slice_ref().at(i),
+-                                        comp_length > sizeof(key_slice_type)
+-                                                ? sizeof(key_slice_type)
+-                                                : comp_length);
+-                if (ret_memcmp < 0 ||
+-                    (ret_memcmp == 0 && key_length < get_key_length_at(i))) {
++            for (std::size_t i = 0; i < n_key; ++i) {
++                if (key_slice < get_key_slice_at(i)) {
+                     /**
+                      * The key_slice must be left direction of the index.
+                      */
+@@ -177,6 +173,7 @@ public:
+      * @pre This interior node is not full.
+      * @details insert @a child and fix @a children.
+      * @param child new inserted child.
++     * @param pivot_key a separator key whose slice has been swapped.
+      */
+     void insert(base_node* const child,
+                 const std::pair<key_slice_type, key_length_type> pivot_key) {
+@@ -187,19 +184,7 @@ public:
+         key_length_type key_length{pivot_key.second};
+         n_keys_body_type n_key = get_n_keys();
+         for (auto i = 0; i < n_key; ++i) {
+-            std::size_t comp_length{0};
+-            if (key_length > sizeof(key_slice_type) &&
+-                get_key_length_at(i) > sizeof(key_slice_type)) {
+-                comp_length = 8;
+-            } else {
+-                comp_length = key_length < get_key_length_at(i)
+-                                      ? key_length
+-                                      : get_key_length_at(i);
+-            }
+-            int ret_memcmp =
+-                    memcmp(&key_slice, &get_key_slice_ref().at(i), comp_length);
+-            if (ret_memcmp < 0 ||
+-                (ret_memcmp == 0 && key_length < get_key_length_at(i))) {
++            if (key_slice < get_key_slice_at(i)) {
+                 if (i == 0) { // insert to child[0] or child[1].
+                     shift_right_base_member(i, 1);
+                     set_key(i, key_slice, key_length);
+diff --git a/include/scheme.h b/include/scheme.h
+index 2fd61e7..8db57b5 100644
+--- a/include/scheme.h
++++ b/include/scheme.h
+@@ -22,6 +22,19 @@ namespace yakushima {
+ using Token = void*;
+ 
+ using key_slice_type = std::uint64_t;
++
++/**
++ * @brief Swap the bytes of a key slice.
++ * @details Border nodes retain the byte order of the original keys in key slices (i.e.,
++ * big endian), while interior nodes have swapped ones to compare them as integers in the
++ * lexicographic order. Unused bytes of key slices are filled with zeros.
++ * @pre This machine is little endian.
++ */
++[[nodiscard]] constexpr key_slice_type
++swap_key_slice(const key_slice_type key_slice) {
++    return __builtin_bswap64(key_slice);
++}
++
+ static constexpr std::size_t key_slice_length = 15;
+ /**
+  * key_length_type is used at permutation.h, border_node.h.
