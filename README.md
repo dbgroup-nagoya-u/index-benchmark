@@ -74,6 +74,7 @@ The following indexes are compared in benchmarks, and their options are `ON` by 
 - `INDEX_BENCH_BUILD_MASSTREE`: build a benchmarker with Masstree if `ON` (default: `ON`).
     - Its repository is private, so fetching it requires SSH access to GitHub. It does not support scan operations, and thus workloads with scans skip it.
     - It is registered for each lock protocol (`six`: SIX locks in the latest version, `smo` and `insdel`: X locks with the SMO and insert/delete masks for evaluation, `nomask`: X locks without masks for evaluation) and lock class (`omcs`: `OMCSLock` and `opt`: `OptimisticLock`) as `masstree_<protocol>_<lock>` (e.g., `--masstree_six_omcs`).
+    - The latest version with AVX-512 instructions for searching interior nodes is also registered as `masstree_simd_<lock>` for evaluation if the build machine supports them. The other versions do not use SIMD instructions, so compare it with `masstree_six_<lock>`.
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree-&beta; if `ON` (default: `ON`).
     - The reference implementation of Masstree by the authors of the original paper.
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `ON`).

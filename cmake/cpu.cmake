@@ -8,6 +8,21 @@
 include(CheckCXXSourceRuns)
 
 #------------------------------------------------------------------------------#
+# AVX-512 Foundation
+#------------------------------------------------------------------------------#
+
+# this check fails to compile on non-x86 machines
+check_cxx_source_runs([=[
+#include <immintrin.h>
+__attribute__((target("avx512f"))) int Compare(const long long val) {
+  return _mm512_cmpeq_epi64_mask(_mm512_set1_epi64(val), _mm512_setzero_si512());
+}
+int main(int argc, char**) {
+  return __builtin_cpu_supports("avx512f") && Compare(argc) == 0 ? 0 : 1;
+}
+]=] INDEX_BENCH_HAS_AVX512F)
+
+#------------------------------------------------------------------------------#
 # RDTSCP with invariant TSC
 #------------------------------------------------------------------------------#
 
