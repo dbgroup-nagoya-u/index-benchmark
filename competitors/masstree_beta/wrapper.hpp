@@ -356,6 +356,8 @@ class MasstreeBetaWrapper
   /**
    * @retval 1st: The used size of this index in bytes.
    * @retval 2nd: The allocated size of this index in bytes.
+   * @note Masstree-beta stores values in separate blocks with their timestamps
+   * and offsets, which are included in the results as fully used.
    */
   auto
   MemoryUsage() const  //
@@ -376,6 +378,7 @@ class MasstreeBetaWrapper
   /**
    * @return The memory usage of each level in each layer, consisting of used
    * bytes, allocated bytes, and the number of nodes.
+   * @note Blocks of values are counted at the levels of their border nodes.
    */
   [[nodiscard]]
   auto
@@ -440,7 +443,9 @@ class MasstreeBetaWrapper
             if (border->is_layer(rec_pos)) {
               used += kPartKeySize;
             } else {
-              used += border->get_key(rec_pos).length();
+              const auto value_size = border->lv_[rec_pos].value()->size();
+              used += border->get_key(rec_pos).length() + value_size;
+              allocated += value_size;
             }
           }
 
