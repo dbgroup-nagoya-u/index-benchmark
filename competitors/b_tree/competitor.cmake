@@ -110,17 +110,17 @@ endfunction()
 
 index_bench_fetch_b_tree(
   VARIANT x_lock_insdel_mask
-  GIT_TAG "29c1051eb0701c1c356187533c8ce6a6f4bd7e3a" # eval/x-lock-insdel-mask
+  GIT_TAG "4d6b0229e5ced5f14df4a44857fe70257258bcf2" # eval/x-lock-insdel-mask
 )
 
 index_bench_fetch_b_tree(
   VARIANT x_lock_smo_mask
-  GIT_TAG "ffd43006ae0c0ab79c539136c58c826918200b92" # eval/x-lock-smo-mask
+  GIT_TAG "13acd6c00c638dcd38d91de69c9b20449d32e83a" # eval/x-lock-smo-mask
 )
 
 index_bench_fetch_b_tree(
   VARIANT x_lock_no_mask
-  GIT_TAG "4320b9a4a7242085e2e1e9855dbcfe3bd6c51c00" # eval/x-lock-no-mask
+  GIT_TAG "0451dc99644d9c4b7cbf11f83968e77a2874d7b5" # eval/x-lock-no-mask
 )
 
 #------------------------------------------------------------------------------#
