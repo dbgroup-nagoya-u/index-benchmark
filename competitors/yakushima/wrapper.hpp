@@ -299,17 +299,19 @@ class YakushimaWrapper
   /**
    * @retval 1st: The used size of this index in bytes.
    * @retval 2nd: The allocated size of this index in bytes.
-   * @note The used size of each node excludes its empty slots of child pointers
-   * or records, and variable-length values and key suffixes are regarded as
-   * fully used.
+   * @note The used size of each node excludes its empty slots (i.e., key slices,
+   * their lengths, and child pointers or records), and variable-length values and
+   * key suffixes are regarded as fully used.
    */
   auto
   MemoryUsage()  //
       -> std::pair<size_t, size_t>
   {
-    constexpr auto kInSlotSize = sizeof(std::uintptr_t);
+    constexpr auto kKeySize =
+        sizeof(yakushima::key_slice_type) + sizeof(yakushima::key_length_type);
+    constexpr auto kInSlotSize = kKeySize + sizeof(std::uintptr_t);
     constexpr auto kInSlotNum = yakushima::interior_node::child_length;
-    constexpr auto kBnSlotSize = sizeof(yakushima::link_or_value);
+    constexpr auto kBnSlotSize = kKeySize + sizeof(yakushima::link_or_value);
     constexpr auto kBnSlotNum = yakushima::key_slice_length;
 
     size_t total_used{};
