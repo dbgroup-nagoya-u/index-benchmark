@@ -1,8 +1,7 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
 # in ../README.md (paths are relative to this file). The scan-latest workload is excluded, because
 # Masstree does not support scans. Figures are output separately for scattered and clustered
-# popular keys. Masstrees of dbgroup are compared with the others only in the latest version with
-# SIX locks (see masstree_ablation.yaml for comparisons among their versions).
+# popular keys. Masstrees of dbgroup are compared with the others for each lock class.
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml

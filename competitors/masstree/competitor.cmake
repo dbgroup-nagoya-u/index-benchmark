@@ -14,11 +14,9 @@ set(
 set(MASSTREE_USE_SIMD_IF_POSSIBLE OFF CACHE BOOL "" FORCE)
 
 # a private repository, which requires SSH access to GitHub
-set(INDEX_BENCH_MASSTREE_REPOSITORY "git@github.com:dbgroup-nagoya-u/masstree.git")
-
 FetchContent_Declare(
   masstree
-  GIT_REPOSITORY "${INDEX_BENCH_MASSTREE_REPOSITORY}"
+  GIT_REPOSITORY "git@github.com:dbgroup-nagoya-u/masstree.git"
   GIT_TAG "develop" # follow the branch until its first release
 )
 FetchContent_MakeAvailable(masstree)
@@ -26,11 +24,10 @@ FetchContent_MakeAvailable(masstree)
 #------------------------------------------------------------------------------#
 # Prepare other versions of Masstree
 #------------------------------------------------------------------------------#
-# Other versions (e.g., for evaluation) are prepared as follows:
+# Versions with different build options are prepared as follows:
 #
 #   index_bench_prepare_masstree(
-#     VARIANT <a suffix of the namespace (e.g., x_lock_smo_mask)>
-#     [GIT_TAG <a commit of the masstree repository (default: the latest version)>]
+#     VARIANT <a suffix of the namespace (e.g., simd)>
 #     [SIMD]
 #   )
 #
@@ -40,30 +37,17 @@ FetchContent_MakeAvailable(masstree)
 # renamed into `::dbgroup::index::masstree_<VARIANT>` (also include paths and
 # guards) to coexist with the latest version, and they are linked as
 # `dbgroup::masstree_<VARIANT>` with a header `masstree_<VARIANT>/wrapper.hpp`
-# for registering them as competitors. They must use the same versions of
-# cpp-utility and memory-manager as the latest one.
+# for registering them as competitors.
 
 function(index_bench_prepare_masstree)
-  cmake_parse_arguments(PARSE_ARGV 0 MT "SIMD" "VARIANT;GIT_TAG" "")
+  cmake_parse_arguments(PARSE_ARGV 0 MT "SIMD" "VARIANT" "")
   if(NOT MT_VARIANT)
     message(FATAL_ERROR "[index_bench_prepare_masstree] VARIANT is required.")
   endif()
   set(MT_NAME "masstree_${MT_VARIANT}")
   string(TOUPPER "${MT_NAME}" MT_GUARD)
 
-  if(MT_GIT_TAG)
-    # only download sources without adding them as a subproject
-    FetchContent_Declare(
-      ${MT_NAME}
-      GIT_REPOSITORY "${INDEX_BENCH_MASSTREE_REPOSITORY}"
-      GIT_TAG "${MT_GIT_TAG}"
-      SOURCE_SUBDIR "_no_cmake_project"
-    )
-    FetchContent_MakeAvailable(${MT_NAME})
-    set(MT_SRC_DIR "${${MT_NAME}_SOURCE_DIR}/include/dbgroup/index/masstree")
-  else()
-    set(MT_SRC_DIR "${masstree_SOURCE_DIR}/include/dbgroup/index/masstree")
-  endif()
+  set(MT_SRC_DIR "${masstree_SOURCE_DIR}/include/dbgroup/index/masstree")
 
   # copy headers with the renamed namespace
   set(MT_INCLUDE_DIR "${INDEX_BENCH_GENERATED_DIR}/${MT_NAME}/include")
@@ -138,21 +122,6 @@ if(INDEX_BENCH_HAS_AVX512F)
     SIMD
   )
 endif()
-
-index_bench_prepare_masstree(
-  VARIANT x_lock_insdel_mask
-  GIT_TAG "104a9531dd6a2160d149abd15573b2ea98f6e5e5" # eval/x-lock-insdel-mask
-)
-
-index_bench_prepare_masstree(
-  VARIANT x_lock_smo_mask
-  GIT_TAG "2e6f860ad8f12f047eedfac56f3ec7b0038d2e65" # eval/x-lock-smo-mask
-)
-
-index_bench_prepare_masstree(
-  VARIANT x_no_mask
-  GIT_TAG "972e481d9b29b750ce1c3ab222adc84466aa5b8c" # eval/x-no-mask
-)
 
 #------------------------------------------------------------------------------#
 # Register this competitor
@@ -230,48 +199,3 @@ if(INDEX_BENCH_HAS_AVX512F)
 else()
   message(STATUS "[masstree] Ignore the SIMD version because AVX-512 is not available.")
 endif()
-
-# X locks with the SMO mask
-index_bench_add_masstree(
-  NAME    masstree_smo_omcs
-  LABEL   "dbgroup::masstree<X+SMOMask, OMCSLock>"
-  LOCK    "::dbgroup::lock::OMCSLock"
-  VARIANT x_lock_smo_mask
-)
-
-index_bench_add_masstree(
-  NAME    masstree_smo_opt
-  LABEL   "dbgroup::masstree<X+SMOMask, OptimisticLock>"
-  LOCK    "::dbgroup::lock::OptimisticLock"
-  VARIANT x_lock_smo_mask
-)
-
-# X locks with the insert/delete mask
-index_bench_add_masstree(
-  NAME    masstree_insdel_omcs
-  LABEL   "dbgroup::masstree<X+InsDelMask, OMCSLock>"
-  LOCK    "::dbgroup::lock::OMCSLock"
-  VARIANT x_lock_insdel_mask
-)
-
-index_bench_add_masstree(
-  NAME    masstree_insdel_opt
-  LABEL   "dbgroup::masstree<X+InsDelMask, OptimisticLock>"
-  LOCK    "::dbgroup::lock::OptimisticLock"
-  VARIANT x_lock_insdel_mask
-)
-
-# X locks without masks
-index_bench_add_masstree(
-  NAME    masstree_nomask_omcs
-  LABEL   "dbgroup::masstree<X, OMCSLock>"
-  LOCK    "::dbgroup::lock::OMCSLock"
-  VARIANT x_no_mask
-)
-
-index_bench_add_masstree(
-  NAME    masstree_nomask_opt
-  LABEL   "dbgroup::masstree<X, OptimisticLock>"
-  LOCK    "::dbgroup::lock::OptimisticLock"
-  VARIANT x_no_mask
-)

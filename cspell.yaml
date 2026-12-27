@@ -58,7 +58,6 @@ words:
   - helpfull
   - helpshort
   - imdb
-  - insdel
   - libglog
   - libgoogle
   - libzstd
@@ -67,7 +66,6 @@ words:
   - masstree
   - Masstrees
   - mimalloc
-  - nomask
   - nouse
   - numactl
   - OMCS

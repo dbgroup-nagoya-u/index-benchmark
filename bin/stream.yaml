@@ -1,22 +1,15 @@
-# Measure timestamp workloads over the number of threads for the ablation studies of lock
-# protocols and the comparison of lock classes (see fig/masstree.yaml and README.md), which write
-# current timestamps as keys like time-series data. Only writes (i.e., inserts of new keys) are
-# measured, because Masstree does not support scans. Paths are relative to this file.
+# Measure timestamp workloads over the number of threads for the comparison of lock classes (see
+# README.md), which write current timestamps as keys like time-series data. Only writes (i.e.,
+# inserts of new keys) are measured, because Masstree does not support scans. Paths are relative to
+# this file.
 
 template: template/stream.yaml
 repeat: 5
 
-# competitors: Masstrees for each lock protocol with OMCS and Opt. (see fig/labels.yaml for their
-# display names)
+# competitors: Masstrees with OMCS and Opt. (see fig/labels.yaml for their display names)
 competitors:
   - masstree_six_omcs
   - masstree_six_opt
-  - masstree_smo_omcs
-  - masstree_smo_opt
-  - masstree_insdel_omcs
-  - masstree_insdel_opt
-  - masstree_nomask_omcs
-  - masstree_nomask_opt
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { divide_cpus: 8 }

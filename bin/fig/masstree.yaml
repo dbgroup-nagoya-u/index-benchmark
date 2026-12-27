@@ -1,7 +1,6 @@
 # Figures comparing Masstrees with SIX locks (with OMCS and Opt.) with the others by results of
 # ../basic.yaml in workloads other than scan_latest, which are output to ../out/raw/basic.csv by the
-# steps in ../README.md (paths are relative to this file). See masstree_ablation.yaml for ablation
-# studies of lock protocols.
+# steps in ../README.md (paths are relative to this file).
 #
 # Latency is plotted with all CPUs (`$cpus`) and with a half of them (`$cpus/2` in `half_cores`,
 # i.e., only physical cores with SMT), because queue locks are unstable with more threads due to
