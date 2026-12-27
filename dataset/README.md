@@ -32,13 +32,14 @@ String keys are loaded from text datasets, which consist of the number of keys i
 
 Note that `cut` and `awk` split lines by delimiters even in quoted fields of CSV, so check that target columns do not include delimiters.
 
-### Wikipedia Titles
+### GeoNames
 
-[All the page titles of English Wikipedia](https://dumps.wikimedia.org/enwiki/latest/) are listed as TSV with a header (`page_namespace` and `page_title`).
+[GeoNames](https://www.geonames.org/) provides [names of places all over the world](https://download.geonames.org/export/dump/) as TSV without a header (`name` is the second column). The names include non-ASCII characters in UTF-8, but this does not matter because strings are sorted and compared in byte order. Use the third column (`asciiname`) if you need only ASCII characters.
 
 ```bash
-zcat enwiki-latest-all-titles.gz | tail -n +2 | cut -f 2 > dataset/enwiki_titles.raw
-./build/release/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
+wget -P dataset/ https://download.geonames.org/export/dump/allCountries.zip
+unzip -p dataset/allCountries.zip | cut -f 2 > dataset/geonames.raw
+./build/release/format_str_dataset dataset/geonames.raw dataset/geonames.txt.zst
 ```
 
 ### IMDb Names
@@ -46,8 +47,19 @@ zcat enwiki-latest-all-titles.gz | tail -n +2 | cut -f 2 > dataset/enwiki_titles
 [IMDb non-commercial datasets](https://developer.imdb.com/non-commercial-datasets/) provide names of people as TSV with a header (`primaryName` is the second column).
 
 ```bash
-zcat name.basics.tsv.gz | tail -n +2 | cut -f 2 > dataset/imdb_names.raw
+wget -P dataset/ https://datasets.imdbws.com/name.basics.tsv.gz
+zcat dataset/name.basics.tsv.gz | tail -n +2 | cut -f 2 > dataset/imdb_names.raw
 ./build/release/format_str_dataset dataset/imdb_names.raw dataset/imdb_names.txt.zst
+```
+
+### Wikipedia Titles
+
+[All the page titles of English Wikipedia](https://dumps.wikimedia.org/enwiki/latest/) are listed as TSV with a header (`page_namespace` and `page_title`).
+
+```bash
+wget -P dataset/ https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-all-titles.gz
+zcat dataset/enwiki-latest-all-titles.gz | tail -n +2 | cut -f 2 > dataset/enwiki_titles.raw
+./build/release/format_str_dataset dataset/enwiki_titles.raw dataset/enwiki_titles.txt.zst
 ```
 
 ### Statistics
