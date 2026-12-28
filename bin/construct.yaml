@@ -8,7 +8,6 @@ repeat: 5
 # competitors: the same as basic.yaml (see fig/labels.yaml for their display names)
 competitors:
   - masstree_six_omcs
-  - masstree_six_opt
   - masstree_beta
   - yakushima_slice
 
@@ -27,9 +26,23 @@ params:
     template:
       construct: template/construct.yaml
       destruct: template/destruct.yaml
-  index_size:
-    path: dataset.num
-    values: [1e8]
+  # the number of keys is 1e8 in uniform, 1.2e7 in imdb, 8.3e6 in geonames, and 4.9e7 in enwiki (all
+  # the keys of each text dataset)
+  dataset:
+    values:
+      uniform: { dataset.num: 1e8 } # uniformly distributed integers (as the templates)
+      imdb:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/imdb_names.txt.zst }
+        dataset.num: null
+      geonames:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/geonames.txt.zst }
+        dataset.num: null
+      enwiki:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/enwiki_titles.txt.zst }
+        dataset.num: null
   order: # the order of keys to be inserted or deleted
     values:
       sorted: { dataset.has_locality: true }

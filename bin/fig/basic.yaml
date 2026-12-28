@@ -1,7 +1,6 @@
 # Typical figures of results by ../basic.yaml, which are output to ../out/raw/basic.csv by the steps
-# in ../README.md (paths are relative to this file). The scan-latest workload is excluded, because
-# Masstree does not support scans. Figures are output separately for scattered and clustered
-# popular keys. Masstrees of dbgroup are compared with the others for each lock class.
+# in ../README.md (paths are relative to this file). Figures are output separately for
+# each dataset.
 
 csv: ../out/raw/basic.csv
 labels: labels.yaml
@@ -9,10 +8,10 @@ legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 where: # conditions of all the figures
-  impl: [masstree_beta, yakushima_slice, masstree_six_omcs, masstree_six_opt]
+  impl: [masstree_beta, yakushima_slice, masstree_six_omcs]
 
 figures:
-  - output: ../out/fig/basic/{hot_keys}/{workload}/throughput
+  - output: ../out/fig/basic/{dataset}/{workload}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -20,9 +19,9 @@ figures:
     where:
       num_thread<=: $cpus
     foreach:
-      hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest]
-  - output: ../out/fig/basic/{hot_keys}/{workload}/latency_box
+      dataset: [uniform, imdb, geonames, enwiki]
+      workload: [write_intensive, read_intensive, read_only]
+  - output: ../out/fig/basic/{dataset}/{workload}/latency_box
     kind: box
     y: latency
     yunit: us
@@ -31,19 +30,19 @@ figures:
       num_thread: $cpus
       op!=: Total
     foreach:
-      hot_keys: [scattered, clustered]
-      workload: [write_intensive, read_intensive, read_only, read_latest]
-  - output: ../out/fig/basic/{hot_keys}/{workload}/latency_{op}
+      dataset: [uniform, imdb, geonames, enwiki]
+      workload: [write_intensive, read_intensive, read_only]
+  - output: ../out/fig/basic/{dataset}/{workload}/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
     where:
       num_thread: $cpus
     foreach:
-      hot_keys: [scattered, clustered]
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [write_intensive, read_intensive]
       op: [Read, Update]
-  - output: ../out/fig/basic/{hot_keys}/read_only/latency_Read
+  - output: ../out/fig/basic/{dataset}/read_only/latency_Read
     y: latency:Read
     yunit: us
     x: percentile
@@ -51,23 +50,13 @@ figures:
       workload: read_only
       num_thread: $cpus
     foreach:
-      hot_keys: [scattered, clustered]
-  - output: ../out/fig/basic/{hot_keys}/read_latest/latency_{op}
-    y: latency:{op}
-    yunit: us
-    x: percentile
-    where:
-      workload: read_latest
-      num_thread: $cpus
-    foreach:
-      hot_keys: [scattered, clustered]
-      op: [Read, Insert]
+      dataset: [uniform, imdb, geonames, enwiki]
   - output: ../out/fig/basic/legend_line
     y: throughput
     x: num_thread
     where:
       workload: write_intensive
-      hot_keys: scattered
+      dataset: uniform
     legend_only: true
   - output: ../out/fig/basic/legend_box
     kind: box
@@ -75,6 +64,6 @@ figures:
     x: op
     where:
       workload: write_intensive
-      hot_keys: scattered
+      dataset: uniform
       num_thread: $cpus
     legend_only: true

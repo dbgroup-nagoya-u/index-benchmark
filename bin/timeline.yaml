@@ -30,18 +30,30 @@ params:
       write_intensive: template/write_intensive.yaml
       read_intensive: template/read_intensive.yaml
       read_only: template/read_only.yaml
-      read_latest: template/read_latest.yaml
-      scan_latest: template/scan_latest.yaml
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
-      # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest and scan_latest are also concentrated on the tail)
-      clustered: { dataset.has_locality: true }
-  index_size:
-    path: initialization.num # keys of datasets are larger in read_latest and scan_latest
-    values: [1e8]
+  # the number of keys is 1e8 in uniform, 1.2e7 in imdb, 8.3e6 in geonames, and 4.9e7 in enwiki (all
+  # the keys of each text dataset)
+  dataset:
+    values:
+      uniform: { initialization.num: 1e8 } # uniformly distributed integers (as the templates)
+      imdb:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/imdb_names.txt.zst }
+        dataset.num: null
+        initialization.num: all
+      geonames:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/geonames.txt.zst }
+        dataset.num: null
+        initialization.num: all
+      enwiki:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/enwiki_titles.txt.zst }
+        dataset.num: null
+        initialization.num: all
   duration:
     path: operations.duration
     values: [10] # seconds of a phase

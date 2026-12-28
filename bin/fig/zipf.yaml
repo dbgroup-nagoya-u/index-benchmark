@@ -12,7 +12,7 @@ figures:
   #-----------------------------------------------------------------------------
   # over the number of threads
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/basic/write{write_ratio}_{query}/throughput
+  - output: ../out/fig/zipf/{dataset}/basic/write{write_ratio}_{query}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -21,9 +21,10 @@ figures:
       skew: 1.0
       num_thread<=: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       query: [read, scan]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/basic/write{write_ratio}_read/throughput_rw
+  - output: ../out/fig/zipf/{dataset}/basic/write{write_ratio}_read/throughput_rw
     x: throughput:Read
     y: throughput:Update
     along: num_thread
@@ -34,8 +35,9 @@ figures:
       skew: 1.0
       num_thread<=: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/basic/write{write_ratio}_scan/throughput_sw
+  - output: ../out/fig/zipf/{dataset}/basic/write{write_ratio}_scan/throughput_sw
     x: throughput:Scan
     y: throughput:Update
     along: num_thread
@@ -46,12 +48,13 @@ figures:
       skew: 1.0
       num_thread<=: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       write_ratio: [0.05, 0.5]
 
   #-----------------------------------------------------------------------------
   # latency for each operation
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/basic/write{write_ratio}_{query}/latency_box
+  - output: ../out/fig/zipf/{dataset}/basic/write{write_ratio}_{query}/latency_box
     kind: box
     y: latency
     yunit: us
@@ -61,9 +64,10 @@ figures:
       skew: 1.0
       op!=: Total
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       query: [read, scan]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/basic/write{write_ratio}_read/latency_{op}
+  - output: ../out/fig/zipf/{dataset}/basic/write{write_ratio}_read/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -72,9 +76,10 @@ figures:
       skew: 1.0
       num_thread: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: ../out/fig/zipf/basic/write{write_ratio}_scan/latency_{op}
+  - output: ../out/fig/zipf/{dataset}/basic/write{write_ratio}_scan/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -83,13 +88,14 @@ figures:
       skew: 1.0
       num_thread: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       write_ratio: [0.05, 0.5]
       op: [Scan, Update]
 
   #-----------------------------------------------------------------------------
   # over skew parameters
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/skew/write{write_ratio}_{query}/throughput
+  - output: ../out/fig/zipf/{dataset}/skew/write{write_ratio}_{query}/throughput
     y: throughput
     logy: true # differences among competitors under high contention
     x: skew
@@ -98,9 +104,10 @@ figures:
     where:
       num_thread: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       query: [read, scan]
       write_ratio: [0.05, 0.5]
-  - output: ../out/fig/zipf/skew/write{write_ratio}_read/latency_p99_{op}
+  - output: ../out/fig/zipf/{dataset}/skew/write{write_ratio}_read/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -111,9 +118,10 @@ figures:
       num_thread: $cpus
       query: read
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       write_ratio: [0.05, 0.5]
       op: [Read, Update]
-  - output: ../out/fig/zipf/skew/write{write_ratio}_scan/latency_p99_{op}
+  - output: ../out/fig/zipf/{dataset}/skew/write{write_ratio}_scan/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true
@@ -124,13 +132,14 @@ figures:
       num_thread: $cpus
       query: scan
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       write_ratio: [0.05, 0.5]
       op: [Scan, Update]
 
   #-----------------------------------------------------------------------------
   # over write ratios
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/zipf/write_ratio/{query}/throughput
+  - output: ../out/fig/zipf/{dataset}/write_ratio/{query}/throughput
     y: throughput
     logy: true # throughput without writes is much higher than the others
     x: write_ratio
@@ -141,8 +150,9 @@ figures:
       skew: 1.0
       write_ratio!=: 0.05
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       query: [read, scan]
-  - output: ../out/fig/zipf/write_ratio/read/throughput_rw
+  - output: ../out/fig/zipf/{dataset}/write_ratio/read/throughput_rw
     x: throughput:Read
     y: throughput:Update
     along: write_ratio
@@ -153,7 +163,9 @@ figures:
       num_thread: $cpus
       skew: 1.0
       write_ratio!=: 0.05
-  - output: ../out/fig/zipf/write_ratio/scan/throughput_sw
+    foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
+  - output: ../out/fig/zipf/{dataset}/write_ratio/scan/throughput_sw
     x: throughput:Scan
     y: throughput:Update
     along: write_ratio
@@ -164,6 +176,8 @@ figures:
       num_thread: $cpus
       skew: 1.0
       write_ratio!=: 0.05
+    foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
 
   #-----------------------------------------------------------------------------
   # legends shared among the figures (lines and boxes)
@@ -172,6 +186,7 @@ figures:
     y: throughput
     x: num_thread
     where:
+      dataset: uniform
       query: read
       write_ratio: 0.05
       skew: 1.0
@@ -181,6 +196,7 @@ figures:
     y: latency
     x: op
     where:
+      dataset: uniform
       query: read
       write_ratio: 0.05
       skew: 1.0

@@ -74,6 +74,7 @@ PROFILE = Profile(
         "affinity": "CPU affinity",
         # workload parameters in config files of `measure.py`
         "workload": "Workload",
+        "dataset": "Dataset",
         "index_size": "Number of keys",
         "write_ratio": "Write ratio",
         "skew": "Skew parameter",

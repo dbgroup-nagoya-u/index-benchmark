@@ -10,20 +10,26 @@ svg: # options only for SVG figures (default), which are output as PDF by `--for
   abbreviate: true # by abbreviations in labels_interior_search.yaml
 
 figures:
-  - output: ../out/fig/interior_search/throughput
+  - output: ../out/fig/interior_search/{dataset}/throughput
     y: throughput
     x: num_thread
     svg:
       xtick_stride: 2
     where:
       num_thread<=: $cpus
-  - output: ../out/fig/interior_search/latency_Read
+    foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
+  - output: ../out/fig/interior_search/{dataset}/latency_Read
     y: latency:Read
     yunit: us
     x: percentile
     where:
       num_thread: $cpus
+    foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
   - output: ../out/fig/interior_search/legend
     y: throughput
     x: num_thread
+    where:
+      dataset: uniform
     legend_only: true

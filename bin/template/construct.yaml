@@ -7,5 +7,5 @@ reversed: false
 
 dataset:
   <<: !include dataset/uniform.yaml
-  num: 1e8  # index_size
+  num: 1e8  # dataset
   has_locality: true  # order

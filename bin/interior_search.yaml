@@ -24,9 +24,26 @@ timeout: 1m
 
 # workload parameters overriding the template, which are output as CSV columns
 params:
-  index_size:
-    path: initialization.num
-    values: [1e8]
+  # the number of keys is 1e8 in uniform, 1.2e7 in imdb, 8.3e6 in geonames, and 4.9e7 in enwiki (all
+  # the keys of each text dataset)
+  dataset:
+    values:
+      uniform: { initialization.num: 1e8 } # uniformly distributed integers (as the templates)
+      imdb:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/imdb_names.txt.zst }
+        dataset.num: null
+        initialization.num: all
+      geonames:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/geonames.txt.zst }
+        dataset.num: null
+        initialization.num: all
+      enwiki:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/enwiki_titles.txt.zst }
+        dataset.num: null
+        initialization.num: all
   duration:
     path: operations.duration
     values: [10] # seconds of a phase

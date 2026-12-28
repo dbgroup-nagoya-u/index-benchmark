@@ -1,15 +1,16 @@
-# Measure basic performance with four workloads derived from YCSB, for both scattered and clustered
-# popular keys (see README.md), where the scan-latest workload is excluded because Masstree does
-# not support scans. Paths are relative to this file.
+# Measure basic performance with three workloads derived from YCSB for integer keys and
+# variable-length strings (`dataset`), where popular keys are scattered over all the keys (see
+# README.md). The read-latest and scan-latest workloads are excluded, because the strings are too
+# few to keep inserting new keys, and Masstree does not support scans. Paths are relative to this
+# file.
 
 repeat: 5
 
-# competitors: Masstrees with SIX locks with OMCS and Opt. and others as baselines (see
-# fig/labels.yaml for their display names), where yakushima is the patched version splitting border
-# nodes by key slices (see ../README.md)
+# competitors: Masstree with SIX locks and OMCS, and others as baselines (see fig/labels.yaml for
+# their display names), where yakushima is the patched version splitting border nodes by key slices
+# (see ../README.md)
 competitors:
   - masstree_six_omcs
-  - masstree_six_opt
   - masstree_beta
   - yakushima_slice
 
@@ -26,17 +27,30 @@ params:
       write_intensive: template/write_intensive.yaml
       read_intensive: template/read_intensive.yaml
       read_only: template/read_only.yaml
-      read_latest: template/read_latest.yaml
   hot_keys:
     values:
       # popular records are scattered over all the keys by permuting record IDs
       scattered: { dataset.has_locality: false } # as YCSB and the templates
-      # popular keys are adjacent in leaf nodes (the latest keys are the largest ones, so inserts
-      # of read_latest are also concentrated on the tail)
-      clustered: { dataset.has_locality: true }
-  index_size:
-    path: initialization.num # keys of datasets are larger in read_latest
-    values: [1e8]
+  # the number of keys is 1e8 in uniform, 1.2e7 in imdb, 8.3e6 in geonames, and 4.9e7 in enwiki (all
+  # the keys of each text dataset)
+  dataset:
+    values:
+      uniform: { initialization.num: 1e8 } # uniformly distributed integers (as the templates)
+      imdb:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/imdb_names.txt.zst }
+        dataset.num: null
+        initialization.num: all
+      geonames:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/geonames.txt.zst }
+        dataset.num: null
+        initialization.num: all
+      enwiki:
+        dataset.type: string
+        dataset.src: { type: text, path: dataset/enwiki_titles.txt.zst }
+        dataset.num: null
+        initialization.num: all
   duration:
     path: operations.duration
     values: [10] # seconds of a phase

@@ -89,12 +89,12 @@ params:
     template:
       write_intensive: template/write_intensive.yaml
       read_only: template/read_only.yaml
-  index_size:  # after workload, overriding fields of each template
-    path: initialization.num
-    values: [1e8]
+  duration:  # after workload, overriding a field of each template
+    path: operations.duration
+    values: [10]
 ```
 
-Parameters declared after it override fields of each template, so the templates of [`basic.yaml`](../basic.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because `read_latest` and `scan_latest` have more keys in their datasets for inserts.
+Parameters declared after it override fields of each template, so the templates of [`basic.yaml`](../basic.yaml) have the same paths of the fields. For example, `dataset` replaces integer keys of the templates with strings, and gives the number of initial records (`initialization.num`) instead of `dataset.num` for integers as the other templates of Zipf workloads with inserts require (e.g., [`read_latest.yaml`](read_latest.yaml)).
 
 ### Varying Parameters One at a Time
 
@@ -124,8 +124,8 @@ params:
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
 - [`zipf.yaml`](zipf.yaml): Zipf workloads of [`zipf.yaml`](../zipf.yaml), whose overridden fields are marked by comments.
-- [`write_intensive.yaml`](write_intensive.yaml), [`read_intensive.yaml`](read_intensive.yaml), [`read_only.yaml`](read_only.yaml), [`read_latest.yaml`](read_latest.yaml), and [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records with the same effect, and `has_locality: true` makes them adjacent (`hot_keys` of the config files).
-- [`construct.yaml`](construct.yaml) and [`destruct.yaml`](destruct.yaml): construct and destruct workloads of [`construct.yaml`](../construct.yaml), where `index_size` is the number of keys to be inserted or deleted (`dataset.num`).
+- [`write_intensive.yaml`](write_intensive.yaml), [`read_intensive.yaml`](read_intensive.yaml), [`read_only.yaml`](read_only.yaml), [`read_latest.yaml`](read_latest.yaml), and [`scan_latest.yaml`](scan_latest.yaml): workloads of [`basic.yaml`](../basic.yaml) and [`timeline.yaml`](../timeline.yaml), whose overridden fields are marked by comments. The config files do not use `read_latest.yaml` and `scan_latest.yaml`. Those without inserts select keys by `zipfian` instead of `scrambled_zipfian`, because `has_locality: false` scatters popular records with the same effect.
+- [`construct.yaml`](construct.yaml) and [`destruct.yaml`](destruct.yaml): construct and destruct workloads of [`construct.yaml`](../construct.yaml), where `dataset` gives keys to be inserted or deleted.
 - [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
 
 ## Datasets
@@ -136,7 +136,7 @@ The templates include [`dataset/uniform.yaml`](dataset/uniform.yaml), which load
 ./build/release/save_dataset --seed 1 bin/template/dataset/uniform_src.yaml dataset/uniform_uint64.b2f
 ```
 
-The dataset has 2e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` and `scan_latest` can insert keys.
+The dataset has 4e8 keys, which are more than initial records of the templates (1e8) so that `read_latest` and `scan_latest` can insert keys.
 
 ## Output CSV Files
 

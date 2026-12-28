@@ -16,4 +16,4 @@ dataset:
   has_locality: false  # hot_keys
 
 initialization:
-  num: 1e8 # index_size
+  num: 1e8 # dataset

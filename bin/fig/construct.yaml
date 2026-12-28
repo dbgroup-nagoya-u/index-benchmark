@@ -8,13 +8,13 @@ legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 where: # conditions of all the figures
-  impl: [masstree_beta, yakushima_slice, masstree_six_opt, masstree_six_omcs]
+  impl: [masstree_beta, yakushima_slice, masstree_six_omcs]
 
 figures:
   #-----------------------------------------------------------------------------
   # over the number of threads
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/construct/{workload}/{order}/throughput
+  - output: ../out/fig/construct/{dataset}/{workload}/{order}/throughput
     y: throughput
     x: num_thread
     svg:
@@ -23,9 +23,10 @@ figures:
       partitioned: false
       num_thread<=: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
       order: [sorted, random]
-  - output: ../out/fig/construct/{workload}/{order}/latency_p99
+  - output: ../out/fig/construct/{dataset}/{workload}/{order}/latency_p99
     y: latency:Total:0.99
     yunit: us
     logy: true
@@ -36,13 +37,14 @@ figures:
       partitioned: false
       num_thread<=: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
       order: [sorted, random]
 
   #-----------------------------------------------------------------------------
   # latency
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/construct/{workload}/{order}/latency_box
+  - output: ../out/fig/construct/{dataset}/{workload}/{order}/latency_box
     kind: box
     y: latency
     yunit: us
@@ -52,9 +54,10 @@ figures:
       num_thread: $cpus
       op!=: Total
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
       order: [sorted, random]
-  - output: ../out/fig/construct/{workload}/{order}/latency
+  - output: ../out/fig/construct/{dataset}/{workload}/{order}/latency
     y: latency:Total
     yunit: us
     x: percentile
@@ -62,9 +65,10 @@ figures:
       partitioned: false
       num_thread: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
       order: [sorted, random]
-  - output: ../out/fig/construct/{workload}/{order}/half_cores/latency_box
+  - output: ../out/fig/construct/{dataset}/{workload}/{order}/half_cores/latency_box
     kind: box
     y: latency
     yunit: us
@@ -74,9 +78,10 @@ figures:
       num_thread: $cpus/2
       op!=: Total
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
       order: [sorted, random]
-  - output: ../out/fig/construct/{workload}/{order}/half_cores/latency
+  - output: ../out/fig/construct/{dataset}/{workload}/{order}/half_cores/latency
     y: latency:Total
     yunit: us
     x: percentile
@@ -84,13 +89,14 @@ figures:
       partitioned: false
       num_thread: $cpus/2
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
       order: [sorted, random]
 
   #-----------------------------------------------------------------------------
   # assignment of keys to threads (interleaved or partitioned)
   #-----------------------------------------------------------------------------
-  - output: ../out/fig/construct/{workload}/sorted/throughput_partitioned
+  - output: ../out/fig/construct/{dataset}/{workload}/sorted/throughput_partitioned
     kind: bar
     y: throughput
     x: partitioned
@@ -98,6 +104,7 @@ figures:
       order: sorted
       num_thread: $cpus
     foreach:
+      dataset: [uniform, imdb, geonames, enwiki]
       workload: [construct, destruct]
 
   #-----------------------------------------------------------------------------
@@ -107,6 +114,7 @@ figures:
     y: throughput
     x: num_thread
     where:
+      dataset: uniform
       workload: construct
       order: sorted
       partitioned: false
@@ -116,6 +124,7 @@ figures:
     y: throughput
     x: partitioned
     where:
+      dataset: uniform
       workload: construct
       order: sorted
       num_thread: $cpus
