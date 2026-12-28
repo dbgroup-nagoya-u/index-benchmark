@@ -49,33 +49,26 @@ The templates load keys from `dataset/uniform_uint64.b2f`, which is saved from s
 
 ### 3. Measure Performance
 
-Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. The following commands output results of `zipf.yaml` to `bin/out/raw/zipf.csv`, those of `basic.yaml` to `bin/out/raw/basic.csv`, those of `timeline.yaml` to `bin/out/raw/timeline.csv`, those of `page_size.yaml` to `bin/out/raw/page_size.csv`, those of `construct.yaml` to `bin/out/raw/construct.csv`, and those of `stream.yaml` to `bin/out/raw/stream.csv`.
+Check the number of runs first, which helps to estimate the total time of measurement, and then measure performance. Results of each config file are output to `bin/out/raw/<name>.csv` by default (e.g., `bin/out/raw/zipf.csv` for `bin/zipf.yaml`), and `-o` gives another path.
 
 ```bash
 # show the number of runs and generated workloads without running benchmarks
 ./bin/measure.py ./build/release/run_bench bin/zipf.yaml --dry-run
 
-# measure and output results to CSV files (with progress in log files)
-mkdir -p bin/out/raw
-./bin/measure.py ./build/release/run_bench bin/zipf.yaml \
-  -o bin/out/raw/zipf.csv 2> bin/out/raw/zipf.log
-./bin/measure.py ./build/release/run_bench bin/basic.yaml \
-  -o bin/out/raw/basic.csv 2> bin/out/raw/basic.log
-./bin/measure.py ./build/release/run_bench bin/timeline.yaml \
-  -o bin/out/raw/timeline.csv 2> bin/out/raw/timeline.log
-./bin/measure.py ./build/release/run_bench bin/page_size.yaml \
-  -o bin/out/raw/page_size.csv 2> bin/out/raw/page_size.log
-./bin/measure.py ./build/release/run_bench bin/construct.yaml \
-  -o bin/out/raw/construct.csv 2> bin/out/raw/construct.log
-./bin/measure.py ./build/release/run_bench bin/stream.yaml \
-  -o bin/out/raw/stream.csv 2> bin/out/raw/stream.log
+# measure and output results to bin/out/raw/{zipf,basic,timeline,page_size,construct,stream}.csv
+./bin/measure.py ./build/release/run_bench bin/zipf.yaml
+./bin/measure.py ./build/release/run_bench bin/basic.yaml
+./bin/measure.py ./build/release/run_bench bin/timeline.yaml
+./bin/measure.py ./build/release/run_bench bin/page_size.yaml
+./bin/measure.py ./build/release/run_bench bin/construct.yaml
+./bin/measure.py ./build/release/run_bench bin/stream.yaml
 ```
 
 - The progress is output to the standard error with the date and time of each run, which also appears in the `datetime` column of results.
 - A log beside each CSV file (e.g., `bin/out/raw/basic.csv.log`) records the completed runs, with which `--resume` continues interrupted measurement, and the environment of measurement (e.g., hardware, frequency scaling, and loads before and after each run). It is compressed with the CSV file into `.csv.log.zst`. Note that it has the host name when publishing it with results.
 - If a run fails, the script reports it and continues the others, and finally exits with an error.
 - Each CSV file is compressed into `.csv.zst` after all the runs are completed (e.g., `bin/out/raw/zipf.csv.zst`) to keep raw data. `plot.py` reads both of them by the path without `.zst`, and `zstdcat` shows the compressed one.
-- An existing CSV file is not overwritten, including the compressed one. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `--vary skew -o bin/out/raw/zipf.csv --append` to measure performance over skew parameters again).
+- An existing CSV file is not overwritten, including the compressed one. `--append` adds results to it if its header matches, and creates it otherwise (e.g., `bin/zipf.yaml --vary skew --append` to measure performance over skew parameters again).
 - Results of `timeline.yaml` are output to a separate CSV file, because they include throughput, latency, and memory usage in each interval (e.g., `ThroughputTimeline` and `MemoryTimeline` rows), which `basic.yaml` does not need.
 - The `cpus` column records the number of CPUs available in measurement, so that figures can select results with as many threads as CPUs by `num_thread=$cpus` regardless of machines.
 - To bind CPUs and memory, run the script with `numactl` (e.g., `numactl -N 0 -m 0 ./bin/measure.py ...`). The benchmark processes inherit its policies, and the number of threads given by `max_cpus` and `divide_cpus` counts only the CPUs available to the script.
