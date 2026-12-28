@@ -1,6 +1,6 @@
-# Figures comparing methods of searching interior nodes by results of ../interior_search.yaml, which
-# are output to ../out/raw/interior_search.csv by the steps in ../README.md (paths are relative to
-# this file). `$cpus` selects results with as many threads as CPUs available in measurement.
+# Figures comparing methods of searching nodes by results of ../interior_search.yaml, which are
+# output to ../out/raw/interior_search.csv by the steps in ../README.md (paths are relative to this
+# file). `$cpus` selects results with as many threads as CPUs available in measurement.
 
 csv: ../out/raw/interior_search.csv
 labels: labels_interior_search.yaml
@@ -10,26 +10,20 @@ svg: # options only for SVG figures (default), which are output as PDF by `--for
   abbreviate: true # by abbreviations in labels_interior_search.yaml
 
 figures:
-  - output: ../out/fig/interior_search/{dataset}/throughput
+  - output: ../out/fig/interior_search/throughput
     y: throughput
     x: num_thread
     svg:
       xtick_stride: 2
     where:
       num_thread<=: $cpus
-    foreach:
-      dataset: [uniform, imdb, geonames, enwiki]
-  - output: ../out/fig/interior_search/{dataset}/latency_Read
+  - output: ../out/fig/interior_search/latency_Read
     y: latency:Read
     yunit: us
     x: percentile
     where:
       num_thread: $cpus
-    foreach:
-      dataset: [uniform, imdb, geonames, enwiki]
   - output: ../out/fig/interior_search/legend
     y: throughput
     x: num_thread
-    where:
-      dataset: uniform
     legend_only: true

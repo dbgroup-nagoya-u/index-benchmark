@@ -13,6 +13,7 @@ series:
   b_tree: B⁺-tree (OMCS)
   bw_tree: Bw-tree
   art: ART
+  masstree_prefetch_omcs: Masstree (OMCS, prefetch)
   skip_list: Skip list
 
 # Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`

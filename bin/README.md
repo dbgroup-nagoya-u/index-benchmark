@@ -20,8 +20,8 @@ This directory has scripts to measure performance over parameters and to plot th
     - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the comparison of lock classes of Masstrees, which write current timestamps as keys like time-series data (only writes, because Masstree does not support scans).
-    - [`interior_search.yaml`](interior_search.yaml): the read-only workload over the number of threads for comparing methods of searching interior nodes, i.e., Masstree without/with AVX-512 instructions and Yakushima without/with splitting border nodes by key slices.
-    - The config files other than `stream.yaml` use uniformly distributed 64-bit unsigned integers and three datasets of variable-length strings (`dataset`: `uniform`, `imdb`, `geonames`, and `enwiki`). Popular keys are always scattered over all the keys.
+    - [`interior_search.yaml`](interior_search.yaml): the read-only workload of integer keys over the number of threads for comparing methods of searching nodes, i.e., Masstree without/with AVX-512 instructions for interior nodes and prefetching (four versions) and Yakushima without/with splitting border nodes by key slices (the latter also with prefetching).
+    - The config files other than `stream.yaml` and `interior_search.yaml` use uniformly distributed 64-bit unsigned integers and three datasets of variable-length strings (`dataset`: `uniform`, `imdb`, `geonames`, and `enwiki`). Popular keys are always scattered over all the keys.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.

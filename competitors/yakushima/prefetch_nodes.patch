@@ -1,0 +1,58 @@
+diff --git a/include/base_node.h b/include/base_node.h
+--- a/include/base_node.h
++++ b/include/base_node.h
+@@ -155,6 +155,22 @@
+         return version_.get_locked();
+     }
+ 
++    /**
++     * @brief Prefetch all the cache lines of this node, whether it is an interior node or
++     * a border node.
++     */
++    void prefetch() const {
++        const auto* page = reinterpret_cast<const char*>(this); // NOLINT
++        for (std::size_t pos = 0; pos < prefetch_size; pos += CACHE_LINE_SIZE) {
++            __builtin_prefetch(page + pos); // NOLINT
++        }
++    }
++
++    /**
++     * @brief The size of both interior and border nodes.
++     */
++    static constexpr std::size_t prefetch_size = 320;
++
+     [[nodiscard]] node_version64_body get_stable_version() const {
+         return version_.get_stable_version();
+     }
+diff --git a/include/common_helper.h b/include/common_helper.h
+--- a/include/common_helper.h
++++ b/include/common_helper.h
+@@ -13,6 +13,9 @@
+ 
+ namespace yakushima {
+ 
++static_assert(sizeof(interior_node) == base_node::prefetch_size);
++static_assert(sizeof(border_node) == base_node::prefetch_size);
++
+ // XXX: find_border should also return permutation to compensate for the lack of
+ // delete information in vinsert_delete/inserting_deleting in node version
+ 
+@@ -43,6 +46,7 @@
+     }
+ 
+     base_node* n = root;
++    n->prefetch();
+     node_version64_body v = n->get_stable_version();
+     if (!v.get_root()) {
+         special_status = status::WARN_RETRY_FROM_ROOT_OF_ALL;
+diff --git a/include/interior_node.h b/include/interior_node.h
+--- a/include/interior_node.h
++++ b/include/interior_node.h
+@@ -144,6 +144,7 @@
+             }
+ 
+             // get child's status before rechecking version
++            ret_child->prefetch();
+             node_version64_body child_v = ret_child->get_stable_version();
+             node_version64_body check_v = get_stable_version();
+             if (v == check_v && !child_v.get_deleted()) {

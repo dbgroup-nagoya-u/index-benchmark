@@ -132,6 +132,12 @@ index_bench_patch_yakushima(
   PATCHES "split_by_key_slice.patch"
 )
 
+# also prefetch nodes before searching them
+index_bench_patch_yakushima(
+  VARIANT slice_prefetch
+  PATCHES "split_by_key_slice.patch" "prefetch_nodes.patch"
+)
+
 #------------------------------------------------------------------------------#
 # Register this competitor
 #------------------------------------------------------------------------------#
@@ -150,4 +156,12 @@ index_bench_add_competitor(
   HEADER  "yakushima_slice/wrapper.hpp"
   CLASS   "::dbgroup::index_bench::yakushima_slice_wrapper::YakushimaWrapper"
   LIBRARY tsurugi::yakushima_slice
+)
+
+index_bench_add_competitor(
+  NAME    yakushima_slice_prefetch
+  LABEL   "tsurugi::yakushima<KeySlice+prefetch>"
+  HEADER  "yakushima_slice_prefetch/wrapper.hpp"
+  CLASS   "::dbgroup::index_bench::yakushima_slice_prefetch_wrapper::YakushimaWrapper"
+  LIBRARY tsurugi::yakushima_slice_prefetch
 )

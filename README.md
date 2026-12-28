@@ -77,11 +77,13 @@ The following indexes are compared in benchmarks, and their options are `ON` by 
     - Its repository is private, so fetching it requires SSH access to GitHub. It does not support scan operations, and thus workloads with scans skip it.
     - It is registered for each lock class (`omcs`: `OMCSLock` and `opt`: `OptimisticLock`) as `masstree_six_<lock>` (e.g., `--masstree_six_omcs`), where `six` means that writers use SIX locks.
     - The latest version with AVX-512 instructions for searching interior nodes is also registered as `masstree_simd_<lock>` for evaluation if the build machine supports them. The default version does not use SIMD instructions, so compare it with `masstree_six_<lock>`.
+    - The version prefetching nodes before searching them (the `eval/prefetch` branch) is also registered as `masstree_prefetch_<lock>`, and that with AVX-512 instructions as `masstree_prefetch_simd_<lock>`, for evaluation. Thus, Masstrees without/with SIMD instructions and prefetching (i.e., four versions) can be compared.
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree-&beta; if `ON` (default: `ON`).
     - The reference implementation of Masstree by the authors of the original paper.
 - `INDEX_BENCH_BUILD_YAKUSHIMA`: build a benchmarker with Yakushima if `ON` (default: `ON`).
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
     - A patched version is also registered as `yakushima_slice` for evaluation (i.e., `--yakushima_slice`). It splits border nodes between different key slices as the original Masstree does, so that it searches interior nodes only by comparing key slices as integers (see [`split_by_key_slice.patch`](competitors/yakushima/split_by_key_slice.patch)).
+    - The patched version that also prefetches nodes before searching them is registered as `yakushima_slice_prefetch` for evaluation (see [`prefetch_nodes.patch`](competitors/yakushima/prefetch_nodes.patch)).
 
 ##### Features of Our Indexes
 

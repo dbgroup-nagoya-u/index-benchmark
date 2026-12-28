@@ -24,14 +24,18 @@ FetchContent_MakeAvailable(masstree)
 #------------------------------------------------------------------------------#
 # Prepare other versions of Masstree
 #------------------------------------------------------------------------------#
-# Versions with different build options are prepared as follows:
+# Versions with different build options or in other branches are prepared as
+# follows:
 #
 #   index_bench_prepare_masstree(
 #     VARIANT <a suffix of the namespace (e.g., simd)>
+#     [GIT_TAG <a commit hash (default: the latest version)>]
 #     [SIMD]
 #   )
 #
-# `SIMD` enables AVX-512 instructions only in the prepared version.
+# `SIMD` enables AVX-512 instructions only in the prepared version. Versions
+# with `GIT_TAG` share the compile definitions and dependencies of the latest
+# version, so their branches must use the same versions of our libraries.
 #
 # Their headers are copied with the namespace `::dbgroup::index::masstree`
 # renamed into `::dbgroup::index::masstree_<VARIANT>` (also include paths and
@@ -40,14 +44,27 @@ FetchContent_MakeAvailable(masstree)
 # for registering them as competitors.
 
 function(index_bench_prepare_masstree)
-  cmake_parse_arguments(PARSE_ARGV 0 MT "SIMD" "VARIANT" "")
+  cmake_parse_arguments(PARSE_ARGV 0 MT "SIMD" "VARIANT;GIT_TAG" "")
   if(NOT MT_VARIANT)
     message(FATAL_ERROR "[index_bench_prepare_masstree] VARIANT is required.")
   endif()
   set(MT_NAME "masstree_${MT_VARIANT}")
   string(TOUPPER "${MT_NAME}" MT_GUARD)
 
-  set(MT_SRC_DIR "${masstree_SOURCE_DIR}/include/dbgroup/index/masstree")
+  if(MT_GIT_TAG)
+    # only fetch the sources because targets conflict with the latest ones
+    FetchContent_Declare(
+      ${MT_NAME}
+      GIT_REPOSITORY "git@github.com:dbgroup-nagoya-u/masstree.git"
+      GIT_TAG "${MT_GIT_TAG}"
+      SOURCE_SUBDIR "do_not_add_this_project"
+    )
+    FetchContent_MakeAvailable(${MT_NAME})
+    set(MT_ROOT_DIR "${${MT_NAME}_SOURCE_DIR}")
+  else()
+    set(MT_ROOT_DIR "${masstree_SOURCE_DIR}")
+  endif()
+  set(MT_SRC_DIR "${MT_ROOT_DIR}/include/dbgroup/index/masstree")
 
   # copy headers with the renamed namespace
   set(MT_INCLUDE_DIR "${INDEX_BENCH_GENERATED_DIR}/${MT_NAME}/include")
@@ -116,9 +133,19 @@ function(index_bench_prepare_masstree)
   endif()
 endfunction()
 
+set(PREFETCH_GIT_TAG "7a7eda48e7fe4807917f85b93ff330bf3cb0b97f") # eval/prefetch
+index_bench_prepare_masstree(
+  VARIANT prefetch
+  GIT_TAG "${PREFETCH_GIT_TAG}"
+)
 if(INDEX_BENCH_HAS_AVX512F)
   index_bench_prepare_masstree(
     VARIANT simd
+    SIMD
+  )
+  index_bench_prepare_masstree(
+    VARIANT prefetch_simd
+    GIT_TAG "${PREFETCH_GIT_TAG}"
     SIMD
   )
 endif()
@@ -181,7 +208,22 @@ index_bench_add_masstree(
   LOCK  "::dbgroup::lock::OptimisticLock"
 )
 
-# the latest version searching interior nodes with AVX-512 instructions
+# a version prefetching nodes before searching them
+index_bench_add_masstree(
+  NAME    masstree_prefetch_omcs
+  LABEL   "dbgroup::masstree<SIX+prefetch, OMCSLock>"
+  LOCK    "::dbgroup::lock::OMCSLock"
+  VARIANT prefetch
+)
+
+index_bench_add_masstree(
+  NAME    masstree_prefetch_opt
+  LABEL   "dbgroup::masstree<SIX+prefetch, OptimisticLock>"
+  LOCK    "::dbgroup::lock::OptimisticLock"
+  VARIANT prefetch
+)
+
+# versions searching interior nodes with AVX-512 instructions
 if(INDEX_BENCH_HAS_AVX512F)
   index_bench_add_masstree(
     NAME    masstree_simd_omcs
@@ -196,6 +238,20 @@ if(INDEX_BENCH_HAS_AVX512F)
     LOCK    "::dbgroup::lock::OptimisticLock"
     VARIANT simd
   )
+
+  index_bench_add_masstree(
+    NAME    masstree_prefetch_simd_omcs
+    LABEL   "dbgroup::masstree<SIX+prefetch+SIMD, OMCSLock>"
+    LOCK    "::dbgroup::lock::OMCSLock"
+    VARIANT prefetch_simd
+  )
+
+  index_bench_add_masstree(
+    NAME    masstree_prefetch_simd_opt
+    LABEL   "dbgroup::masstree<SIX+prefetch+SIMD, OptimisticLock>"
+    LOCK    "::dbgroup::lock::OptimisticLock"
+    VARIANT prefetch_simd
+  )
 else()
-  message(STATUS "[masstree] Ignore the SIMD version because AVX-512 is not available.")
+  message(STATUS "[masstree] Ignore the SIMD versions because AVX-512 is not available.")
 endif()
