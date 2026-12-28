@@ -18,7 +18,7 @@ set(
 FetchContent_Declare(
   b_tree
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/b-tree"
-  GIT_TAG "c1e464fc7763aa4a099146fea50223fa561819e7" # v0.5.0
+  GIT_TAG "1506a8bc801433f109065fbf8011087246ec3fed" # v0.6.0
 )
 FetchContent_MakeAvailable(b_tree)
 

@@ -13,7 +13,7 @@ set(
 FetchContent_Declare(
   art
   GIT_REPOSITORY "https://github.com/dbgroup-nagoya-u/art"
-  GIT_TAG "abc7b044bb7256c85f993c2dc61b5626006bd7fc" # v0.2.0
+  GIT_TAG "73af7385ab23bd85b884abb3d791d8fd067fe874" # v0.2.0
 )
 FetchContent_MakeAvailable(art)
 
