@@ -3,7 +3,7 @@
 
 repeat: 5
 
-competitors: [b_tree, bw_tree, art]
+competitors: [b_tree, bw_tree, art, skip_list]
 
 affinity: scatter
 page_size: 1024

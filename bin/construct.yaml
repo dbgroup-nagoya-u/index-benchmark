@@ -6,7 +6,7 @@
 repeat: 5
 
 # competitors (names given by `run_bench --list_competitors`)
-competitors: [b_tree, bw_tree, art]
+competitors: [b_tree, bw_tree, art, skip_list]
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread:

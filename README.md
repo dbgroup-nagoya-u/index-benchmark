@@ -71,6 +71,8 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
 - `INDEX_BENCH_BUILD_B_TREE`: build a benchmarker with a B<sup>+</sup>-tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_BW_TREE`: build a benchmarker with a Bw-tree if `ON` (default: `ON`).
 - `INDEX_BENCH_BUILD_ART`: build a benchmarker with an adaptive radix tree (ART) if `ON` (default: `ON`).
+- `INDEX_BENCH_BUILD_SKIP_LIST`: build a benchmarker with a skip list if `ON` (default: `ON`).
+    - It does not support backward scans, and thus workloads with `scan_end` skip it.
 
 ##### Optional Benchmarking Targets
 
