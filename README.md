@@ -74,6 +74,26 @@ We reimplement the following indexes as competitors in benchmarks, and their opt
 - `INDEX_BENCH_BUILD_SKIP_LIST`: build a benchmarker with a skip list if `ON` (default: `ON`).
     - It does not support backward scans, and thus workloads with `scan_end` skip it.
 
+##### Features of Our Indexes
+
+The following table summarizes the features of our indexes. All of them support variable-length keys and bulkloading.
+
+| Index | Concurrency control | Progress of point reads | Progress of writes | Key types | Scans | Atomic unit of scans |
+|:--|:--|:--|:--|:--|:--|:--|
+| B<sup>+</sup>-tree | Optimistic locks | Deadlock-free | Deadlock-free | Any types with comparators | Forward, backward | Leaf node |
+| Bw-tree | CAS with delta records | Lock-free | Lock-free | Any types with comparators | Forward, backward | Leaf node |
+| ART | ROWEX | Wait-free | Deadlock-free | Binary-comparable types | Forward, backward | Record |
+| Skip list | CAS | Wait-free | Lock-free | Any types with comparators | Forward | Record |
+
+- Progress (memory allocation and the assignment of thread IDs are excluded):
+    - *Deadlock-free*: some thread always completes its operation unless a thread holding a lock stalls. Reads with optimistic locks do not acquire locks in general, but they wait for or retry after writes on the same node.
+    - *Lock-free*: some thread always completes its operation even if others stall. In the Bw-tree, reads never wait for other threads but may retry after structure modifications, and writes wait for structure modifications by other threads for a fixed time and then help them.
+    - *Wait-free*: every thread completes its operation in a finite number of its own steps regardless of the others. Reads in the ART and the skip list never retry. ROWEX (read-optimized write exclusion) achieves this in the ART, while writes lock the nodes to be modified.
+- Key types: keys must be trivially copyable in all the indexes.
+    - *Any types with comparators*: keys are sorted by a given comparator.
+    - *Binary-comparable types*: the order of keys must be equal to that of their byte sequences because comparators are not available. Integers (up to 64 bits) and floating point numbers are converted into such sequences automatically, and byte strings are used as they are. The other types (e.g., structs) require specializing `::dbgroup::index::ConvertToBinaryData` and `::dbgroup::index::ConvertFromBinaryData` to keep their order.
+- Atomic unit of scans: records in each unit are read consistently, but a scan over multiple units may observe concurrent writes partially.
+
 ##### Optional Benchmarking Targets
 
 - `INDEX_BENCH_BUILD_MASSTREE_BETA`: build a benchmarker with Masstree-&beta; if `ON` (default: `OFF`).
