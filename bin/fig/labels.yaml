@@ -4,12 +4,13 @@
 
 series:
   b_tree: B⁺-tree
-  bw_tree: Bw-tree
   art: ART
   alex:
     alex_olc_no_stats: ALEX-OLC (w/o stats)
     alex_olc: ALEX-OLC
   sali: SALI
+  # not candidates in comparison
+  bw_tree: Bw-tree
   masstree_beta: Masstree-β
   yakushima: yakushima
   skip_list: Skip list
