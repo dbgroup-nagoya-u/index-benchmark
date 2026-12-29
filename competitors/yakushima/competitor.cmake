@@ -151,11 +151,6 @@ index_bench_patch_yakushima(
 # also search interior nodes with AVX-512 instructions
 if(INDEX_BENCH_HAS_AVX512F)
   index_bench_patch_yakushima(
-    VARIANT slice_simd
-    PATCHES "split_by_key_slice.patch" "search_with_avx512.patch"
-    SIMD
-  )
-  index_bench_patch_yakushima(
     VARIANT slice_prefetch_simd
     PATCHES "split_by_key_slice.patch" "prefetch_nodes.patch" "search_with_avx512.patch"
     SIMD
@@ -192,14 +187,6 @@ index_bench_add_competitor(
 
 if(INDEX_BENCH_HAS_AVX512F)
   index_bench_add_competitor(
-    NAME    yakushima_slice_simd
-    LABEL   "tsurugi::yakushima<KeySlice+SIMD>"
-    HEADER  "yakushima_slice_simd/wrapper.hpp"
-    CLASS   "::dbgroup::index_bench::yakushima_slice_simd_wrapper::YakushimaWrapper"
-    LIBRARY tsurugi::yakushima_slice_simd
-  )
-
-  index_bench_add_competitor(
     NAME    yakushima_slice_prefetch_simd
     LABEL   "tsurugi::yakushima<KeySlice+prefetch+SIMD>"
     HEADER  "yakushima_slice_prefetch_simd/wrapper.hpp"
@@ -207,5 +194,5 @@ if(INDEX_BENCH_HAS_AVX512F)
     LIBRARY tsurugi::yakushima_slice_prefetch_simd
   )
 else()
-  message(STATUS "[yakushima] Ignore the SIMD versions because AVX-512 is not available.")
+  message(STATUS "[yakushima] Ignore the SIMD version because AVX-512 is not available.")
 endif()

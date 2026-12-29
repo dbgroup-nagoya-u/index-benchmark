@@ -8,7 +8,7 @@ legend: none
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
   abbreviate: true # by abbreviations in labels.yaml
 where: # conditions of all the figures
-  impl: [masstree_beta, yakushima_slice, masstree_six_omcs]
+  impl: [masstree_beta, yakushima_slice_prefetch_simd, masstree_omcs]
 
 figures:
   #-----------------------------------------------------------------------------

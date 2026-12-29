@@ -8,8 +8,8 @@ repeat: 5
 
 # competitors: Masstrees with OMCS and Opt. (see fig/labels.yaml for their display names)
 competitors:
-  - masstree_six_omcs
-  - masstree_six_opt
+  - masstree_omcs
+  - masstree_opt
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { divide_cpus: 8 }

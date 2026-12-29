@@ -1,4 +1,4 @@
-# Figures comparing methods of searching nodes by results of ../interior_search.yaml, which are
+# Figures for the ablation study of yakushima by results of ../interior_search.yaml, which are
 # output to ../out/raw/interior_search.csv by the steps in ../README.md (paths are relative to this
 # file). `$cpus` selects results with as many threads as CPUs available in measurement.
 

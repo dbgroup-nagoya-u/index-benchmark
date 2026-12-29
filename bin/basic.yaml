@@ -6,13 +6,13 @@
 
 repeat: 5
 
-# competitors: Masstree with SIX locks and OMCS, and others as baselines (see fig/labels.yaml for
-# their display names), where yakushima is the patched version splitting border nodes by key slices
-# (see ../README.md)
+# competitors: Masstree with OMCS, and others as baselines (see fig/labels.yaml for
+# their display names), where yakushima is the patched version with all the modifications for
+# searching nodes as Masstree (i.e., the last one in interior_search.yaml; see also ../README.md)
 competitors:
-  - masstree_six_omcs
+  - masstree_omcs
   - masstree_beta
-  - yakushima_slice
+  - yakushima_slice_prefetch_simd
 
 affinity: scatter
 page_size: 1024

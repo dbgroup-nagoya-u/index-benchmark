@@ -6,14 +6,13 @@ series:
   masstree_beta: Masstree-β
   yakushima_variants: # only one of them is drawn in a figure
     yakushima: yakushima
-    yakushima_slice: yakushima (slice)
-  masstree_six_opt: Masstree (OptBackoff)
-  masstree_six_omcs: Masstree (OMCS)
+    yakushima_slice_prefetch_simd: yakushima (slice, prefetch, SIMD)
+  masstree_opt: Masstree (OptBackoff)
+  masstree_omcs: Masstree (OMCS)
   # not candidates in comparison
   b_tree: B⁺-tree (OMCS)
   bw_tree: Bw-tree
   art: ART
-  masstree_prefetch_omcs: Masstree (OMCS, prefetch)
   skip_list: Skip list
 
 # Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`
@@ -23,7 +22,7 @@ abbreviations:
   throughput: tput.
   latency: lat.
 
-# Styles starting from Masstree (SIX, OMCS) to emphasize it by the first style (i.e., blue with
+# Styles starting from Masstree (OMCS) to emphasize it by the first style (i.e., blue with
 # circles), which is drawn over the others in figures as the last of the competitors compared.
 styles:
-  first: masstree_six_omcs
+  first: masstree_omcs

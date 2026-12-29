@@ -16,19 +16,19 @@ This directory has scripts to measure performance over parameters and to plot th
 - [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock): dependencies of the scripts for uv.
 - Sample config files of `measure.py`:
     - [`zipf.yaml`](zipf.yaml): Zipf workloads over the number of threads, write ratios, and skew parameters, each of which is varied in turn.
-    - [`basic.yaml`](basic.yaml): three workloads derived from YCSB (write-intensive, read-intensive, and read-only ones) for Masstree with SIX locks and `OMCSLock`, Masstree-&beta;, and Yakushima splitting border nodes by key slices (`yakushima_slice`), where the read-latest and scan-latest workloads are excluded, because the strings below are too few to keep inserting new keys, and Masstree does not support scans.
+    - [`basic.yaml`](basic.yaml): three workloads derived from YCSB (write-intensive, read-intensive, and read-only ones) for Masstree with `OMCSLock`, Masstree-&beta;, and Yakushima with all the modifications in `interior_search.yaml` (`yakushima_slice_prefetch_simd`), where the read-latest and scan-latest workloads are excluded, because the strings below are too few to keep inserting new keys, and Masstree does not support scans.
     - [`timeline.yaml`](timeline.yaml): the workloads of `basic.yaml` over time under high load (as many threads as CPUs), measured with `--timeline_interval` and `--memory_timeline`.
     - [`construct.yaml`](construct.yaml): construct and destruct workloads, which insert all the keys into an empty index and delete all the keys from a full index in sorted or random order.
     - [`stream.yaml`](stream.yaml): timestamp workloads over the number of threads for the comparison of lock classes of Masstrees, which write current timestamps as keys like time-series data (only writes, because Masstree does not support scans).
-    - [`interior_search.yaml`](interior_search.yaml): the read-only workload of integer keys over the number of threads for comparing methods of searching nodes, i.e., Masstree without/with AVX-512 instructions for interior nodes and prefetching (four versions) and Yakushima without/with splitting border nodes by key slices (the latter also in the same four versions).
+    - [`interior_search.yaml`](interior_search.yaml): the read-only workload of integer keys over the number of threads for the ablation study of Yakushima, to which splitting border nodes by key slices, prefetching nodes, and AVX-512 instructions for searching interior nodes are added one by one.
     - The config files other than `stream.yaml` and `interior_search.yaml` use uniformly distributed 64-bit unsigned integers and three datasets of variable-length strings (`dataset`: `uniform`, `imdb`, `geonames`, and `enwiki`). Popular keys are always scattered over all the keys.
 - [`template`](template): workload templates and datasets of the config files.
 - Sample config files of `plot.py`, which list typical figures to be output at once:
     - [`fig/zipf.yaml`](fig/zipf.yaml): figures of results by `zipf.yaml`.
-    - [`fig/basic.yaml`](fig/basic.yaml): figures comparing Masstree with SIX locks and the others by results of `basic.yaml`.
+    - [`fig/basic.yaml`](fig/basic.yaml): figures comparing Masstree with the others by results of `basic.yaml`.
     - [`fig/timeline.yaml`](fig/timeline.yaml): figures of results by `timeline.yaml`.
     - [`fig/construct.yaml`](fig/construct.yaml): figures of results by `construct.yaml`.
-    - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing Masstree with SIX locks and the others in three workloads derived from YCSB by results of `basic.yaml`, including latency with all CPUs and a half of them.
+    - [`fig/masstree.yaml`](fig/masstree.yaml): figures comparing Masstree with the others in three workloads derived from YCSB by results of `basic.yaml`, including latency with all CPUs and a half of them.
     - [`fig/interior_search.yaml`](fig/interior_search.yaml): figures of results by `interior_search.yaml`.
 - [`fig/labels.yaml`](fig/labels.yaml): display names of competitors for `plot.py`, whose order fixes their styles among figures.
 - [`fig/labels_interior_search.yaml`](fig/labels_interior_search.yaml): display names of competitors for `fig/interior_search.yaml`.
@@ -87,7 +87,7 @@ Check the number of runs first, which helps to estimate the total time of measur
 
 ### 4. Plot Results
 
-Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), [`fig/masstree.yaml`](fig/masstree.yaml), and [`fig/interior_search.yaml`](fig/interior_search.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_six_omcs` for the numbers of threads of Masstree with SIX locks and OMCS, titled by its axis label in the legend). Repeated results are averaged.
+Output the figures listed in [`fig/zipf.yaml`](fig/zipf.yaml), [`fig/basic.yaml`](fig/basic.yaml), [`fig/timeline.yaml`](fig/timeline.yaml), [`fig/construct.yaml`](fig/construct.yaml), [`fig/masstree.yaml`](fig/masstree.yaml), and [`fig/interior_search.yaml`](fig/interior_search.yaml) at once, or a figure by giving a metric (`-y`), an x-axis (`-x`), and values of the other columns (`--where`). Conditions can also exclude values (e.g., `impl!=art`), compare numbers (e.g., `num_thread<=$cpus` without oversubscription), refer to another column (e.g., `num_thread=$cpus`), and select the maximum or minimum value (e.g., `skew=max()`). Each implementation is drawn as a line by default, and `--series` draws values of another column instead (e.g., `--series num_thread --where impl=masstree_omcs` for the numbers of threads of Masstree with OMCS, titled by its axis label in the legend). Repeated results are averaged.
 
 ```bash
 # output all the figures in the config files to bin/out/fig/{zipf,basic,timeline,construct,masstree,interior_search}

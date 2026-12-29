@@ -7,9 +7,9 @@ repeat: 5
 
 # competitors: the same as basic.yaml (see fig/labels.yaml for their display names)
 competitors:
-  - masstree_six_omcs
+  - masstree_omcs
   - masstree_beta
-  - yakushima_slice
+  - yakushima_slice_prefetch_simd
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread:
