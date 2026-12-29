@@ -36,6 +36,7 @@ overrides:
 words:
   - absl
   - ARGN
+  - asciiname
   - basekit
   - blosc
   - bulkload
@@ -52,6 +53,7 @@ words:
   - endfunction
   - endmacro
   - enwiki
+  - geonames
   - getaffinity
   - glog
   - helpfull
@@ -91,3 +93,4 @@ words:
   - Zipfian
   - zstandard
   - zstd
+  - zstdcat
