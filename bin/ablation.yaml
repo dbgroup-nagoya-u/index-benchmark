@@ -1,5 +1,5 @@
 # Measure timestamp workloads over the number of threads for the ablation studies of lock
-# protocols (see fig/opt_lock.yaml and README.md), which write current timestamps as keys like
+# protocols (see fig/ablation.yaml and README.md), which write current timestamps as keys like
 # time-series data and scan the latest records. Paths are relative to this file.
 
 template: template/stream.yaml

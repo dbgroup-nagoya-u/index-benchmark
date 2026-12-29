@@ -1,4 +1,4 @@
-# Timestamp workloads for ../stream.yaml, which overrides the fields marked below
+# Timestamp workloads for ../ablation.yaml, which overrides the fields marked below
 
 workload: timestamp
 

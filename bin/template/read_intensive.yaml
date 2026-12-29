@@ -1,4 +1,5 @@
-# Read-intensive workload of ../basic.yaml and ../timeline.yaml, whose marked fields are overridden
+# Read-intensive workload of ../comparison.yaml and ../timeline.yaml, which override the marked
+# fields
 
 workload: zipf
 

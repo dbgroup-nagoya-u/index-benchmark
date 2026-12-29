@@ -1,21 +1,22 @@
-# Figures comparing X-NoMask, X-InsDel, and X-SMO with OptiQL by results of ../optiql.yaml, which
-# are output to ../out/raw/optiql.csv by the steps in ../README.md (paths are relative to this
-# file). Figures are the same as those of lock classes in opt_lock.yaml: latency with a fixed number
-# of threads is plotted with all CPUs (`$cpus`) and with a half of them (`$cpus/2` in `half_cores`).
+# Figures for explaining our research motivation, which compare X-NoMask, X-InsDel, and X-SMO with
+# OptiQL by results of ../motivation.yaml, output to ../out/raw/motivation.csv by the steps in
+# ../README.md (paths are relative to this file). Figures are the same as those of lock classes in
+# comparison.yaml: latency with a fixed number of threads is plotted with all CPUs (`$cpus`) and
+# with a half of them (`$cpus/2` in `half_cores`).
 
-csv: ../out/raw/optiql.csv
-labels: labels_optiql.yaml # without the lock class
+csv: ../out/raw/motivation.csv
+labels: labels_motivation.yaml # without the lock class
 ablation: true # distinguish the lock protocols, which share a color
 legend: none
 pdf: { per_row: col2 } # two figures side by side in one column of papers
 svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
-  abbreviate: true # by abbreviations in labels_optiql.yaml
+  abbreviate: true # by abbreviations in labels_motivation.yaml
 where:
   impl: [b_tree_no_mask_optiql, b_tree_insdel_optiql, b_tree_smo_optiql]
   workload: write_intensive
 
 figures:
-  - output: ../out/fig/optiql/{hot_keys}/write_intensive/throughput
+  - output: ../out/fig/motivation/{hot_keys}/write_intensive/throughput
     y: throughput
     x: num_thread
     svg:
@@ -24,7 +25,7 @@ figures:
       num_thread<=: $cpus
     foreach:
       hot_keys: [scattered]
-  - output: ../out/fig/optiql/{hot_keys}/write_intensive/latency_p99_{op}
+  - output: ../out/fig/motivation/{hot_keys}/write_intensive/latency_p99_{op}
     y: latency:{op}:0.99
     yunit: us
     logy: true # differences under high contention
@@ -36,7 +37,7 @@ figures:
     foreach:
       hot_keys: [scattered]
       op: [Read, Update]
-  - output: ../out/fig/optiql/{hot_keys}/write_intensive/latency_box
+  - output: ../out/fig/motivation/{hot_keys}/write_intensive/latency_box
     kind: box
     y: latency
     yunit: us
@@ -46,7 +47,7 @@ figures:
       op!=: Total
     foreach:
       hot_keys: [scattered]
-  - output: ../out/fig/optiql/{hot_keys}/write_intensive/latency_{op}
+  - output: ../out/fig/motivation/{hot_keys}/write_intensive/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -55,7 +56,7 @@ figures:
     foreach:
       hot_keys: [scattered]
       op: [Read, Update]
-  - output: ../out/fig/optiql/{hot_keys}/write_intensive/half_cores/latency_box
+  - output: ../out/fig/motivation/{hot_keys}/write_intensive/half_cores/latency_box
     kind: box
     y: latency
     yunit: us
@@ -65,7 +66,7 @@ figures:
       op!=: Total
     foreach:
       hot_keys: [scattered]
-  - output: ../out/fig/optiql/{hot_keys}/write_intensive/half_cores/latency_{op}
+  - output: ../out/fig/motivation/{hot_keys}/write_intensive/half_cores/latency_{op}
     y: latency:{op}
     yunit: us
     x: percentile
@@ -76,13 +77,13 @@ figures:
       op: [Read, Update]
 
   # legends shared among the figures
-  - output: ../out/fig/optiql/legend_line
+  - output: ../out/fig/motivation/legend_line
     y: throughput
     x: num_thread
     where:
       hot_keys: scattered
     legend_only: true
-  - output: ../out/fig/optiql/legend_box
+  - output: ../out/fig/motivation/legend_box
     kind: box
     y: latency
     x: op

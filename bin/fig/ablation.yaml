@@ -1,0 +1,73 @@
+# Figures for the ablation studies of lock protocols (SIX vs X-SMO vs X-InsDel with OMCS) by results
+# of ../ablation.yaml, which are output to ../out/raw/ablation.csv by the steps in ../README.md
+# (paths are relative to this file). Figures are output for each write ratio, where the rest of
+# operations scan the latest records.
+# Latency with a fixed number of threads is plotted with all CPUs (`$cpus`) and with a half of them
+# (`$cpus/2` in `half_cores`, i.e., only physical cores with SMT), because queue locks are unstable
+# with more threads due to resource exhaustion.
+
+csv: ../out/raw/ablation.csv
+labels: labels.yaml
+ablation: true # distinguish the lock protocols of each lock class, which share a color
+legend: none
+svg: # options only for SVG figures (default), which are output as PDF by `--format pdf`
+  abbreviate: true # by abbreviations in labels.yaml
+where:
+  impl: [b_tree_six_omcs, b_tree_smo_omcs, b_tree_insdel_omcs]
+
+figures:
+  - output: ../out/fig/ablation/write{write_ratio}/throughput
+    y: throughput
+    x: num_thread
+    svg:
+      xtick_stride: 2 # the same ticks among SVG figures
+    where:
+      num_thread<=: $cpus
+    foreach:
+      write_ratio: [0.05]
+  - output: ../out/fig/ablation/write{write_ratio}/latency_p99_{op}
+    y: latency:{op}:0.99
+    yunit: us
+    logy: true # differences under high contention
+    x: num_thread
+    svg:
+      xtick_stride: 2
+    where:
+      num_thread<=: $cpus
+    foreach:
+      op: [ScanBegin, Write]
+      write_ratio: [0.05]
+  - output: ../out/fig/ablation/write{write_ratio}/latency_box
+    kind: box
+    y: latency
+    yunit: us
+    x: op
+    where:
+      num_thread: $cpus
+      op!=: Total
+    foreach:
+      write_ratio: [0.05]
+  - output: ../out/fig/ablation/write{write_ratio}/latency_{op}
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      num_thread: $cpus
+    foreach:
+      op: [ScanBegin, Write]
+      write_ratio: [0.05]
+  - output: ../out/fig/ablation/write{write_ratio}/half_cores/latency_{op}
+    y: latency:{op}
+    yunit: us
+    x: percentile
+    where:
+      num_thread: $cpus/2
+    foreach:
+      op: [ScanBegin, Write]
+      write_ratio: [0.05]
+  - output: ../out/fig/ablation/legend
+    y: throughput
+    x: num_thread
+    where:
+      write_ratio: 0.05
+    legend_only: true

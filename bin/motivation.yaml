@@ -1,10 +1,10 @@
-# Measure the write-intensive workload in the same settings as basic.yaml, but only for scattered
-# popular keys, to compare the lock protocols of OptiQL without SIX locks (see README.md). Paths are
-# relative to this file.
+# Measure the write-intensive workload in the same settings as comparison.yaml, but only for
+# scattered popular keys, to explain our research motivation by comparing the lock protocols of
+# OptiQL without SIX locks (see README.md). Paths are relative to this file.
 
 repeat: 5
 
-# competitors: X-NoMask, X-InsDel, and X-SMO with OptiQL (see fig/labels_optiql.yaml for their
+# competitors: X-NoMask, X-InsDel, and X-SMO with OptiQL (see fig/labels_motivation.yaml for their
 # display names)
 competitors:
   - b_tree_no_mask_optiql

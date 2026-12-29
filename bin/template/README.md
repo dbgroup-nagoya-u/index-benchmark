@@ -14,7 +14,7 @@ This file describes config files of [`measure.py`](../measure.py), workload temp
 
 ## Config Files
 
-A config file gives a workload YAML file as a template, workload parameters overriding the template, competitors, and CLI options of `run_bench` (e.g., [`stream.yaml`](../stream.yaml)). Paths are relative to the config file.
+A config file gives a workload YAML file as a template, workload parameters overriding the template, competitors, and CLI options of `run_bench` (e.g., [`ablation.yaml`](../ablation.yaml)). Paths are relative to the config file.
 
 ```yaml
 template: template/write_intensive.yaml  # a workload YAML file used as a template
@@ -81,7 +81,7 @@ Parameters override fields in the order of their declarations, so give `query` a
 
 ### Switching Templates
 
-`template` in a parameter switches templates instead of `template` at the top level (e.g., [`basic.yaml`](../basic.yaml)). Its keys are values of the parameter.
+`template` in a parameter switches templates instead of `template` at the top level (e.g., [`comparison.yaml`](../comparison.yaml)). Its keys are values of the parameter.
 
 ```yaml
 params:
@@ -94,7 +94,7 @@ params:
     values: [1e8]
 ```
 
-Parameters declared after it override fields of each template, so the templates of [`basic.yaml`](../basic.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because `read_latest` and `scan_latest` have more keys in their datasets for inserts.
+Parameters declared after it override fields of each template, so the templates of [`comparison.yaml`](../comparison.yaml) have the same paths of the fields: `index_size` is the number of initial records (`initialization.num`) instead of `dataset.num`, because `read_latest` and `scan_latest` have more keys in their datasets for inserts.
 
 ### Varying Parameters One at a Time
 
@@ -123,8 +123,8 @@ params:
 
 Templates in this directory are placed apart from [sample workloads](../../workload) with their datasets, so that changes of the samples do not affect measurement. See [`workload/README.md`](../../workload/README.md) for fields of workloads.
 
-- [`write_intensive.yaml`](write_intensive.yaml) to [`scan_latest.yaml`](scan_latest.yaml): workloads derived from YCSB, whose overridden fields are marked by comments ([`basic.yaml`](../basic.yaml), [`optiql.yaml`](../optiql.yaml), and [`timeline.yaml`](../timeline.yaml) use only the write-intensive one).
-- [`stream.yaml`](stream.yaml): timestamp workloads of [`stream.yaml`](../stream.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
+- [`write_intensive.yaml`](write_intensive.yaml) to [`scan_latest.yaml`](scan_latest.yaml): workloads derived from YCSB, whose overridden fields are marked by comments ([`comparison.yaml`](../comparison.yaml), [`motivation.yaml`](../motivation.yaml), and [`timeline.yaml`](../timeline.yaml) use only the write-intensive one).
+- [`stream.yaml`](stream.yaml): timestamp workloads of [`ablation.yaml`](../ablation.yaml), where `index_size` is the number of initial records with past timestamps, and `write_ratio` divides operations into writes and scans of the latest records (`scan_begin`). It does not use datasets.
 
 ## Datasets
 

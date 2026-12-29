@@ -1,4 +1,4 @@
-# Display names of competitors in optiql.yaml, which omit the lock class because all of them use
+# Display names of competitors in motivation.yaml, which omit the lock class because all of them use
 # OptiQL. The other settings follow labels.yaml, so that colors are the same as the other figures.
 
 series:
