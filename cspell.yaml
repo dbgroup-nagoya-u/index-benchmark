@@ -21,8 +21,14 @@ overrides:
       - cpp-refined
     ignoreRegExpList:
       - /\\[A-Za-z]+/g
+  - filename: "**/*.patch"
+    dictionaries:
+      - cpp
+      - cpp-legacy
+      - cpp-refined
   - filename: competitors/**
     words:
+      - cmpgt
       - globalepoch
       - iksuf
       - kohler
@@ -30,12 +36,16 @@ overrides:
       - kvepoch
       - kvtimestamp
       - lcdf
+      - mavx
       - mrcu
       - OMCS
       - tsurugi
+      - vinsert
+      - vsplit
 words:
   - absl
   - ARGN
+  - asciiname
   - basekit
   - blosc
   - bulkload
@@ -43,6 +53,7 @@ words:
   - bytedelta
   - chrono
   - clocksource
+  - cmpeq
   - constexpr
   - COPYONLY
   - cpuid
@@ -53,6 +64,7 @@ words:
   - endfunction
   - endmacro
   - enwiki
+  - geonames
   - getaffinity
   - glog
   - helpfull
@@ -75,6 +87,7 @@ words:
   - pyyaml
   - rdtscp
   - ROWEX
+  - setzero
   - sosd
   - stddev
   - STREQUAL
@@ -95,3 +108,4 @@ words:
   - Zipfian
   - zstandard
   - zstd
+  - zstdcat
