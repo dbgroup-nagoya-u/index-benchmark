@@ -10,7 +10,9 @@ series:
     masstree_six_omcs: Masstree
   yakushima_variants:
     yakushima: yakushima
+    yakushima_slice_simd: yakushima (slice, SIMD)
     yakushima_slice_prefetch: yakushima (slice, prefetch)
+    yakushima_slice_prefetch_simd: yakushima (slice, prefetch, SIMD)
     yakushima_slice: yakushima (slice)
 
 # Abbreviations of words in axis labels, which SVG figures always use (`svg: {abbreviate: true}`

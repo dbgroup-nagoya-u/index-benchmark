@@ -50,7 +50,10 @@ endif()
 #   index_bench_patch_yakushima(
 #     VARIANT <a suffix of the namespace (e.g., slice)>
 #     PATCHES <patch files in this directory, which are applied in this order>
+#     [SIMD]
 #   )
+#
+# `SIMD` enables AVX-512 instructions, which some of the patches require.
 #
 # Headers are copied with the namespace `::yakushima` renamed into
 # `::yakushima_<VARIANT>` to coexist with the original version, and they are
@@ -59,7 +62,7 @@ endif()
 # `::dbgroup::index_bench::yakushima_<VARIANT>_wrapper::YakushimaWrapper`.
 
 function(index_bench_patch_yakushima)
-  cmake_parse_arguments(PARSE_ARGV 0 YK "" "VARIANT" "PATCHES")
+  cmake_parse_arguments(PARSE_ARGV 0 YK "SIMD" "VARIANT" "PATCHES")
   foreach(KEY VARIANT PATCHES)
     if(NOT YK_${KEY})
       message(FATAL_ERROR "[index_bench_patch_yakushima] ${KEY} is required.")
@@ -123,6 +126,13 @@ function(index_bench_patch_yakushima)
   target_link_libraries(${YK_NAME} INTERFACE
     tsurugi::yakushima
   )
+  if(YK_SIMD)
+    # NOTE: this option is also applied to the other competitors, but release
+    # builds already have it as a part of `-march=native`.
+    target_compile_options(${YK_NAME} INTERFACE
+      -mavx512f
+    )
+  endif()
 endfunction()
 
 # split border nodes between different key slices, and search interior nodes only
@@ -137,6 +147,20 @@ index_bench_patch_yakushima(
   VARIANT slice_prefetch
   PATCHES "split_by_key_slice.patch" "prefetch_nodes.patch"
 )
+
+# also search interior nodes with AVX-512 instructions
+if(INDEX_BENCH_HAS_AVX512F)
+  index_bench_patch_yakushima(
+    VARIANT slice_simd
+    PATCHES "split_by_key_slice.patch" "search_with_avx512.patch"
+    SIMD
+  )
+  index_bench_patch_yakushima(
+    VARIANT slice_prefetch_simd
+    PATCHES "split_by_key_slice.patch" "prefetch_nodes.patch" "search_with_avx512.patch"
+    SIMD
+  )
+endif()
 
 #------------------------------------------------------------------------------#
 # Register this competitor
@@ -165,3 +189,23 @@ index_bench_add_competitor(
   CLASS   "::dbgroup::index_bench::yakushima_slice_prefetch_wrapper::YakushimaWrapper"
   LIBRARY tsurugi::yakushima_slice_prefetch
 )
+
+if(INDEX_BENCH_HAS_AVX512F)
+  index_bench_add_competitor(
+    NAME    yakushima_slice_simd
+    LABEL   "tsurugi::yakushima<KeySlice+SIMD>"
+    HEADER  "yakushima_slice_simd/wrapper.hpp"
+    CLASS   "::dbgroup::index_bench::yakushima_slice_simd_wrapper::YakushimaWrapper"
+    LIBRARY tsurugi::yakushima_slice_simd
+  )
+
+  index_bench_add_competitor(
+    NAME    yakushima_slice_prefetch_simd
+    LABEL   "tsurugi::yakushima<KeySlice+prefetch+SIMD>"
+    HEADER  "yakushima_slice_prefetch_simd/wrapper.hpp"
+    CLASS   "::dbgroup::index_bench::yakushima_slice_prefetch_simd_wrapper::YakushimaWrapper"
+    LIBRARY tsurugi::yakushima_slice_prefetch_simd
+  )
+else()
+  message(STATUS "[yakushima] Ignore the SIMD versions because AVX-512 is not available.")
+endif()

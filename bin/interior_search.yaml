@@ -8,9 +8,9 @@ repeat: 3
 
 # competitors: Masstrees with SIX locks and OMCS without/with AVX-512 instructions for searching
 # interior nodes and prefetching nodes (all the combinations), and yakushima without/with
-# splitting border nodes by key slices, the latter of which is also measured with prefetching (see
-# fig/labels_interior_search.yaml for their display names). Masstrees with `simd` are available only
-# on machines with AVX-512 instructions.
+# splitting border nodes by key slices, the latter of which is also measured in all the combinations
+# (see fig/labels_interior_search.yaml for their display names). Those with `simd` are available
+# only on machines with AVX-512 instructions.
 competitors:
   - masstree_six_omcs
   - masstree_simd_omcs
@@ -18,7 +18,9 @@ competitors:
   - masstree_prefetch_simd_omcs
   - yakushima
   - yakushima_slice
+  - yakushima_slice_simd
   - yakushima_slice_prefetch
+  - yakushima_slice_prefetch_simd
 
 # CLI options of run_bench (a list is swept; omitted if null)
 num_thread: { divide_cpus: 8 }

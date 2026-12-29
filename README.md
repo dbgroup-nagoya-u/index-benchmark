@@ -84,6 +84,7 @@ The following indexes are compared in benchmarks, and their options are `ON` by 
     - A Masstree implementation in [Tsurugi DB](https://github.com/project-tsurugi/tsurugidb).
     - A patched version is also registered as `yakushima_slice` for evaluation (i.e., `--yakushima_slice`). It splits border nodes between different key slices as the original Masstree does, so that it searches interior nodes only by comparing key slices as integers (see [`split_by_key_slice.patch`](competitors/yakushima/split_by_key_slice.patch)).
     - The patched version that also prefetches nodes before searching them is registered as `yakushima_slice_prefetch` for evaluation (see [`prefetch_nodes.patch`](competitors/yakushima/prefetch_nodes.patch)).
+    - The patched versions with AVX-512 instructions for searching interior nodes are registered as `yakushima_slice_simd` and `yakushima_slice_prefetch_simd` for evaluation if the build machine supports them (see [`search_with_avx512.patch`](competitors/yakushima/search_with_avx512.patch)). Thus, the patched versions without/with SIMD instructions and prefetching (i.e., four versions) can be compared as Masstrees.
 
 ##### Features of Our Indexes
 
