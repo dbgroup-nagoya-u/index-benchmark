@@ -29,7 +29,7 @@ FetchContent_MakeAvailable(b_tree)
 #
 #   index_bench_fetch_b_tree(
 #     VARIANT <a suffix of the namespace (e.g., x_lock_smo_mask)>
-#     GIT_TAG <a commit of the b-tree repository>
+#     GIT_TAG <a tag or commit of the b-tree repository>
 #   )
 #
 # Their headers are copied with the namespace `::dbgroup::index::b_tree` renamed
@@ -110,17 +110,17 @@ endfunction()
 
 index_bench_fetch_b_tree(
   VARIANT x_lock_insdel_mask
-  GIT_TAG "cf37a128190e99c85aba0cda13b1b23da1792e92" # eval/x-lock-insdel-mask
+  GIT_TAG "eval/x-lock-insdel-mask"
 )
 
 index_bench_fetch_b_tree(
   VARIANT x_lock_smo_mask
-  GIT_TAG "d3dc9e59a64a9fb1afb0b76220760579f0e24387" # eval/x-lock-smo-mask
+  GIT_TAG "eval/x-lock-smo-mask"
 )
 
 index_bench_fetch_b_tree(
   VARIANT x_lock_no_mask
-  GIT_TAG "a018150d461538b216c04d05f2fbdab39ef3cbc4" # eval/x-lock-no-mask
+  GIT_TAG "eval/x-lock-no-mask"
 )
 
 #------------------------------------------------------------------------------#
